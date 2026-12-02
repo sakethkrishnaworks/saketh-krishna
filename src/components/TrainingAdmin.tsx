@@ -8,11 +8,13 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard,
+  Download,
   Loader2,
   Phone,
   Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   UserX,
 } from 'lucide-react';
 import { TrainingBooking, TrainingSlot } from '../types';
@@ -30,6 +32,7 @@ import {
   normalizeTrainingBooking,
   normalizeTrainingSlot,
   saveDemoSlots,
+  toLocalDateString,
   trainingWindowDates,
   updateDemoBooking,
   upsertDemoSlot,
@@ -71,8 +74,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [savingSlot, setSavingSlot] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [filter, setFilter] = useState<BookingFilter>('all');
+  const [query, setQuery] = useState('');
+  const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
   const [actionId, setActionId] = useState<string | null>(null);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const knownBookingIds = useRef<Set<string>>(new Set());
   const firstLoad = useRef(true);
 
@@ -171,6 +177,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         }
         knownBookingIds.current = new Set(nextBookings.map((booking) => booking.id));
       }
+      setLastUpdated(new Date());
     } catch (err) {
       console.error('Training admin data failed to load:', err);
       toast('Training data could not be loaded.', 'error');
@@ -419,10 +426,31 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   };
 
   const filteredBookings = useMemo(() => {
-    if (filter === 'all') return bookings;
-    if (filter === 'pending') return bookings.filter((booking) => booking.status === 'pending_payment');
-    return bookings.filter((booking) => booking.status === filter);
-  }, [bookings, filter]);
+    const today = toLocalDateString(new Date());
+    const search = query.trim().toLowerCase();
+    return bookings.filter((booking) => {
+      if (filter !== 'all') {
+        if (filter === 'pending') {
+          if (booking.status !== 'pending_payment') return false;
+        } else if (booking.status !== filter) {
+          return false;
+        }
+      }
+      if (timeFilter === 'upcoming' && booking.date < today) return false;
+      if (timeFilter === 'past' && booking.date >= today) return false;
+      if (!search) return true;
+      return [
+        booking.clientName,
+        booking.phone,
+        booking.packageTitle,
+        booking.id,
+        booking.razorpayPaymentId,
+        booking.razorpayOrderId,
+      ]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(search));
+    });
+  }, [bookings, filter, query, timeFilter]);
 
   const summary = useMemo(() => {
     const confirmed = bookings.filter((booking) => booking.status === 'confirmed').length;
@@ -432,15 +460,80 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     const held = bookings
       .filter((booking) => booking.status === 'confirmed')
       .reduce((sum, booking) => sum + booking.depositAmount, 0);
-    return { confirmed, pending, attended, noShow, held };
+    const refunded = bookings
+      .filter((booking) => booking.refundStatus === 'refunded')
+      .reduce((sum, booking) => sum + booking.depositAmount, 0);
+    const forfeited = bookings
+      .filter((booking) => booking.refundStatus === 'forfeited')
+      .reduce((sum, booking) => sum + booking.depositAmount, 0);
+    return { confirmed, pending, attended, noShow, held, refunded, forfeited };
   }, [bookings]);
 
+  const counts: Record<BookingFilter, number> = {
+    all: bookings.length,
+    confirmed: summary.confirmed,
+    pending: summary.pending,
+    attended: summary.attended,
+    no_show: summary.noShow,
+  };
+
+  const exportBookings = () => {
+    const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'Booking ID',
+      'Client',
+      'Phone',
+      'Package',
+      'Date',
+      'Time',
+      'Deposit',
+      'Status',
+      'Refund',
+      'Payment ID',
+      'Created At',
+    ];
+    const rows = filteredBookings.map((booking) =>
+      [
+        booking.id,
+        booking.clientName,
+        booking.phone,
+        booking.packageTitle,
+        booking.date,
+        booking.time,
+        booking.depositAmount,
+        booking.status,
+        booking.refundStatus,
+        booking.razorpayPaymentId,
+        booking.createdAt,
+      ]
+        .map(cell)
+        .join(',')
+    );
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `saketh-training-bookings-${toLocalDateString(new Date())}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast(`${filteredBookings.length} bookings exported.`, 'success');
+  };
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      {isDemo && (
+        <p className="border border-dashed border-white/20 px-4 py-3 text-[10px] leading-relaxed text-white/45">
+          Demo mode: availability and bookings are stored in this browser only. Publish slots and
+          test the attended/no-show rules freely; no real deposit is charged.
+        </p>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-2 gap-px overflow-hidden border border-white/10 bg-white/10 lg:grid-cols-4">
         {[
-          ['Confirmed', summary.confirmed, 'Upcoming consultations'],
+          ['Confirmed', summary.confirmed, 'Confirmed bookings'],
           ['Awaiting payment', summary.pending, 'Held slots'],
           ['Attended', summary.attended, 'Deposits refunded'],
           ['No-shows', summary.noShow, 'Deposits forfeited'],
@@ -449,6 +542,20 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
             <p className="mt-2 font-serif text-3xl">{value}</p>
             <p className="mt-1 text-[9px] text-white/30">{hint}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-3">
+        {[
+          ['Deposits held', `₹${summary.held.toLocaleString('en-IN')}`, 'Awaiting attendance'],
+          ['Refunded', `₹${summary.refunded.toLocaleString('en-IN')}`, 'Returned after attendance'],
+          ['Forfeited', `₹${summary.forfeited.toLocaleString('en-IN')}`, 'Cancellations & no-shows'],
+        ].map(([label, value, hint]) => (
+          <div key={label} className="bg-[#080808] px-5 py-4">
+            <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
+            <p className="mt-1 font-mono text-lg text-white">{value}</p>
+            <p className="mt-0.5 text-[9px] text-white/30">{hint}</p>
           </div>
         ))}
       </div>
@@ -560,19 +667,66 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
       {/* Bookings */}
       <section className="border border-white/10 bg-[#0b0b0b]">
-        <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-              Deposits & consultations
-            </p>
-            <h2 className="mt-2 font-serif text-2xl md:text-3xl">Training bookings</h2>
-            <p className="mt-2 text-[11px] text-white/40">
-              {summary.held > 0
-                ? `₹${summary.held.toLocaleString('en-IN')} in refundable deposits currently held.`
-                : 'No refundable deposits are currently held.'}
-            </p>
+        <div className="border-b border-white/10 p-5 md:p-7">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                Deposits & consultations
+              </p>
+              <h2 className="mt-2 font-serif text-2xl md:text-3xl">Training bookings</h2>
+              <p className="mt-2 text-[11px] text-white/40">
+                {summary.held > 0
+                  ? `₹${summary.held.toLocaleString('en-IN')} in refundable deposits currently held.`
+                  : 'No refundable deposits are currently held.'}
+                {lastUpdated
+                  ? ` Last synced ${lastUpdated.toLocaleTimeString('en-US', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}.`
+                  : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1 xl:flex-none">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search client or phone"
+                  className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                />
+              </div>
+              <div className="flex border border-white/15">
+                {(
+                  [
+                    ['all', 'All dates'],
+                    ['upcoming', 'Upcoming'],
+                    ['past', 'Past'],
+                  ] as Array<['all' | 'upcoming' | 'past', string]>
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setTimeFilter(id)}
+                    className={`px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                      timeFilter === id
+                        ? 'bg-white text-[#080808]'
+                        : 'text-white/45 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={exportBookings}
+                className="inline-flex items-center gap-2 border border-white/15 px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition-colors hover:border-white hover:text-white"
+              >
+                <Download className="h-3.5 w-3.5" /> Export
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
             {([
               ['all', 'All'],
               ['confirmed', 'Confirmed'],
@@ -590,6 +744,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 }`}
               >
                 {label}
+                <span className={`ml-2 font-mono ${filter === id ? 'text-[#080808]/60' : 'text-white/25'}`}>
+                  {counts[id]}
+                </span>
               </button>
             ))}
           </div>
@@ -602,7 +759,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         ) : filteredBookings.length === 0 ? (
           <div className="py-16 text-center">
             <CalendarDays className="mx-auto h-7 w-7 text-white/20" />
-            <p className="mt-4 font-serif text-xl text-white/60">No bookings in this view.</p>
+            <p className="mt-4 font-serif text-xl text-white/60">
+              {query || timeFilter !== 'all' || filter !== 'all'
+                ? 'No bookings match this view.'
+                : 'No bookings yet.'}
+            </p>
             <p className="mt-2 text-[11px] text-white/35">
               New paid consultations will appear here automatically.
             </p>

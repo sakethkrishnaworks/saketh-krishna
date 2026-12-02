@@ -23,17 +23,16 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+// Stable fallback used when a component is mounted outside the provider
+// (tests, preview harnesses). Fresh function identities here would make any
+// effect that depends on `toast` re-run every render and loop forever.
+const FALLBACK_CONTEXT: ToastContextValue = {
+  toast: (message: string) => console.info(message),
+  confirm: async () => false,
+};
+
 export function useToast(): ToastContextValue {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    // Non-fatal fallback so components can't crash if rendered outside the
-    // provider during tests or isolated mounting.
-    return {
-      toast: (message: string) => console.info(message),
-      confirm: async () => false,
-    };
-  }
-  return ctx;
+  return useContext(ToastContext) ?? FALLBACK_CONTEXT;
 }
 
 const TOAST_STYLES: Record<ToastType, string> = {

@@ -621,6 +621,7 @@ function AppContent() {
               purchases={purchases}
               user={user}
               onNavigate={setActiveTab}
+              onLogout={handleLogout}
               isDemo={catalogSource !== 'live'}
             />
           ) : (
