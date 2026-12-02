@@ -331,3 +331,87 @@ end;
 $$;
 
 grant execute on function public.increment_event_joined(text) to anon, authenticated;
+
+-- ============================================================================
+-- TRAINING: consultation slots + refundable ₹199 deposits
+-- Separate from the legacy `bookings` table. Public visitors read published
+-- availability and pay a fixed ₹199 deposit; only admins read bookings and
+-- trigger the attendance refund.
+-- ============================================================================
+
+create table if not exists training_slots (
+  id text primary key,
+  slot_date date not null,
+  slot_time text not null,
+  status text not null default 'open'
+    check (status in ('open', 'held', 'booked', 'closed')),
+  hold_expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (slot_date, slot_time)
+);
+
+create index if not exists training_slots_date_idx on training_slots (slot_date);
+create index if not exists training_slots_status_idx on training_slots (status);
+
+create table if not exists training_bookings (
+  id text primary key,
+  user_id text,
+  package_id text not null,
+  package_title text not null,
+  client_name text not null,
+  phone text not null,
+  session_date date not null,
+  session_time text not null,
+  deposit_amount integer not null default 199,
+  currency text not null default 'INR',
+  razorpay_order_id text unique,
+  razorpay_payment_id text,
+  status text not null default 'pending_payment'
+    check (status in ('pending_payment', 'confirmed', 'attended', 'no_show', 'cancelled')),
+  admin_seen boolean not null default false,
+  refund_status text not null default 'not_due'
+    check (refund_status in ('not_due', 'due', 'refunded', 'forfeited')),
+  refund_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists training_bookings_created_idx on training_bookings (created_at desc);
+create index if not exists training_bookings_status_idx on training_bookings (status);
+create index if not exists training_bookings_unseen_idx on training_bookings (admin_seen, status);
+
+alter table training_slots    enable row level security;
+alter table training_bookings enable row level security;
+
+-- Availability is public; only admins publish or close slots.
+drop policy if exists "training_slots_read"  on training_slots;
+drop policy if exists "training_slots_write" on training_slots;
+create policy "training_slots_read" on training_slots for select using (true);
+create policy "training_slots_write" on training_slots for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Bookings contain client phone numbers: admins only. The public booking flow
+-- writes through the server (service role) and never needs direct table access.
+drop policy if exists "training_bookings_admin_read"  on training_bookings;
+drop policy if exists "training_bookings_admin_write" on training_bookings;
+create policy "training_bookings_admin_read" on training_bookings for select
+  using (public.is_admin());
+create policy "training_bookings_admin_write" on training_bookings for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Realtime so the admin badge and booking list update the moment a deposit is
+-- confirmed. Guarded because the publication may not exist on self-hosted setups.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'training_bookings'
+     )
+  then
+    execute 'alter publication supabase_realtime add table public.training_bookings';
+  end if;
+end;
+$$;

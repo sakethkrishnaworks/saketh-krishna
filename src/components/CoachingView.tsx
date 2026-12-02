@@ -1,10 +1,31 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, UserCheck, CheckCircle, ShoppingCart } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  Check,
+  CheckCircle,
+  Clock,
+  ShoppingBag,
+  UserCheck,
+} from 'lucide-react';
 import { ASSET_IMAGES } from '../data';
-import { CoachingPlan, Consultation, Course, EventSession, DietPlan, PurchasableProduct } from '../types';
-import { coachingPlanToProduct, consultationToProduct, courseToProduct, dietPlanToProduct } from '../lib/products';
+import {
+  CoachingPlan,
+  Consultation,
+  Course,
+  EventSession,
+  DietPlan,
+  PurchasableProduct,
+} from '../types';
+import {
+  coachingPlanToProduct,
+  consultationToProduct,
+  courseToProduct,
+  dietPlanToProduct,
+} from '../lib/products';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
 
@@ -22,7 +43,22 @@ interface CoachingViewProps {
   userId?: string;
 }
 
-export default function CoachingView({ events, dietPlans, coachingPlans, consultations, courses, isSignedIn, onLogin, onAddToCart, userName, userEmail, userId }: CoachingViewProps) {
+const FIELD =
+  'w-full border border-white/15 bg-[#080808] px-4 py-3 font-sans text-sm text-white placeholder:text-white/30 focus:border-white focus:outline-none';
+
+export default function CoachingView({
+  events,
+  dietPlans,
+  coachingPlans,
+  consultations,
+  courses,
+  isSignedIn,
+  onLogin,
+  onAddToCart,
+  userName,
+  userEmail,
+  userId,
+}: CoachingViewProps) {
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [bookedSessions, setBookedSessions] = useState<string[]>([]);
@@ -52,7 +88,11 @@ export default function CoachingView({ events, dietPlans, coachingPlans, consult
       if (weekday !== 0 && weekday !== 6) {
         days.push({
           value: candidate.toISOString().slice(0, 10),
-          label: candidate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+          label: candidate.toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          }),
         });
         added += 1;
       }
@@ -62,12 +102,7 @@ export default function CoachingView({ events, dietPlans, coachingPlans, consult
     return days;
   }, []);
 
-  const availableTimes = [
-    '09:00 AM EST',
-    '11:30 AM EST',
-    '02:00 PM EST',
-    '04:30 PM EST',
-  ];
+  const availableTimes = ['09:00 AM EST', '11:30 AM EST', '02:00 PM EST', '04:30 PM EST'];
 
   useEffect(() => {
     if (!bookingName && userName) setBookingName(userName);
@@ -156,384 +191,671 @@ export default function CoachingView({ events, dietPlans, coachingPlans, consult
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0c0b] pt-14 pb-10 px-5 safe-bottom">
-      <div className="max-w-md mx-auto">
-        {/* Title */}
-        <div className="mb-8 text-center">
-          <h1 className="font-serif text-2xl md:text-3xl text-white font-bold tracking-tight mb-2">
-            Coaching
-          </h1>
-          <p className="font-sans text-xs text-[#a0a0a0]">
-            1:1 strategic nutrition & lifestyle coaching
-          </p>
+    <div className="bg-[#080808] text-white">
+      {/* Page header */}
+      <section className="border-b border-white/10">
+        <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-28 md:px-8 md:pb-16 md:pt-36 lg:px-10">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-white/40" />
+            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
+              Coaching &amp; consultations
+            </p>
+          </div>
+          <div className="mt-7 grid gap-6 lg:grid-cols-12 lg:items-end">
+            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">
+              Work with me.
+            </h1>
+            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">
+              Choose a structured nutrition protocol, a private consultation, or full 1:1
+              coaching. Every option is built on the same principle: real food, precise
+              numbers, honest accountability.
+            </p>
+          </div>
         </div>
+      </section>
 
+      <div className="mx-auto max-w-[1440px] px-5 py-12 md:px-8 md:py-16 lg:px-10">
         {authPrompt && (
-          <div className="mb-6 rounded-xl border border-[#D2B48C]/20 bg-[#D2B48C]/10 px-5 py-3 text-xs font-sans text-[#D2B48C] text-center">
-            {authPrompt}
+          <div className="mb-8 flex items-center justify-between gap-4 border border-white/20 bg-white/[0.04] px-4 py-3">
+            <p className="text-[11px] text-white/75">{authPrompt}</p>
+            <button
+              onClick={() => setAuthPrompt('')}
+              className="text-[9px] uppercase tracking-[0.16em] text-white/50 hover:text-white"
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
-        {/* Diet Plans */}
-        <div className="mb-10">
-          <h2 className="font-serif text-lg text-white font-semibold mb-4">Choose Your Protocol</h2>
-          <div className="flex flex-col gap-3.5">
+        {/* Diet protocols */}
+        <section className="mb-16 md:mb-20">
+          <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                01 — Nutrition protocols
+              </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">
+                Choose your protocol.
+              </h2>
+            </div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
+              {dietPlans.length} plans
+            </p>
+          </div>
+
+          <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-3">
             {dietPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`bg-[#1a1a1a] border ${plan.popular ? 'border-[#D2B48C]/30' : 'border-[#2a2a2a]'} hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden`}
-              >
-                <div className="flex items-stretch">
-                  <div className="w-20 h-20 md:w-24 md:h-24 flex-shrink-0 bg-[#2a2a2a] overflow-hidden">
-                    <img src={plan.image} alt={plan.title} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          {plan.badge && (
-                            <span className="text-[8px] font-sans font-bold tracking-wider text-[#D2B48C] uppercase">{plan.badge}</span>
-                          )}
-                          <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight">{plan.title}</h3>
-                        </div>
-                        {plan.popular && (
-                          <span className="flex-shrink-0 text-[8px] font-sans font-bold tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase border border-emerald-500/20">
-                            Popular
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-sans text-[10px] text-[#a0a0a0] mt-1 line-clamp-1">{plan.description}</p>
-                    </div>
-                    <div className="flex items-center justify-between mt-2.5">
-                      <div className="flex items-baseline gap-1">
-                        <span className="font-serif text-base md:text-lg text-white font-bold">₹{plan.price.toLocaleString('en-IN')}</span>
-                        <span className="font-sans text-[9px] text-[#a0a0a0]">/ {plan.period}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleSelectPlan(plan.title)}
-                          className="px-3 py-2 bg-transparent text-[#D2B48C] rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase border border-[#D2B48C]/40 hover:bg-[#D2B48C]/10 transition-all"
-                        >
-                          {isSignedIn ? 'Select' : 'Sign In'}
-                        </button>
-                        <button
-                          onClick={() => handleAddProduct(dietPlanToProduct(plan))}
-                          aria-label={`Add ${plan.title} to cart`}
-                          className="p-2 bg-[#D2B48C] text-[#0c0c0b] rounded-lg hover:bg-[#feddb3] transition-all"
-                        >
-                          <ShoppingCart className="w-4 h-4" />
-                        </button>
-                      </div>
+              <article key={plan.id} className="group flex flex-col bg-[#0b0b0b]">
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#111111]">
+                  <img
+                    src={plan.image}
+                    alt={plan.title}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/70 to-transparent" />
+                  {plan.badge && (
+                    <span className="absolute left-4 top-4 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.16em] text-[#080808]">
+                      {plan.badge}
+                    </span>
+                  )}
+                  {plan.popular && (
+                    <span className="absolute right-4 top-4 border border-white/30 bg-[#080808]/60 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                      Popular
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="font-serif text-xl leading-snug">{plan.title}</h3>
+                  <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/45">
+                    {plan.description}
+                  </p>
+                  <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
+                    <span className="font-serif text-xl">
+                      ₹{plan.price.toLocaleString('en-IN')}
+                      <span className="ml-1 font-sans text-[9px] uppercase tracking-wider text-white/35">
+                        / {plan.period}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleSelectPlan(plan.title)}
+                        className="border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                      >
+                        Select
+                      </button>
+                      <button
+                        onClick={() => handleAddProduct(dietPlanToProduct(plan))}
+                        aria-label={`Add ${plan.title} to cart`}
+                        className="flex h-8 w-8 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* 1:1 Coaching Tiers */}
+        {/* 1:1 coaching */}
         {coachingPlans.length > 0 && (
-          <div className="mb-10">
-            <h2 className="font-serif text-lg text-white font-semibold mb-1">1:1 Coaching</h2>
-            <p className="font-sans text-[10px] text-[#a0a0a0] mb-4">Weekly check-ins · WhatsApp support · Nutrition guidance · Progress tracking</p>
-            <div className="flex flex-col gap-3.5">
+          <section className="mb-16 md:mb-20">
+            <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                  02 — Private coaching
+                </p>
+                <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">
+                  1:1 coaching programs.
+                </h2>
+              </div>
+              <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
+                Weekly check-ins · WhatsApp support · Nutrition guidance · Progress tracking
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
               {coachingPlans.map((tier) => (
-                <div
+                <article
                   key={tier.id}
-                  className={`bg-[#1a1a1a] border ${tier.popular ? 'border-[#D2B48C]/30' : 'border-[#2a2a2a]'} hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden`}
+                  className={`flex flex-col border p-6 ${
+                    tier.popular ? 'border-white/40 bg-[#0f0f0f]' : 'border-white/10 bg-[#0b0b0b]'
+                  }`}
                 >
-                  <div className="flex items-stretch">
-                    <div className="w-20 h-20 md:w-24 md:h-24 flex-shrink-0 bg-[#2a2a2a] overflow-hidden">
-                      <img src={tier.image} alt={tier.title} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col justify-between">
-                      <div>
-                        {tier.badge && (
-                          <span className="text-[8px] font-sans font-bold tracking-wider text-[#D2B48C] uppercase">{tier.badge}</span>
-                        )}
-                        <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight">{tier.title}</h3>
-                        <p className="font-sans text-[10px] text-[#a0a0a0] mt-1 line-clamp-1">{tier.description}</p>
-                      </div>
-                      <div className="flex items-center justify-between mt-2.5">
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-serif text-base md:text-lg text-white font-bold">₹{tier.price.toLocaleString('en-IN')}</span>
-                          <span className="font-sans text-[9px] text-[#a0a0a0]">/ {tier.duration}</span>
-                        </div>
-                        <button
-                          onClick={() => handleAddProduct(coachingPlanToProduct(tier))}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#D2B48C] text-[#0c0c0b] rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase hover:bg-[#feddb3] transition-all"
-                        >
-                          <ShoppingCart className="w-3.5 h-3.5" /> Add
-                        </button>
-                      </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-[8px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                      {tier.duration}
+                    </p>
+                    {tier.badge && (
+                      <span className="bg-white px-2 py-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#080808]">
+                        {tier.badge}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-5 font-serif text-2xl leading-tight">{tier.title}</h3>
+                  <p className="mt-2 text-[11px] leading-relaxed text-white/45">{tier.description}</p>
+
+                  <ul className="mt-5 space-y-2 border-t border-white/10 pt-5">
+                    {tier.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2 text-[11px] text-white/60">
+                        <Check className="mt-0.5 h-3 w-3 flex-none text-white/70" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-auto pt-8">
+                    <p className="font-serif text-3xl">
+                      ₹{tier.price.toLocaleString('en-IN')}
+                    </p>
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        onClick={() => handleSelectPlan(tier.title)}
+                        className="flex-1 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
+                      >
+                        Book a call
+                      </button>
+                      <button
+                        onClick={() => handleAddProduct(coachingPlanToProduct(tier))}
+                        className="flex items-center justify-center gap-1.5 bg-white px-3 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        Add
+                      </button>
                     </div>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {/* Consultations */}
         {consultations.length > 0 && (
-          <div className="mb-10">
-            <h2 className="font-serif text-lg text-white font-semibold mb-4">Consultations</h2>
-            <div className="flex flex-col gap-3.5">
+          <section className="mb-16 md:mb-20">
+            <div className="mb-6 border-b border-white/10 pb-5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                03 — Single sessions
+              </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">Consultations.</h2>
+            </div>
+
+            <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2">
               {consultations.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden"
-                >
-                  <div className="flex items-stretch">
-                    <div className="w-20 h-20 md:w-24 md:h-24 flex-shrink-0 bg-[#2a2a2a] overflow-hidden">
-                      <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                <article key={item.id} className="flex items-stretch bg-[#0b0b0b]">
+                  <div className="relative w-24 flex-none overflow-hidden bg-[#111111] sm:w-32">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-4 md:p-5">
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-white/35">
+                        {item.duration} · 1:1
+                      </p>
+                      <h3 className="mt-1.5 font-serif text-lg leading-snug">{item.title}</h3>
+                      <p className="mt-1.5 line-clamp-2 text-[10px] leading-relaxed text-white/45">
+                        {item.description}
+                      </p>
                     </div>
-                    <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col justify-between">
-                      <div>
-                        <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight">{item.title}</h3>
-                        <p className="font-sans text-[10px] text-[#a0a0a0] mt-1 line-clamp-1">{item.description}</p>
-                      </div>
-                      <div className="flex items-center justify-between mt-2.5">
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-serif text-base md:text-lg text-white font-bold">₹{item.price.toLocaleString('en-IN')}</span>
-                          <span className="font-sans text-[9px] text-[#a0a0a0]">/ {item.duration}</span>
-                        </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+                      <span className="font-serif text-lg">₹{item.price.toLocaleString('en-IN')}</span>
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={() => handleSelectPlan(item.title)}
+                          className="border border-white/20 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                        >
+                          Book
+                        </button>
                         <button
                           onClick={() => handleAddProduct(consultationToProduct(item))}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#D2B48C] text-[#0c0c0b] rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase hover:bg-[#feddb3] transition-all"
+                          aria-label={`Add ${item.title} to cart`}
+                          className="flex h-7 w-7 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
                         >
-                          <ShoppingCart className="w-3.5 h-3.5" /> Add
+                          <ShoppingBag className="h-3 w-3" />
                         </button>
                       </div>
                     </div>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {/* Courses */}
         {courses.length > 0 && (
-          <div className="mb-10">
-            <h2 className="font-serif text-lg text-white font-semibold mb-4">Video Courses</h2>
-            <div className="flex flex-col gap-3.5">
-              {courses.map((course) => (
-                <div
-                  key={course.id}
-                  className="bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden"
-                >
-                  <div className="flex items-stretch">
-                    <div className="w-20 h-20 md:w-24 md:h-24 flex-shrink-0 bg-[#2a2a2a] overflow-hidden">
-                      <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col justify-between">
-                      <div>
-                        {course.tag && (
-                          <span className="text-[8px] font-sans font-bold tracking-wider text-[#D2B48C] uppercase">{course.tag}</span>
-                        )}
-                        <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight">{course.title}</h3>
-                        <p className="font-sans text-[10px] text-[#a0a0a0] mt-1 line-clamp-1">{course.description}</p>
-                      </div>
-                      <div className="flex items-center justify-between mt-2.5">
-                        <span className="font-serif text-base md:text-lg text-white font-bold">₹{course.price.toLocaleString('en-IN')}</span>
-                        <button
-                          onClick={() => handleAddProduct(courseToProduct(course))}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#D2B48C] text-[#0c0c0b] rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase hover:bg-[#feddb3] transition-all"
-                        >
-                          <ShoppingCart className="w-3.5 h-3.5" /> Add
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+          <section className="mb-16 md:mb-20">
+            <div className="grid overflow-hidden border border-white/10 lg:grid-cols-2">
+              <div className="relative min-h-[260px] bg-[#111111]">
+                <img
+                  src={courses[0].image}
+                  alt={courses[0].title}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/60 to-transparent" />
+              </div>
+              <div className="flex flex-col justify-center bg-[#0b0b0b] p-6 md:p-10">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                  04 — Self-paced
+                </p>
+                <h2 className="mt-3 font-serif text-2xl leading-tight md:text-4xl">
+                  {courses[0].title}
+                </h2>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">
+                  {courses[0].description}
+                </p>
+                <ul className="mt-5 space-y-2">
+                  {courses[0].features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-[11px] text-white/60">
+                      <Check className="mt-0.5 h-3 w-3 flex-none text-white/70" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
+                  <span className="font-serif text-2xl">₹{courses[0].price.toLocaleString('en-IN')}</span>
+                  <button
+                    onClick={() => handleAddProduct(courseToProduct(courses[0]))}
+                    className="inline-flex items-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" /> Add course
+                  </button>
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Accountability Section - Simplified Card */}
-        <div className="mb-10 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 md:p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <UserCheck className="w-5 h-5 text-[#D2B48C]" />
-            <div>
-              <h3 className="font-serif text-base text-white font-semibold">Daily Accountability</h3>
-              <p className="font-sans text-[10px] text-[#a0a0a0]">Direct WhatsApp support + weekly audits</p>
+        {/* Accountability + transformation */}
+        <section className="mb-16 grid gap-4 md:mb-20 lg:grid-cols-2">
+          <div className="border border-white/10 bg-[#0b0b0b] p-6 md:p-8">
+            <div className="flex items-center gap-3">
+              <UserCheck className="h-5 w-5 text-white/70" />
+              <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">
+                Accountability
+              </p>
+            </div>
+            <h2 className="mt-5 font-serif text-2xl leading-tight md:text-3xl">
+              You are not doing this alone.
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">
+              Direct WhatsApp access and weekly audits keep the plan honest. Small drift gets
+              corrected before it becomes another restart.
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-px bg-white/10">
+              <div className="bg-[#080808] p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">24/7 access</p>
+                <p className="mt-1 text-[10px] text-white/40">Direct line to coach</p>
+              </div>
+              <div className="bg-[#080808] p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">Weekly call</p>
+                <p className="mt-1 text-[10px] text-white/40">Private progress audit</p>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-[#0c0c0b] rounded-lg p-3 border border-[#2a2a2a]">
-              <span className="text-[10px] font-sans text-[#D2B48C] font-semibold block mb-1">24/7 Access</span>
-              <span className="text-[9px] font-sans text-[#a0a0a0]">Direct line to coach</span>
-            </div>
-            <div className="bg-[#0c0c0b] rounded-lg p-3 border border-[#2a2a2a]">
-              <span className="text-[10px] font-sans text-[#D2B48C] font-semibold block mb-1">Weekly Zoom</span>
-              <span className="text-[9px] font-sans text-[#a0a0a0]">Private group audits</span>
-            </div>
-          </div>
-        </div>
 
-        {/* Live Workshops */}
-        <div className="mb-10">
-          <h2 className="font-serif text-lg text-white font-semibold mb-4">Live Workshops</h2>
-          <div className="flex flex-col gap-3.5">
-            {events.map((event) => (
-              <div key={event.id} className="bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden">
-                <div className="flex items-stretch">
-                  <div className="w-20 h-20 flex-shrink-0 bg-[#2a2a2a] overflow-hidden relative">
-                    <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/30" />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="font-serif text-lg font-bold text-white leading-none">{event.date}</span>
-                      <span className="font-sans text-[7px] tracking-widest text-[#D2B48C] font-bold uppercase">{event.month}</span>
+          <div className="border border-white/10 bg-[#0b0b0b] p-6 md:p-8">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">
+                  Transformation
+                </p>
+                <h2 className="mt-2 font-serif text-2xl leading-tight">Before / after</h2>
+              </div>
+              <div className="flex gap-1.5">
+                {(['marcus', 'elena'] as const).map((name) => (
+                  <button
+                    key={name}
+                    onClick={() => setTransformationUser(name)}
+                    className={`border px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                      transformationUser === name
+                        ? 'border-white bg-white text-[#080808]'
+                        : 'border-white/20 text-white/55 hover:border-white/50 hover:text-white'
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative mt-5 aspect-video w-full overflow-hidden border border-white/10">
+              <img
+                src={
+                  transformationUser === 'marcus'
+                    ? ASSET_IMAGES.marcusBefore
+                    : ASSET_IMAGES.elenaBefore
+                }
+                alt="Before"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div
+                className="absolute inset-0 overflow-hidden"
+                style={{
+                  clipPath: `polygon(0 0, ${transformationSlider}% 0, ${transformationSlider}% 100%, 0 100%)`,
+                }}
+              >
+                <img
+                  src={
+                    transformationUser === 'marcus'
+                      ? ASSET_IMAGES.marcusAfter
+                      : ASSET_IMAGES.elenaAfter
+                  }
+                  alt="After"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </div>
+              <div
+                className="absolute bottom-0 top-0 z-20 w-0.5 bg-white"
+                style={{ left: `${transformationSlider}%` }}
+              />
+              <span className="absolute left-3 top-3 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">
+                After
+              </span>
+              <span className="absolute right-3 top-3 border border-white/30 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">
+                Before
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={transformationSlider}
+              onChange={(event) => setTransformationSlider(Number(event.target.value))}
+              aria-label="Compare before and after"
+              className="mt-4 w-full accent-white"
+            />
+            <div className="mt-1 flex justify-between text-[9px] uppercase tracking-[0.14em] text-white/35">
+              <span>Transformation</span>
+              <span>
+                {transformationUser === 'marcus' ? '-32 lbs in 12 weeks' : '-24 lbs in 16 weeks'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Workshops */}
+        {events.length > 0 && (
+          <section className="mb-16 md:mb-20">
+            <div className="mb-6 border-b border-white/10 pb-5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                05 — Live
+              </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">Upcoming workshops.</h2>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {events.map((event) => (
+                <article key={event.id} className="flex border border-white/10 bg-[#0b0b0b]">
+                  <div className="relative w-24 flex-none overflow-hidden bg-[#111111] sm:w-32">
+                    <img
+                      src={event.image}
+                      alt={event.title}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/45" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-serif text-2xl leading-none text-white">{event.date}</span>
+                      <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.2em] text-white/70">
+                        {event.month}
+                      </span>
                     </div>
                   </div>
-                  <div className="flex-1 min-w-0 p-3.5 flex flex-col justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-5">
                     <div>
-                      <span className="text-[8px] font-sans font-bold tracking-wider text-[#D2B48C] uppercase">{event.tag}</span>
-                      <h3 className="font-serif text-sm text-white font-semibold leading-tight mt-0.5">{event.title}</h3>
-                      <p className="font-sans text-[10px] text-[#a0a0a0] mt-0.5 line-clamp-1">{event.description}</p>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                        {event.tag}
+                      </p>
+                      <h3 className="mt-1.5 font-serif text-lg leading-snug">{event.title}</h3>
+                      <p className="mt-1.5 line-clamp-2 text-[10px] leading-relaxed text-white/45">
+                        {event.description}
+                      </p>
                     </div>
-                    <div className="flex items-center justify-between mt-2">
-                      <span className="flex items-center gap-1 text-[9px] text-[#a0a0a0] font-mono">
-                        <Clock className="w-3 h-3 text-[#D2B48C]" />
+                    <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+                      <span className="flex items-center gap-1.5 font-mono text-[9px] text-white/40">
+                        <Clock className="h-3 w-3" />
                         {event.time}
                       </span>
                       <button
                         onClick={() => handleRSVP(event.id)}
-                        className={`px-3 py-1.5 rounded-lg font-sans text-[9px] font-bold tracking-wider uppercase transition-all ${bookedSessions.includes(event.id)
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-[#D2B48C] text-[#0c0c0b] hover:bg-[#feddb3]'
-                          }`}
+                        className={`border px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                          bookedSessions.includes(event.id)
+                            ? 'border-white bg-white text-[#080808]'
+                            : 'border-white/25 text-white hover:border-white hover:bg-white hover:text-[#080808]'
+                        }`}
                       >
                         {bookedSessions.includes(event.id) ? 'Joined' : 'Join'}
                       </button>
                     </div>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Booking Section */}
-        <div id="scheduler-module">
-          <h2 className="font-serif text-lg text-white font-semibold mb-4">Book Consultation</h2>
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 md:p-6">
-            {!isSignedIn && (
-              <div className="mb-4 rounded-lg border border-[#D2B48C]/20 bg-[#D2B48C]/10 px-4 py-3 text-center">
-                <p className="font-sans text-xs text-[#D2B48C]">Sign in to book a coaching session.</p>
-                <button onClick={onLogin} className="mt-2 bg-[#D2B48C] text-[#0c0c0b] px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#feddb3]">
-                  Sign In With Google
-                </button>
-              </div>
-            )}
-
-            {isBookingSuccess ? (
-              <div className="text-center py-6 space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto">
-                  <CheckCircle className="w-7 h-7 text-emerald-400" />
-                </div>
-                <div>
-                  <h3 className="font-serif text-xl text-white font-semibold">Confirmed!</h3>
-                  <p className="font-sans text-xs text-[#a0a0a0] mt-1">Your session with Coach Saketh is booked.</p>
-                </div>
-                <div className="bg-[#0c0c0b] rounded-lg p-4 text-left text-xs space-y-2 font-mono max-w-xs mx-auto border border-[#2a2a2a]">
-                  <div className="flex justify-between"><span className="text-[#a0a0a0] uppercase">Client:</span><span className="text-white font-semibold">{bookingName}</span></div>
-                  <div className="flex justify-between"><span className="text-[#a0a0a0] uppercase">Plan:</span><span className="text-[#D2B48C] font-semibold">{selectedPlan || 'Consultation'}</span></div>
-                  <div className="flex justify-between"><span className="text-[#a0a0a0] uppercase">Date:</span><span className="text-white font-semibold">{bookingDate}</span></div>
-                  <div className="flex justify-between"><span className="text-[#a0a0a0] uppercase">Time:</span><span className="text-white font-semibold">{bookingTime}</span></div>
-                </div>
-                <button onClick={resetBookingForm} className="bg-[#D2B48C] text-[#0c0c0b] px-5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#feddb3]">
-                  Book Another
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleBookingSubmit} className="space-y-4">
-                {selectedPlan && (
-                  <div className="bg-[#D2B48C]/10 border border-[#D2B48C]/20 rounded-lg p-3 flex items-center justify-between">
-                    <span className="font-sans text-[10px] font-semibold text-[#D2B48C] uppercase">Plan: {selectedPlan}</span>
-                    <CheckCircle className="w-4 h-4 text-[#D2B48C]" />
-                  </div>
-                )}
-                <div>
-                  <label className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1">Topic</label>
-                  <select value={selectedPlan ?? ''} onChange={(e) => setSelectedPlan(e.target.value || null)}
-                    className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-[#a0a0a0] rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]">
-                    <option value="">General consultation</option>
-                    {dietPlans.map((plan) => (<option key={plan.id} value={plan.title}>{plan.title}</option>))}
-                    {coachingPlans.map((tier) => (<option key={tier.id} value={tier.title}>{tier.title}</option>))}
-                    {consultations.map((item) => (<option key={item.id} value={item.title}>{item.title}</option>))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1">Full Name</label>
-                    <input type="text" required value={bookingName} onChange={(e) => setBookingName(e.target.value)}
-                      placeholder="Your name" className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]" />
-                  </div>
-                  <div>
-                    <label className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1">Email</label>
-                    <input type="email" required value={bookingEmail} onChange={(e) => setBookingEmail(e.target.value)}
-                      placeholder="your@email.com" className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1">Date</label>
-                    <select required value={bookingDate} onChange={(e) => setBookingDate(e.target.value)}
-                      className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-[#a0a0a0] rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]">
-                      <option value="">Select a day</option>
-                      {availableDays.map((day) => (<option key={day.value} value={day.value}>{day.label}</option>))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1">Time</label>
-                    <select required value={bookingTime} onChange={(e) => setBookingTime(e.target.value)}
-                      className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-[#a0a0a0] rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]">
-                      <option value="">Select time</option>
-                      {availableTimes.map((time) => (<option key={time} value={time}>{time}</option>))}
-                    </select>
-                  </div>
-                </div>
-                <button type="submit" disabled={isBookingSubmitting || !isSignedIn}
-                  className="w-full py-3.5 bg-[#D2B48C] hover:bg-[#feddb3] text-[#0c0c0b] font-sans font-bold text-xs tracking-wider rounded-lg transition-all uppercase disabled:opacity-40">
-                  {isBookingSubmitting ? 'Booking...' : 'Confirm Booking'}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-
-        {/* Transformation Slider - Simplified */}
-        <div className="mt-10 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 md:p-6">
-          <h3 className="font-serif text-base text-white font-semibold mb-1">Transformation Stories</h3>
-          <p className="font-sans text-[10px] text-[#a0a0a0] mb-4">Drag to see before/after results</p>
-          <div className="flex gap-2 mb-4">
-            <button onClick={() => setTransformationUser('marcus')}
-              className={`px-4 py-1.5 rounded-lg font-sans text-[10px] font-semibold tracking-wider uppercase transition-all ${transformationUser === 'marcus' ? 'bg-[#D2B48C] text-[#0c0c0b]' : 'bg-[#2a2a2a] text-[#a0a0a0] hover:text-white'}`}>
-              Marcus
-            </button>
-            <button onClick={() => setTransformationUser('elena')}
-              className={`px-4 py-1.5 rounded-lg font-sans text-[10px] font-semibold tracking-wider uppercase transition-all ${transformationUser === 'elena' ? 'bg-[#D2B48C] text-[#0c0c0b]' : 'bg-[#2a2a2a] text-[#a0a0a0] hover:text-white'}`}>
-              Elena
-            </button>
-          </div>
-          <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-[#2a2a2a]">
-            <img src={transformationUser === 'marcus' ? ASSET_IMAGES.marcusBefore : ASSET_IMAGES.elenaBefore} alt="Before" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `polygon(0 0, ${transformationSlider}% 0, ${transformationSlider}% 100%, 0 100%)` }}>
-              <img src={transformationUser === 'marcus' ? ASSET_IMAGES.marcusAfter : ASSET_IMAGES.elenaAfter} alt="After" className="absolute inset-0 w-full h-full object-cover" />
+                </article>
+              ))}
             </div>
-            <div className="absolute top-0 bottom-0 w-0.5 bg-white cursor-ew-resize z-20" style={{ left: `${transformationSlider}%` }} />
+          </section>
+        )}
+
+        {/* Booking */}
+        <section id="scheduler-module" className="scroll-mt-28">
+          <div className="grid overflow-hidden border border-white/15 lg:grid-cols-5">
+            <div className="bg-[#0f0f0f] p-6 md:p-10 lg:col-span-2">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                Book a consultation
+              </p>
+              <h2 className="mt-4 font-serif text-3xl leading-tight md:text-4xl">
+                Let us look at your week.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-white/50">
+                Pick a time and tell me what you are working with. You will leave with a
+                clear starting point, whether or not we continue together.
+              </p>
+              <ul className="mt-8 space-y-3 text-[11px] text-white/55">
+                <li className="flex items-center gap-2">
+                  <Calendar className="h-3.5 w-3.5 text-white/60" />
+                  Weekday slots, next two weeks
+                </li>
+                <li className="flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 text-white/60" />
+                  45–60 minute private session
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle className="h-3.5 w-3.5 text-white/60" />
+                  Confirmation sent to your email
+                </li>
+              </ul>
+            </div>
+
+            <div className="bg-[#0b0b0b] p-6 md:p-10 lg:col-span-3">
+              {!isSignedIn && (
+                <div className="mb-5 border border-white/20 bg-white/[0.04] px-4 py-3 text-center">
+                  <p className="text-[11px] text-white/70">Sign in to book a coaching session.</p>
+                  <button
+                    onClick={onLogin}
+                    className="mt-2 bg-white px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                  >
+                    Sign in with Google
+                  </button>
+                </div>
+              )}
+
+              {isBookingSuccess ? (
+                <div className="space-y-5 py-4 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/5">
+                    <CheckCircle className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-2xl">Confirmed.</h3>
+                    <p className="mt-1 text-xs text-white/45">
+                      Your session with Coach Saketh is booked.
+                    </p>
+                  </div>
+                  <div className="mx-auto max-w-sm space-y-2 border border-white/10 bg-[#080808] p-4 text-left font-mono text-xs">
+                    <div className="flex justify-between gap-4">
+                      <span className="text-white/40">Client</span>
+                      <span className="text-white">{bookingName}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-white/40">Plan</span>
+                      <span className="text-right text-white">{selectedPlan || 'Consultation'}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-white/40">Date</span>
+                      <span className="text-white">{bookingDate}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-white/40">Time</span>
+                      <span className="text-white">{bookingTime}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={resetBookingForm}
+                    className="bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                  >
+                    Book another
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleBookingSubmit} className="space-y-4">
+                  {selectedPlan && (
+                    <div className="flex items-center justify-between border border-white/20 bg-white/[0.05] px-4 py-3">
+                      <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">
+                        Selected: {selectedPlan}
+                      </span>
+                      <CheckCircle className="h-4 w-4 text-white" />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                      Topic
+                    </label>
+                    <select
+                      value={selectedPlan ?? ''}
+                      onChange={(event) => setSelectedPlan(event.target.value || null)}
+                      className={FIELD}
+                    >
+                      <option value="">General consultation</option>
+                      {dietPlans.map((plan) => (
+                        <option key={plan.id} value={plan.title}>
+                          {plan.title}
+                        </option>
+                      ))}
+                      {coachingPlans.map((tier) => (
+                        <option key={tier.id} value={tier.title}>
+                          {tier.title}
+                        </option>
+                      ))}
+                      {consultations.map((item) => (
+                        <option key={item.id} value={item.title}>
+                          {item.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                        Full name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={bookingName}
+                        onChange={(event) => setBookingName(event.target.value)}
+                        placeholder="Your name"
+                        className={FIELD}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={bookingEmail}
+                        onChange={(event) => setBookingEmail(event.target.value)}
+                        placeholder="your@email.com"
+                        className={FIELD}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                        Date
+                      </label>
+                      <select
+                        required
+                        value={bookingDate}
+                        onChange={(event) => setBookingDate(event.target.value)}
+                        className={FIELD}
+                      >
+                        <option value="">Select a day</option>
+                        {availableDays.map((day) => (
+                          <option key={day.value} value={day.value}>
+                            {day.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                        Time
+                      </label>
+                      <select
+                        required
+                        value={bookingTime}
+                        onChange={(event) => setBookingTime(event.target.value)}
+                        className={FIELD}
+                      >
+                        <option value="">Select time</option>
+                        {availableTimes.map((time) => (
+                          <option key={time} value={time}>
+                            {time}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isBookingSubmitting || !isSignedIn}
+                    className="flex w-full items-center justify-center gap-2 bg-white py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                  >
+                    {isBookingSubmitting ? 'Booking…' : 'Confirm booking'}
+                    <ArrowUpRight className="h-4 w-4" />
+                  </button>
+                  <p className="text-center text-[9px] uppercase tracking-[0.14em] text-white/30">
+                    No charge for the introductory call.
+                  </p>
+                </form>
+              )}
+            </div>
           </div>
-          <input type="range" min="0" max="100" value={transformationSlider} onChange={(e) => setTransformationSlider(Number(e.target.value))}
-            className="w-full mt-3 accent-[#D2B48C]" />
-          <div className="flex justify-between mt-2 text-[9px] font-sans text-[#a0a0a0]">
-            <span>After</span>
-            <span>{transformationUser === 'marcus' ? '-32 lbs in 12 weeks' : '-24 lbs in 16 weeks'}</span>
-            <span>Before</span>
-          </div>
+        </section>
+
+        {/* Closing link */}
+        <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-white/10 pt-8 md:flex-row md:items-center">
+          <p className="max-w-md text-sm leading-relaxed text-white/45">
+            Not sure which option fits? Start with a cookbook and test the approach in your
+            own kitchen first.
+          </p>
+          <button
+            onClick={() => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="group inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/65 transition-colors hover:text-white"
+          >
+            Back to top
+            <ArrowRight className="-rotate-90 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5" />
+          </button>
         </div>
       </div>
     </div>

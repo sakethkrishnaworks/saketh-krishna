@@ -9,11 +9,22 @@ import ResourcesView from './components/ResourcesView';
 import ServicesView from './components/ServicesView';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
+import ClientsView from './components/ClientsView';
+import TrainingView from './components/TrainingView';
+import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import PurchaseLibraryView from './components/PurchaseLibraryView';
 import { ToastProvider, useToast } from './components/ToastProvider';
 import { ActiveTab, CartItem, CoachingPlan, Consultation, Cookbook, Course, EventSession, Subscriber, DietPlan, PurchaseRecord, PurchasePayload, PurchasableProduct } from './types';
-import { supabase } from './lib/supabase';
+import { supabase, probeSupabase } from './lib/supabase';
+import {
+  COACHING_PLANS,
+  CONSULTATIONS,
+  COOKBOOKS_DATA,
+  COURSES,
+  DIET_PLANS,
+  EVENTS_DATA,
+} from './data';
 import { isAuthorizedAdminEmail } from './lib/admins';
 import { normalizeCookbook, normalizeEvent, normalizePurchase } from './lib/normalize';
 import { normalizeCartItems } from './lib/products';
@@ -25,6 +36,21 @@ function cartStorageKey(userId?: string | null): string {
   return userId ? `saketh_cart_${userId}` : 'saketh_cart';
 }
 
+/** Apply one Supabase realtime payload to a state list, normalizing the row. */
+function applyRealtimeUpdate<T extends { id: string }>(
+  payload: { eventType?: string; new?: any; old?: any },
+  setter: (updater: (prev: T[]) => T[]) => void,
+  normalize: (row: any) => T = (row) => row as T
+) {
+  if (payload.eventType === 'INSERT' && payload.new) {
+    setter((prev) => [...prev, normalize(payload.new)]);
+  } else if (payload.eventType === 'UPDATE' && payload.new) {
+    setter((prev) => prev.map((item) => (item.id === payload.new.id ? normalize(payload.new) : item)));
+  } else if (payload.eventType === 'DELETE' && payload.old) {
+    setter((prev) => prev.filter((item) => item.id !== payload.old.id));
+  }
+}
+
 function AppContent() {
   const { toast } = useToast();
 
@@ -33,6 +59,7 @@ function AppContent() {
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
+  const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample'>('loading');
 
   // State synchronized with Supabase
   const [cookbooks, setCookbooks] = useState<Cookbook[]>([]);
@@ -126,101 +153,106 @@ function AppContent() {
     void checkAdmin();
   }, [user]);
 
-  // Sync catalog state with Supabase
+  // Sync catalog state with Supabase. The storefront must still render when the
+  // backend is unreachable (stale project URL, offline preview, paused project),
+  // so one failed probe falls back to the bundled sample catalog instead of
+  // firing six failing queries and leaving every list empty.
   useEffect(() => {
-    const fetchCookbooks = async () => {
-      const { data, error } = await supabase.from('cookbooks').select('*');
-      if (error) {
-        console.error('Cookbooks fetch failed:', error);
+    let cancelled = false;
+
+    const loadCatalog = async () => {
+      const reachable = await probeSupabase();
+      if (cancelled) return;
+
+      if (!reachable) {
+        setCookbooks(COOKBOOKS_DATA);
+        setEvents(EVENTS_DATA);
+        setDietPlans(DIET_PLANS);
+        setCoachingPlans(COACHING_PLANS);
+        setConsultations(CONSULTATIONS);
+        setCourses(COURSES);
+        setCatalogSource('sample');
+        setIsCatalogLoading(false);
+        console.info(
+          '[catalog] Supabase is unreachable; showing bundled sample content. ' +
+            'Check NEXT_PUBLIC_SUPABASE_URL and that the project is running.'
+        );
         return;
       }
-      setCookbooks((data ?? []).map((row: any) => normalizeCookbook(row as Record<string, any>)));
-    };
 
-    const fetchEvents = async () => {
-      const { data, error } = await supabase.from('events').select('*');
-      if (error) {
-        console.error('Events fetch failed:', error);
-        return;
+      const [
+        cookbooksResult,
+        eventsResult,
+        dietPlansResult,
+        coachingPlansResult,
+        consultationsResult,
+        coursesResult,
+      ] = await Promise.all([
+        supabase.from('cookbooks').select('*'),
+        supabase.from('events').select('*'),
+        supabase.from('dietplans').select('*'),
+        supabase.from('coaching_plans').select('*'),
+        supabase.from('consultations').select('*'),
+        supabase.from('courses').select('*'),
+      ]);
+
+      if (cancelled) return;
+
+      const failures: string[] = [];
+
+      function pick<T>(
+        label: string,
+        result: { data: any[] | null; error: any },
+        fallback: T[],
+        normalize: (row: any) => T
+      ): T[] {
+        if (result.error) {
+          failures.push(label);
+          return fallback;
+        }
+        return (result.data ?? []).map(normalize);
       }
-      setEvents((data ?? []) as EventSession[]);
-    };
 
-    const fetchDietPlans = async () => {
-      const { data, error } = await supabase.from('dietplans').select('*');
-      if (error) {
-        console.error('Diet plans fetch failed:', error);
-        return;
-      }
-      setDietPlans((data ?? []) as DietPlan[]);
-    };
+      setCookbooks(pick('cookbooks', cookbooksResult, COOKBOOKS_DATA, normalizeCookbook));
+      setEvents(pick('events', eventsResult, EVENTS_DATA, normalizeEvent));
+      setDietPlans(pick('diet plans', dietPlansResult, DIET_PLANS, (row) => row as DietPlan));
+      setCoachingPlans(pick('coaching plans', coachingPlansResult, COACHING_PLANS, (row) => row as CoachingPlan));
+      setConsultations(pick('consultations', consultationsResult, CONSULTATIONS, (row) => row as Consultation));
+      setCourses(pick('courses', coursesResult, COURSES, (row) => row as Course));
 
-    const fetchCoachingPlans = async () => {
-      const { data, error } = await supabase.from('coaching_plans').select('*');
-      if (error) {
-        console.error('Coaching plans fetch failed:', error);
-        return;
-      }
-      setCoachingPlans((data ?? []) as CoachingPlan[]);
-    };
+      setIsCatalogLoading(false);
 
-    const fetchConsultations = async () => {
-      const { data, error } = await supabase.from('consultations').select('*');
-      if (error) {
-        console.error('Consultations fetch failed:', error);
-        return;
-      }
-      setConsultations((data ?? []) as Consultation[]);
-    };
-
-    const fetchCourses = async () => {
-      const { data, error } = await supabase.from('courses').select('*');
-      if (error) {
-        console.error('Courses fetch failed:', error);
-        return;
-      }
-      setCourses((data ?? []) as Course[]);
-    };
-
-    const fetchSubscribers = async () => {
-      const { data, error } = await supabase.from('subscribers').select('*');
-      if (error) {
-        console.error('Subscribers fetch failed:', error);
-        return;
-      }
-      setSubscribers((data ?? []) as Subscriber[]);
-    };
-
-    void fetchCookbooks();
-    void fetchEvents();
-    void fetchDietPlans();
-    void fetchCoachingPlans();
-    void fetchConsultations();
-    void fetchCourses();
-    setIsCatalogLoading(false);
-    if (isAdmin) void fetchSubscribers();
-
-    const applyRealtimeUpdate = (payload: any, setter: any) => {
-      if (payload.eventType === 'INSERT') {
-        setter((prev: any[]) => [...prev, payload.new]);
-      } else if (payload.eventType === 'UPDATE') {
-        setter((prev: any[]) => prev.map((item) => (item.id === payload.new.id ? payload.new : item)));
-      } else if (payload.eventType === 'DELETE') {
-        setter((prev: any[]) => prev.filter((item) => item.id !== payload.old.id));
+      if (failures.length > 0) {
+        setCatalogSource('sample');
+        console.info(`[catalog] Live data unavailable for ${failures.join(', ')}; using bundled sample content.`);
+      } else {
+        setCatalogSource('live');
       }
     };
+
+    void loadCatalog();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Live catalog updates. Only open a socket when the backend actually
+  // answered — sample-data mode has nothing to subscribe to.
+  useEffect(() => {
+    if (catalogSource !== 'live') return;
 
     const cookbooksChannel = supabase
       .channel('realtime-cookbooks')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cookbooks' }, (payload) => {
-        applyRealtimeUpdate(payload, (prev: any[]) => prev.map((row: any) => normalizeCookbook(row)));
+        applyRealtimeUpdate(payload, setCookbooks, normalizeCookbook);
       })
       .subscribe();
 
     const eventsChannel = supabase
       .channel('realtime-events')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, (payload) => {
-        applyRealtimeUpdate(payload, setEvents);
+        applyRealtimeUpdate(payload, setEvents, normalizeEvent);
       })
       .subscribe();
 
@@ -231,23 +263,46 @@ function AppContent() {
       })
       .subscribe();
 
-    let subscribersChannel: any;
-    if (isAdmin) {
-      subscribersChannel = supabase
-        .channel('realtime-subscribers')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'subscribers' }, (payload) => {
-          applyRealtimeUpdate(payload, setSubscribers);
-        })
-        .subscribe();
-    }
-
     return () => {
       supabase.removeChannel(cookbooksChannel);
       supabase.removeChannel(eventsChannel);
       supabase.removeChannel(dietPlansChannel);
-      if (subscribersChannel) supabase.removeChannel(subscribersChannel);
     };
-  }, [isAdmin]);
+  }, [catalogSource]);
+
+  // Admin-only subscriber list, also gated on a reachable backend.
+  useEffect(() => {
+    if (!isAdmin || catalogSource !== 'live') {
+      setSubscribers([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchSubscribers = async () => {
+      const { data, error } = await supabase.from('subscribers').select('*');
+      if (cancelled) return;
+      if (error) {
+        console.info('[admin] Subscriber list unavailable; check Supabase configuration.');
+        return;
+      }
+      setSubscribers((data ?? []) as Subscriber[]);
+    };
+
+    void fetchSubscribers();
+
+    const subscribersChannel = supabase
+      .channel('realtime-subscribers')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscribers' }, (payload) => {
+        applyRealtimeUpdate(payload, setSubscribers);
+      })
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(subscribersChannel);
+    };
+  }, [isAdmin, catalogSource]);
 
   // Load the cart scoped to the current account.
   useEffect(() => {
@@ -467,8 +522,8 @@ function AppContent() {
       id="applet-viewport-root"
       className={
         isAdminView
-          ? 'admin-viewport min-h-dvh bg-[#0c0c0b] flex flex-col selection:bg-[#D2B48C]/30 selection:text-[#feddb3]'
-          : 'mobile-viewport min-h-dvh bg-[#0c0c0b] flex flex-col justify-between selection:bg-[#D2B48C]/30 selection:text-[#feddb3]'
+          ? 'admin-viewport min-h-dvh bg-[#080808] flex flex-col selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]'
+          : 'mobile-viewport min-h-dvh bg-[#080808] flex flex-col justify-between selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]'
       }
     >
       <Header
@@ -483,17 +538,32 @@ function AppContent() {
       />
 
       {authError && (
-        <div className="fixed left-4 right-4 top-24 z-[120] rounded-lg border border-red-400/30 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur-md">
+        <div className="fixed left-4 right-4 top-24 z-[120] border border-white/25 bg-[#111111]/95 px-4 py-3 text-sm text-white shadow-xl backdrop-blur-md md:left-auto md:right-8 md:top-28 md:max-w-sm">
           {authError}
         </div>
       )}
 
       <main className="flex-grow">
         {activeTab === 'home' && (
-          <HomeView onNavigate={setActiveTab} />
+          <HomeView
+            onNavigate={setActiveTab}
+            cookbooks={cookbooks}
+            onAddToCart={handleAddToCart}
+            isLoading={isCatalogLoading}
+          />
         )}
-        {activeTab === 'story' && (
+        {activeTab === 'about' && (
           <StoryView onNavigate={setActiveTab} />
+        )}
+        {activeTab === 'clients' && (
+          <ClientsView onNavigate={setActiveTab} />
+        )}
+        {activeTab === 'training' && (
+          <TrainingView
+            onNavigate={setActiveTab}
+            userName={user?.user_metadata?.full_name || user?.email || ''}
+            isDemo={catalogSource !== 'live'}
+          />
         )}
         {activeTab === 'cookbooks' && (
           <CookbooksView
@@ -551,22 +621,23 @@ function AppContent() {
               purchases={purchases}
               user={user}
               onNavigate={setActiveTab}
+              isDemo={catalogSource !== 'live'}
             />
           ) : (
-            <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#0c0c0b]">
+            <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#080808]">
               <div className="space-y-6 max-w-md animate-in fade-in slide-in-from-bottom-4 duration-1000">
-                <div className="w-16 h-16 bg-[#D2B48C]/10 border border-[#D2B48C]/20 rounded-full flex items-center justify-center mx-auto mb-8">
-                  <div className="w-8 h-8 border-2 border-t-transparent border-[#D2B48C] rounded-full animate-spin" style={{ display: loading ? 'block' : 'none' }}></div>
-                  {!loading && <span className="text-[#D2B48C] font-serif text-2xl">S</span>}
+                <div className="w-16 h-16 bg-[#ffffff]/10 border border-[#ffffff]/20 rounded-full flex items-center justify-center mx-auto mb-8">
+                  <div className="w-8 h-8 border-2 border-t-transparent border-[#ffffff] rounded-full animate-spin" style={{ display: loading ? 'block' : 'none' }}></div>
+                  {!loading && <span className="text-[#ffffff] font-serif text-2xl">S</span>}
                 </div>
                 <h2 className="font-serif text-3xl tracking-tight text-white">Privileged Access</h2>
-                <p className="font-sans text-xs text-[#c4c7c7]/60 leading-relaxed tracking-wider uppercase">
+                <p className="font-sans text-xs text-[#d4d4d4]/60 leading-relaxed tracking-wider uppercase">
                   The management ledger is restricted to authorized personnel. Please authenticate using the Strategic Identity platform.
                 </p>
                 <button
                   onClick={handleLogin}
                   disabled={loading}
-                  className="w-full bg-[#D2B48C] text-[#402d10] px-8 py-4 rounded font-bold tracking-widest uppercase text-[10px] hover:bg-[#feddb3] transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+                  className="w-full bg-[#ffffff] text-[#080808] px-8 py-4 rounded font-bold tracking-widest uppercase text-[10px] hover:bg-[#d4d4d4] transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
                 >
                   {loading ? 'AUTHENTICATING...' : 'SIGN IN WITH GOOGLE'}
                 </button>
@@ -574,6 +645,10 @@ function AppContent() {
             </div>
           ))}
       </main>
+
+      {!isAdminView && (
+        <Footer onNavigate={setActiveTab} onSubscribe={handleSubscribe} />
+      )}
 
       <CartDrawer
         isOpen={isCartOpen}

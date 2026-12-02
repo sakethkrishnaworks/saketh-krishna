@@ -249,7 +249,7 @@ export default function ReaderModal({ cookbookId, title, userLabel, onClose }: R
         }
         context.fillStyle = 'rgba(245, 235, 218, 0.88)';
         context.fillRect(0, viewport.height - fontSize * 2.2, viewport.width, fontSize * 2.2);
-        context.fillStyle = '#402d10';
+        context.fillStyle = '#080808';
         context.fillText(label, viewport.width / 2, viewport.height - fontSize * 1.1, viewport.width - 16);
         context.restore();
         stage.replaceChildren(canvas);
@@ -328,7 +328,7 @@ export default function ReaderModal({ cookbookId, title, userLabel, onClose }: R
       <header className="reader-header">
         <div className="min-w-0">
           <h2 id={titleId} className="font-serif font-semibold truncate">{title}</h2>
-          <p className="text-xs text-[#D2B48C]">Online reader · Personal access</p>
+          <p className="text-xs text-[#ffffff]">Online reader · Personal access</p>
         </div>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close reader (Escape)" className="reader-button">
           <X size={20} aria-hidden="true" />

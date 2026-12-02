@@ -37,10 +37,10 @@ export function useToast(): ToastContextValue {
 }
 
 const TOAST_STYLES: Record<ToastType, string> = {
-  success: 'border-emerald-500/30 bg-emerald-950/95 text-emerald-100',
-  error: 'border-red-500/30 bg-red-950/95 text-red-100',
-  info: 'border-white/15 bg-[#1a1a1a]/95 text-white',
-  warning: 'border-amber-500/30 bg-amber-950/95 text-amber-100',
+  success: 'border-white bg-white text-[#080808]',
+  error: 'border-white/35 bg-[#080808]/95 text-white',
+  info: 'border-white/15 bg-[#111111]/95 text-white',
+  warning: 'border-dashed border-white/30 bg-[#111111]/95 text-white',
 };
 
 const TOAST_ICONS: Record<ToastType, React.ElementType> = {
@@ -102,7 +102,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-[310] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#161615] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start gap-3 mb-5">
-              <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-white/70 flex-shrink-0 mt-0.5" />
               <p className="font-sans text-sm text-white leading-relaxed">{confirmRequest.message}</p>
             </div>
             <div className="flex gap-3">
@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               </button>
               <button
                 onClick={() => resolveConfirm(true)}
-                className="flex-1 py-3 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300 font-sans text-[10px] font-bold tracking-widest uppercase hover:bg-red-500/30 transition-colors"
+                className="flex-1 py-3 rounded-lg border border-white bg-white text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase hover:bg-[#d4d4d4] transition-colors"
               >
                 Confirm
               </button>

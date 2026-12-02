@@ -1,4 +1,14 @@
-export type ActiveTab = 'home' | 'story' | 'cookbooks' | 'coaching' | 'resources' | 'services' | 'library' | 'admin';
+export type ActiveTab =
+  | 'home'
+  | 'cookbooks'
+  | 'training'
+  | 'about'
+  | 'clients'
+  | 'coaching'
+  | 'resources'
+  | 'services'
+  | 'library'
+  | 'admin';
 
 export interface Subscriber {
   id: string;
@@ -106,6 +116,58 @@ export interface DietPlan {
   popular?: boolean;
   goal?: string;
   dietType?: 'veg' | 'non-veg' | 'vegan' | 'any';
+}
+
+export interface TrainingPackage {
+  id: string;
+  title: string;
+  tagline: string;
+  duration: string;
+  sessions: string;
+  format: string;
+  description: string;
+  features: string[];
+  badge?: string;
+  popular?: boolean;
+}
+
+export type TrainingSlotStatus = 'open' | 'held' | 'booked' | 'closed';
+
+export interface TrainingSlot {
+  id: string;
+  date: string;
+  time: string;
+  status: TrainingSlotStatus;
+  holdExpiresAt?: string | null;
+}
+
+export type TrainingBookingStatus =
+  | 'pending_payment'
+  | 'confirmed'
+  | 'attended'
+  | 'no_show'
+  | 'cancelled';
+
+export type TrainingRefundStatus = 'not_due' | 'due' | 'refunded' | 'forfeited';
+
+export interface TrainingBooking {
+  id: string;
+  userId?: string | null;
+  packageId: string;
+  packageTitle: string;
+  clientName: string;
+  phone: string;
+  date: string;
+  time: string;
+  depositAmount: number;
+  currency: string;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  status: TrainingBookingStatus;
+  adminSeen: boolean;
+  refundStatus: TrainingRefundStatus;
+  refundId?: string | null;
+  createdAt?: string;
 }
 
 export interface CoachingPlan {

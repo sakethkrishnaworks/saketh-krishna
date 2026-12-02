@@ -35,11 +35,11 @@ function ChecklistBlock({ storageKey, items, doneLabel }: { storageKey: string; 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <span className="font-sans text-xs text-[#a0a0a0]">{done} of {items.length} {doneLabel}</span>
+        <span className="font-sans text-xs text-[#a3a3a3]">{done} of {items.length} {doneLabel}</span>
         <button
           type="button"
           onClick={() => setChecked(items.map(() => false))}
-          className="inline-flex items-center gap-1 font-sans text-[10px] font-bold tracking-wider uppercase text-[#a0a0a0] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1 font-sans text-[10px] font-bold tracking-wider uppercase text-[#a3a3a3] hover:text-white transition-colors"
         >
           <RotateCcw className="w-3 h-3" /> Reset
         </button>
@@ -53,12 +53,12 @@ function ChecklistBlock({ storageKey, items, doneLabel }: { storageKey: string; 
             aria-pressed={checked[index]}
             className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border text-left transition-all active:scale-[0.99] ${
               checked[index]
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'bg-[#1a1a1a] border-[#2a2a2a] hover:border-[#D2B48C]/30'
+                ? 'bg-white/10 border-white/30'
+                : 'bg-[#111111] border-[#262626] hover:border-[#ffffff]/30'
             }`}
           >
             <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${
-              checked[index] ? 'bg-emerald-500 border-emerald-500' : 'border-[#4a4a4a]'
+              checked[index] ? 'bg-white border-white' : 'border-[#404040]'
             }`}>
               {checked[index] && <Check className="w-3.5 h-3.5 text-white" />}
             </span>
@@ -77,8 +77,8 @@ function NumberField({ label, value, onChange, min, max, suffix }: {
 }) {
   return (
     <label className="block">
-      <span className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1.5">{label}</span>
-      <div className="flex items-center bg-[#0c0c0b] border border-[#2a2a2a] rounded-lg px-4 focus-within:border-[#D2B48C] transition-colors">
+      <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{label}</span>
+      <div className="flex items-center bg-[#080808] border border-[#262626] rounded-lg px-4 focus-within:border-[#ffffff] transition-colors">
         <input
           type="number"
           inputMode="decimal"
@@ -88,7 +88,7 @@ function NumberField({ label, value, onChange, min, max, suffix }: {
           onChange={(e) => onChange(e.target.value)}
           className="w-full bg-transparent text-white font-sans text-sm py-3 focus:outline-none"
         />
-        {suffix && <span className="font-sans text-xs text-[#a0a0a0] ml-2 flex-shrink-0">{suffix}</span>}
+        {suffix && <span className="font-sans text-xs text-[#a3a3a3] ml-2 flex-shrink-0">{suffix}</span>}
       </div>
     </label>
   );
@@ -99,11 +99,11 @@ function SelectField({ label, value, onChange, options }: {
 }) {
   return (
     <label className="block">
-      <span className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1.5">{label}</span>
+      <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[#0c0c0b] border border-[#2a2a2a] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#D2B48C]"
+        className="w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#ffffff]"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
@@ -115,7 +115,7 @@ function SelectField({ label, value, onChange, options }: {
 
 function ResultCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-5 rounded-xl bg-[#D2B48C]/10 border border-[#D2B48C]/30 p-5 text-center">
+    <div className="mt-5 rounded-xl bg-[#ffffff]/10 border border-[#ffffff]/30 p-5 text-center">
       {children}
     </div>
   );
@@ -142,7 +142,7 @@ function ProteinCalculator() {
       {valid && (
         <ResultCard>
           <p className="font-serif text-3xl font-bold text-white">{grams}g</p>
-          <p className="font-sans text-xs text-[#D2B48C] mt-1">protein per day · ~{Math.round(grams / 4)}g per meal across 4 meals</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">protein per day · ~{Math.round(grams / 4)}g per meal across 4 meals</p>
         </ResultCard>
       )}
     </div>
@@ -167,7 +167,7 @@ function BmiCalculator() {
       {valid && (
         <ResultCard>
           <p className="font-serif text-3xl font-bold text-white">{bmi.toFixed(1)}</p>
-          <p className="font-sans text-xs text-[#D2B48C] mt-1">{category} range</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">{category} range</p>
         </ResultCard>
       )}
     </div>
@@ -216,7 +216,7 @@ function CalorieCalculator() {
       {valid && (
         <ResultCard>
           <p className="font-serif text-3xl font-bold text-white">{target.toLocaleString('en-IN')}</p>
-          <p className="font-sans text-xs text-[#D2B48C] mt-1">kcal per day target</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">kcal per day target</p>
         </ResultCard>
       )}
     </div>
@@ -234,28 +234,30 @@ export default function ResourcesView() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0c0c0b] pt-14 pb-10 px-5 safe-bottom">
-      <div className="max-w-md mx-auto">
-        <div className="mb-8 text-center">
-          <h1 className="font-serif text-2xl md:text-3xl text-white font-bold tracking-tight mb-2">
-            Free Resources
+    <div className="min-h-screen bg-[#080808] px-5 pb-16 pt-28 safe-bottom md:px-8 md:pt-36 lg:px-10">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-10 border-b border-white/10 pb-8">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">Free resources</p>
+          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight text-white md:text-5xl">
+            Tools to plan your week.
           </h1>
-          <p className="font-sans text-xs text-[#a0a0a0]">Tools to plan your week like a coach</p>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">Simple calculators and checklists to bring structure to your kitchen.</p>
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="mb-6 grid grid-cols-3 gap-2">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase transition-all ${
+              className={`flex min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 rounded-lg font-sans text-[10px] font-bold tracking-wide uppercase transition-all sm:gap-1.5 sm:px-2 sm:tracking-wider ${
                 tab === id
-                  ? 'bg-[#D2B48C] text-[#0c0c0b]'
-                  : 'bg-[#1a1a1a] text-[#a0a0a0] border border-[#2a2a2a] hover:text-white'
+                  ? 'bg-[#ffffff] text-[#080808]'
+                  : 'bg-[#111111] text-[#a3a3a3] border border-[#262626] hover:text-white'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {label}
+              <Icon className="hidden w-3.5 h-3.5 flex-none sm:block" aria-hidden="true" />
+              <span className="leading-tight">{label}</span>
             </button>
           ))}
         </div>
@@ -270,19 +272,19 @@ export default function ResourcesView() {
                   onClick={() => setCalculator(kind)}
                   className={`flex-1 px-2 py-2 rounded-lg font-sans text-[10px] font-semibold tracking-wider uppercase transition-all ${
                     calculator === kind
-                      ? 'bg-[#D2B48C]/15 text-[#D2B48C] border border-[#D2B48C]/40'
-                      : 'bg-[#1a1a1a] text-[#a0a0a0] border border-[#2a2a2a] hover:text-white'
+                      ? 'bg-[#ffffff]/15 text-[#ffffff] border border-[#ffffff]/40'
+                      : 'bg-[#111111] text-[#a3a3a3] border border-[#262626] hover:text-white'
                   }`}
                 >
                   {kind === 'protein' ? 'Protein' : kind === 'bmi' ? 'BMI' : 'Calories'}
                 </button>
               ))}
             </div>
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+            <div className="bg-[#111111] border border-[#262626] rounded-xl p-5">
               {calculator === 'protein' && <ProteinCalculator />}
               {calculator === 'bmi' && <BmiCalculator />}
               {calculator === 'calories' && <CalorieCalculator />}
-              <p className="font-sans text-[10px] text-[#a0a0a0] mt-4 text-center">
+              <p className="font-sans text-[10px] text-[#a3a3a3] mt-4 text-center">
                 Estimates for planning, not medical advice.
               </p>
             </div>

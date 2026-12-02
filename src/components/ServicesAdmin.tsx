@@ -62,7 +62,7 @@ const CATALOGS: CatalogConfig[] = [
 ];
 
 const inputClass =
-  'w-full bg-[#0c0c0b] border border-[#2a2a2a] text-white rounded-lg px-4 py-2.5 font-sans text-sm focus:outline-none focus:border-[#D2B48C]';
+  'w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-2.5 font-sans text-sm focus:outline-none focus:border-[#ffffff]';
 
 function CatalogManager({ config }: { config: CatalogConfig }) {
   const { toast, confirm } = useToast();
@@ -154,23 +154,23 @@ function CatalogManager({ config }: { config: CatalogConfig }) {
 
   return (
     <div className="glass-panel overflow-hidden rounded-xl border-white/5">
-      <div className="p-6 md:p-8 border-b border-white/5 bg-[#0e0e0e]/50 flex justify-between items-center">
+      <div className="p-6 md:p-8 border-b border-white/5 bg-[#0b0b0b]/50 flex justify-between items-center">
         <div>
           <h3 className="font-serif text-xl text-white font-semibold">{config.title}</h3>
-          <p className="font-sans text-[10px] text-[#c4c7c7]/60 tracking-wider uppercase">{config.subtitle}</p>
+          <p className="font-sans text-[10px] text-[#d4d4d4]/60 tracking-wider uppercase">{config.subtitle}</p>
         </div>
         {editingId === null && (
-          <button onClick={startAdd} className="flex items-center gap-2 px-5 py-2.5 bg-[#D2B48C] text-[#402d10] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#feddb3] transition-colors">
+          <button onClick={startAdd} className="flex items-center gap-2 px-5 py-2.5 bg-[#ffffff] text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#d4d4d4] transition-colors">
             <Plus className="w-3.5 h-3.5" /> New
           </button>
         )}
       </div>
 
       {editingId !== null && (
-        <div className="p-6 md:p-8 border-b border-white/5 space-y-4 bg-[#D2B48C]/5">
+        <div className="p-6 md:p-8 border-b border-white/5 space-y-4 bg-[#ffffff]/5">
           {config.fields.map((field) => (
             <label key={field.key} className="block">
-              <span className="font-sans text-[9px] font-bold text-[#a0a0a0] tracking-wider uppercase block mb-1.5">{field.label}</span>
+              <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{field.label}</span>
               {field.type === 'textarea' ? (
                 <textarea value={form[field.key] ?? ''} rows={3}
                   onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}
@@ -183,7 +183,7 @@ function CatalogManager({ config }: { config: CatalogConfig }) {
             </label>
           ))}
           <div className="flex gap-2">
-            <button onClick={handleSave} className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#D2B48C] text-[#402d10] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#feddb3] transition-colors">
+            <button onClick={handleSave} className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#ffffff] text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#d4d4d4] transition-colors">
               <Save className="w-3.5 h-3.5" /> Save
             </button>
             <button onClick={() => { setEditingId(null); setForm({}); }} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 text-white/60 font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-white/10 transition-colors">
@@ -209,7 +209,7 @@ function CatalogManager({ config }: { config: CatalogConfig }) {
               <Edit2 className="w-3.5 h-3.5" />
             </button>
             <button onClick={() => handleDelete(String(row.id))} aria-label="Delete entry"
-              className="p-2.5 bg-white/5 rounded-lg text-white/60 hover:text-red-400 hover:bg-red-500/20 transition-colors">
+              className="p-2.5 bg-white/5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -263,9 +263,9 @@ export default function ServicesAdmin() {
   return (
     <div className="space-y-8">
       <div className="glass-panel overflow-hidden rounded-xl border-white/5">
-        <div className="p-6 md:p-8 border-b border-white/5 bg-[#0e0e0e]/50">
+        <div className="p-6 md:p-8 border-b border-white/5 bg-[#0b0b0b]/50">
           <h3 className="font-serif text-xl text-white font-semibold">Service Inquiries</h3>
-          <p className="font-sans text-[10px] text-[#c4c7c7]/60 tracking-wider uppercase">Restaurant · Recipe dev · Custom work</p>
+          <p className="font-sans text-[10px] text-[#d4d4d4]/60 tracking-wider uppercase">Restaurant · Recipe dev · Custom work</p>
         </div>
         <div className="divide-y divide-white/5">
           {inquiries.map((inquiry) => (
@@ -277,8 +277,8 @@ export default function ServicesAdmin() {
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold tracking-widest uppercase border whitespace-nowrap ${
                   inquiry.status === 'new'
-                    ? 'bg-[#D2B48C]/10 text-[#D2B48C] border-[#D2B48C]/30'
-                    : 'bg-emerald-950/20 text-emerald-400 border-emerald-500/20'
+                    ? 'bg-[#ffffff]/10 text-[#ffffff] border-[#ffffff]/30'
+                    : 'bg-white/5 text-white border-white/20'
                 }`}>
                   {inquiry.status}
                 </span>
@@ -290,7 +290,7 @@ export default function ServicesAdmin() {
                 <button onClick={() => handleStatus(inquiry)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 rounded-lg hover:bg-white/10 transition-colors text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-white">
                   <CheckCircle className="w-3.5 h-3.5" /> {inquiry.status === 'new' ? 'Mark Replied' : 'Reopen'}
                 </button>
-                <button onClick={() => handleDeleteInquiry(inquiry.id)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 rounded-lg hover:bg-red-500/20 hover:text-red-400 transition-colors text-[10px] font-bold uppercase tracking-widest">
+                <button onClick={() => handleDeleteInquiry(inquiry.id)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 rounded-lg hover:bg-white/10 hover:text-white transition-colors text-[10px] font-bold uppercase tracking-widest">
                   <Trash2 className="w-3.5 h-3.5" /> Remove
                 </button>
               </div>

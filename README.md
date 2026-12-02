@@ -40,6 +40,8 @@ Run **`scripts/supabase-schema.sql`** in the Supabase SQL editor. It creates all
 - `admins` — bootstrap-insert restricted to whitelisted emails; admin-managed after
 - `purchases` — users read/insert their own rows; admins read all
 - `bookings` — users read/insert their own rows; admins read all
+- `training_slots` — public read of published availability; admin-only write
+- `training_bookings` — admin-only (client phone numbers and refund state); guest checkout writes through the server
 
 (Optionally seed sample data with `npm run seed:supabase`.)
 
@@ -60,6 +62,18 @@ Flow is fully server-amount-verified — the client never decides the price:
 3. `POST /api/verify-payment` — HMAC-SHA256 verification of `order_id|payment_id`. On match, purchases are recorded (server-side when `SUPABASE_SERVICE_ROLE_KEY` is set, otherwise by the client under RLS).
 
 Test card: `4111 1111 1111 1112`, any future date, any CVV.
+
+## Training consultations (₹199 refundable deposit)
+
+`/api/training/*` mirrors the same server-fixed-amount rules. The deposit is always **₹199 / 19900 paise**, regardless of what the client sends.
+
+1. Admin publishes two weeks of consultation slots in **Admin → Training**.
+2. `POST /api/training/create-order` atomically holds the chosen slot, creates a `pending_payment` booking, and returns a Razorpay order + `booking_id`.
+3. `POST /api/training/verify` checks the HMAC signature, order notes, captured payment, and ₹199 amount before confirming the booking and marking the slot `booked`.
+4. `POST /api/training/release` frees a held slot when checkout is dismissed or a payment fails.
+5. `POST /api/training/refund` is **admin-only**: it marks the consultation `attended` and issues the ₹199 Razorpay refund. No-shows are marked `no_show` and forfeit the deposit.
+
+Confirmed bookings appear in the admin sidebar badge and booking list in realtime. Guest checkout is supported; no account is required.
 
 ## Admin access
 

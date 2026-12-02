@@ -4,7 +4,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
 if (!supabaseUrl || !supabaseAnonKey) {
-    console.warn(
+    console.info(
         'Missing Supabase environment variables. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.'
     );
 }
@@ -65,3 +65,35 @@ export const supabase = hasValidSupabaseConfig()
         },
     })
     : noConfigSupabase;
+
+let supabaseReachability: Promise<boolean> | null = null;
+
+async function checkSupabaseReachability(): Promise<boolean> {
+    if (!hasValidSupabaseConfig()) return false;
+
+    // DNS/VPN failures on a stale project URL otherwise produce one failed
+    // request per table. A single no-cors HEAD probe lets the catalog choose
+    // sample data (and skip realtime) without flooding the console.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+
+    try {
+        await fetch(`${supabaseUrl}/auth/v1/health`, {
+            method: 'HEAD',
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: controller.signal,
+        });
+        return true;
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/** One probe per page load. A false result means the backend is unreachable. */
+export function probeSupabase(): Promise<boolean> {
+    if (!supabaseReachability) supabaseReachability = checkSupabaseReachability();
+    return supabaseReachability;
+}

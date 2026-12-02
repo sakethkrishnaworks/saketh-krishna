@@ -28,13 +28,19 @@ import {
   Mail,
   Star,
   Upload,
-  ArrowLeft
+  ArrowLeft,
+  Dumbbell
 } from 'lucide-react';
 import { ActiveTab, Cookbook, EventSession, Subscriber, DietPlan, PurchaseRecord } from '../types';
 import { supabase } from '../lib/supabase';
 import { getAuthToken } from '../lib/api';
 import { useToast } from './ToastProvider';
 import ServicesAdmin from './ServicesAdmin';
+import TrainingAdmin from './TrainingAdmin';
+import {
+  TRAINING_UPDATED_EVENT,
+  countUnseenDemoBookings,
+} from '../lib/training';
 import { User } from '@supabase/supabase-js';
 
 // Shared by the desktop sidebar and the mobile options grid so the two can
@@ -42,6 +48,7 @@ import { User } from '@supabase/supabase-js';
 const ADMIN_NAV_ITEMS = [
   { id: 'overview', label: 'E-commerce Ops', description: 'Revenue, orders & growth', icon: Layout },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: ShoppingBag },
+  { id: 'training', label: 'Training', description: 'Consultations & ₹199 deposits', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching Plans', description: 'Diet plan catalog', icon: Star },
   { id: 'schedules', label: 'Service Catalog', description: 'Workshops & events', icon: Calendar },
   { id: 'services', label: 'Services', description: 'Tiers, sessions & inquiries', icon: Briefcase },
@@ -57,11 +64,13 @@ interface AdminDashboardProps {
   purchases: PurchaseRecord[];
   user: User | null | undefined;
   onNavigate?: (tab: ActiveTab) => void;
+  isDemo: boolean;
 }
 
-export default function AdminDashboard({ cookbooks, events, subscribers, dietPlans, purchases, onNavigate }: AdminDashboardProps) {
+export default function AdminDashboard({ cookbooks, events, subscribers, dietPlans, purchases, onNavigate, isDemo }: AdminDashboardProps) {
   const { toast, confirm } = useToast();
-  const [activeTab, setActiveTab] = useState<'overview' | 'cookbooks' | 'schedules' | 'subscribers' | 'dietPlans' | 'services' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'cookbooks' | 'training' | 'schedules' | 'subscribers' | 'dietPlans' | 'services' | 'settings'>('overview');
+  const [trainingUnseen, setTrainingUnseen] = useState(0);
   const [editingCookbook, setEditingCookbook] = useState<Cookbook | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventSession | null>(null);
   const [editingDietPlan, setEditingDietPlan] = useState<DietPlan | null>(null);
@@ -159,6 +168,49 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
 
     return () => window.cancelAnimationFrame(frameId);
   }, [activeTab]);
+
+  // Training deposits: unseen confirmed bookings drive the sidebar badge.
+  useEffect(() => {
+    if (isDemo) {
+      const refresh = () => setTrainingUnseen(countUnseenDemoBookings());
+      refresh();
+      window.addEventListener(TRAINING_UPDATED_EVENT, refresh);
+      window.addEventListener('storage', refresh);
+      return () => {
+        window.removeEventListener(TRAINING_UPDATED_EVENT, refresh);
+        window.removeEventListener('storage', refresh);
+      };
+    }
+
+    let cancelled = false;
+    const refresh = async () => {
+      const { count, error } = await supabase
+        .from('training_bookings')
+        .select('id', { count: 'exact', head: true })
+        .eq('admin_seen', false)
+        .eq('status', 'confirmed');
+      if (error) {
+        console.error('Training notification count failed:', error);
+        return;
+      }
+      if (!cancelled) setTrainingUnseen(count ?? 0);
+    };
+    void refresh();
+
+    const channel = supabase
+      .channel('admin-training-badge')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'training_bookings' },
+        () => void refresh()
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, [isDemo]);
 
   // --- CRUD Operations for Diet Plans ---
   const handleSaveDietPlan = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -463,12 +515,12 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
       <div className="fixed left-6 md:left-12 top-[120px] w-16 md:w-64 z-40 hidden lg:block">
         <div className="glass-panel rounded-2xl p-4 space-y-4">
           <div className="px-4 py-2 mb-4">
-            <span className="font-sans text-[10px] tracking-[0.3em] text-[#D2B48C] font-semibold block uppercase">MANAGEMENT</span>
+            <span className="font-sans text-[10px] tracking-[0.3em] text-[#ffffff] font-semibold block uppercase">MANAGEMENT</span>
           </div>
           <nav className="space-y-1">
             <button
               onClick={() => onNavigate?.('home')}
-              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl font-sans text-xs font-bold tracking-widest uppercase transition-all text-[#c4c7c7]/40 hover:text-white hover:bg-white/5"
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl font-sans text-xs font-bold tracking-widest uppercase transition-all text-[#d4d4d4]/40 hover:text-white hover:bg-white/5"
             >
               <Layout className="w-4 h-4" />
               <span className="hidden md:inline">Home</span>
@@ -478,12 +530,23 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                 key={item.id}
                 onClick={() => setActiveTab(item.id as any)}
                 className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl font-sans text-xs font-bold tracking-widest uppercase transition-all ${activeTab === item.id
-                    ? 'bg-[#D2B48C] text-[#402d10] shadow-lg shadow-[#D2B48C]/10'
-                    : 'text-[#c4c7c7]/40 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#ffffff] text-[#080808] shadow-lg shadow-[#ffffff]/10'
+                    : 'text-[#d4d4d4]/40 hover:text-white hover:bg-white/5'
                   }`}
               >
                 <item.icon className="w-4 h-4" />
                 <span className="hidden md:inline">{item.label}</span>
+                {item.id === 'training' && trainingUnseen > 0 && (
+                  <span
+                    className={`ml-auto hidden md:inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
+                      activeTab === 'training'
+                        ? 'bg-[#080808] text-white'
+                        : 'bg-white text-[#080808]'
+                    }`}
+                  >
+                    {trainingUnseen}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -496,11 +559,11 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
       {!mobileSection && (
         <div className="lg:hidden max-w-7xl mx-auto px-4 md:px-16">
           <div className="mb-8 space-y-2">
-            <span className="font-sans text-[8px] tracking-[0.3em] text-[#D2B48C] font-semibold block uppercase">
+            <span className="font-sans text-[8px] tracking-[0.3em] text-[#ffffff] font-semibold block uppercase">
               ADMIN STRATEGY PORTAL
             </span>
             <h1 className="font-serif text-2xl text-white font-bold leading-tight">Management</h1>
-            <p className="font-sans text-xs text-[#c4c7c7]/60">Choose a section to manage.</p>
+            <p className="font-sans text-xs text-[#d4d4d4]/60">Choose a section to manage.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {ADMIN_NAV_ITEMS.map((item) => (
@@ -510,17 +573,22 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                   setMobileSection(item.id);
                   setActiveTab(item.id as any);
                 }}
-                className="glass-panel rounded-xl p-5 flex items-start gap-4 text-left transition-all hover:border-[#D2B48C]/30 active:scale-[0.98]"
+                className="glass-panel rounded-xl p-5 flex items-start gap-4 text-left transition-all hover:border-[#ffffff]/30 active:scale-[0.98]"
               >
-                <div className="p-2.5 bg-[#D2B48C]/10 rounded-lg flex-shrink-0">
-                  <item.icon className="w-5 h-5 text-[#D2B48C]" />
+                <div className="p-2.5 bg-[#ffffff]/10 rounded-lg flex-shrink-0">
+                  <item.icon className="w-5 h-5 text-[#ffffff]" />
                 </div>
                 <div className="min-w-0">
                   <div className="font-serif text-sm text-white font-semibold">{item.label}</div>
-                  <div className="font-sans text-[10px] text-[#c4c7c7]/50 uppercase tracking-wider mt-0.5">
+                  <div className="font-sans text-[10px] text-[#d4d4d4]/50 uppercase tracking-wider mt-0.5">
                     {item.description}
                   </div>
                 </div>
+                {item.id === 'training' && trainingUnseen > 0 && (
+                  <span className="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1.5 text-[10px] font-bold text-[#080808]">
+                    {trainingUnseen}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -538,7 +606,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
         {mobileSection && (
           <button
             onClick={() => setMobileSection(null)}
-            className="lg:hidden mb-6 flex items-center gap-1.5 text-[#a0a0a0] hover:text-white transition-colors min-h-[44px] active:scale-95"
+            className="lg:hidden mb-6 flex items-center gap-1.5 text-[#a3a3a3] hover:text-white transition-colors min-h-[44px] active:scale-95"
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="font-sans text-xs font-medium tracking-wider uppercase">All Sections</span>
@@ -549,12 +617,13 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
         <div className="mb-6 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-end gap-4 md:gap-6">
           <div className="space-y-1 md:space-y-2">
             <div className="flex items-center gap-3">
-              <span className="font-sans text-[8px] md:text-xs tracking-[0.3em] text-[#D2B48C] font-semibold block uppercase">ADMIN STRATEGY PORTAL</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-sans text-[8px] md:text-xs tracking-[0.3em] text-[#ffffff] font-semibold block uppercase">ADMIN STRATEGY PORTAL</span>
+              <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
             </div>
             <h1 className="font-serif text-2xl md:text-5xl text-white font-bold leading-tight">
               {activeTab === 'overview' && 'Executive Control'}
               {activeTab === 'cookbooks' && 'Cookbook Catalog'}
+              {activeTab === 'training' && 'Training & Deposits'}
               {activeTab === 'dietPlans' && 'Coaching Catalog'}
               {activeTab === 'schedules' && 'Service Distribution'}
               {activeTab === 'services' && 'Services & Inquiries'}
@@ -566,7 +635,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
             {activeTab === 'cookbooks' && !isAddingCookbook && (
               <button
                 onClick={() => setIsAddingCookbook(true)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#D2B48C] text-[#402d10] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#feddb3] transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#ffffff] text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#d4d4d4] transition-colors"
                 id="add-cookbook-btn"
               >
                 <Plus className="w-3.5 h-3.5" /> ADD COOKBOOK
@@ -575,7 +644,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
             {activeTab === 'dietPlans' && !isAddingDietPlan && (
               <button
                 onClick={() => setIsAddingDietPlan(true)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#D2B48C] text-[#402d10] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#feddb3] transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#ffffff] text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#d4d4d4] transition-colors"
                 id="add-dietplan-btn"
               >
                 <Plus className="w-3.5 h-3.5" /> NEW PLAN
@@ -584,7 +653,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
             {activeTab === 'schedules' && !isAddingEvent && (
               <button
                 onClick={() => setIsAddingEvent(true)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#D2B48C] text-[#402d10] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#feddb3] transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#ffffff] text-[#080808] font-sans text-[10px] font-bold tracking-widest uppercase rounded hover:bg-[#d4d4d4] transition-colors"
                 id="add-schedule-btn"
               >
                 <Plus className="w-3.5 h-3.5" /> NEW SCHEDULE
@@ -603,43 +672,43 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
           <div className="space-y-12">
             {/* Analytics Grid — derived from verified purchase records */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-[#D2B48C]">
+              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-[#ffffff]">
                 <div className="flex justify-between items-start">
-                  <div className="p-2.5 bg-[#D2B48C]/10 rounded-lg"><DollarSign className="w-5 h-5 text-[#D2B48C]" /></div>
-                  <span className="flex items-center gap-1 text-[#c4c7c7]/40 text-[10px] font-bold">LIFETIME</span>
+                  <div className="p-2.5 bg-[#ffffff]/10 rounded-lg"><DollarSign className="w-5 h-5 text-[#ffffff]" /></div>
+                  <span className="flex items-center gap-1 text-[#d4d4d4]/40 text-[10px] font-bold">LIFETIME</span>
                 </div>
                 <div>
-                  <p className="font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">Gross Revenue</p>
+                  <p className="font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">Gross Revenue</p>
                   <h3 className="font-serif text-2.5xl text-white font-bold">₹{analytics.totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
                 </div>
               </div>
-              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-emerald-500/50">
+              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-white/25">
                 <div className="flex justify-between items-start">
-                  <div className="p-2.5 bg-emerald-500/10 rounded-lg"><Users className="w-5 h-5 text-emerald-400" /></div>
-                  <span className="flex items-center gap-1 text-[#c4c7c7]/40 text-[10px] font-bold">{subscribers.length} LEADS</span>
+                  <div className="p-2.5 bg-white/10 rounded-lg"><Users className="w-5 h-5 text-white" /></div>
+                  <span className="flex items-center gap-1 text-[#d4d4d4]/40 text-[10px] font-bold">{subscribers.length} LEADS</span>
                 </div>
                 <div>
-                  <p className="font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">Paid Orders</p>
+                  <p className="font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">Paid Orders</p>
                   <h3 className="font-serif text-2.5xl text-white font-bold">{analytics.orderCount.toLocaleString('en-IN')}</h3>
                 </div>
               </div>
-              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-blue-500/50">
+              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-white/20">
                 <div className="flex justify-between items-start">
-                  <div className="p-2.5 bg-blue-500/10 rounded-lg"><ShoppingBag className="w-5 h-5 text-blue-400" /></div>
-                  <span className="flex items-center gap-1 text-[#c4c7c7]/40 text-[10px] font-bold">UNITS</span>
+                  <div className="p-2.5 bg-white/5 rounded-lg"><ShoppingBag className="w-5 h-5 text-white/70" /></div>
+                  <span className="flex items-center gap-1 text-[#d4d4d4]/40 text-[10px] font-bold">UNITS</span>
                 </div>
                 <div>
-                  <p className="font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">Cookbooks Sold</p>
+                  <p className="font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">Cookbooks Sold</p>
                   <h3 className="font-serif text-2.5xl text-white font-bold">{analytics.unitsSold.toLocaleString('en-IN')}</h3>
                 </div>
               </div>
-              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-purple-500/50">
+              <div className="glass-panel p-6 rounded-xl space-y-4 border-l-4 border-l-white/20">
                 <div className="flex justify-between items-start">
-                  <div className="p-2.5 bg-purple-500/10 rounded-lg"><TrendingUp className="w-5 h-5 text-purple-400" /></div>
-                  <span className="flex items-center gap-1 text-[#c4c7c7]/40 text-[10px] font-bold">AOV</span>
+                  <div className="p-2.5 bg-white/5 rounded-lg"><TrendingUp className="w-5 h-5 text-white/70" /></div>
+                  <span className="flex items-center gap-1 text-[#d4d4d4]/40 text-[10px] font-bold">AOV</span>
                 </div>
                 <div>
-                  <p className="font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">Avg. Order Value</p>
+                  <p className="font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">Avg. Order Value</p>
                   <h3 className="font-serif text-2.5xl text-white font-bold">₹{analytics.avgOrderValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
                 </div>
               </div>
@@ -647,14 +716,14 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
 
             {/* Sales Chart Section */}
             <div className="glass-panel rounded-xl overflow-hidden flex flex-col">
-              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-[#0e0e0e]/50">
+              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-[#0b0b0b]/50">
                 <div>
                   <h3 className="font-serif text-xl text-white font-semibold">Growth Performance</h3>
-                  <p className="font-sans text-[10px] text-[#c4c7c7]/60 tracking-wider uppercase">Direct Transaction Ledger Metrics</p>
+                  <p className="font-sans text-[10px] text-[#d4d4d4]/60 tracking-wider uppercase">Direct Transaction Ledger Metrics</p>
                 </div>
                 <div className="flex bg-[#20201f] rounded p-1 border border-white/5">
-                  <button onClick={() => setActiveMetric('revenue')} className={`px-4 py-1.5 text-[10px] font-bold tracking-widest uppercase rounded transition-all cursor-pointer ${activeMetric === 'revenue' ? 'bg-[#D2B48C] text-[#402d10]' : 'text-white/40 hover:text-white'}`}>Revenue</button>
-                  <button onClick={() => setActiveMetric('sales')} className={`px-4 py-1.5 text-[10px] font-bold tracking-widest uppercase rounded transition-all cursor-pointer ${activeMetric === 'sales' ? 'bg-[#D2B48C] text-[#402d10]' : 'text-white/40 hover:text-white'}`}>Orders</button>
+                  <button onClick={() => setActiveMetric('revenue')} className={`px-4 py-1.5 text-[10px] font-bold tracking-widest uppercase rounded transition-all cursor-pointer ${activeMetric === 'revenue' ? 'bg-[#ffffff] text-[#080808]' : 'text-white/40 hover:text-white'}`}>Revenue</button>
+                  <button onClick={() => setActiveMetric('sales')} className={`px-4 py-1.5 text-[10px] font-bold tracking-widest uppercase rounded transition-all cursor-pointer ${activeMetric === 'sales' ? 'bg-[#ffffff] text-[#080808]' : 'text-white/40 hover:text-white'}`}>Orders</button>
                 </div>
               </div>
               <div className="h-[350px] min-h-[350px] w-full min-w-0 p-8">
@@ -663,14 +732,14 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                     <AreaChart data={analytics.series} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#D2B48C" stopOpacity={0.3} /><stop offset="95%" stopColor="#D2B48C" stopOpacity={0} />
+                          <stop offset="5%" stopColor="#ffffff" stopOpacity={0.3} /><stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                       <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)', fontFamily: 'Inter' }} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)', fontFamily: 'Inter' }} tickFormatter={(val) => `₹${val}`} />
-                      <Tooltip contentStyle={{ backgroundColor: '#1b1b1b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ fontSize: '10px', color: '#D2B48C', fontWeight: 'bold' }} labelStyle={{ fontSize: '10px', color: '#fff', marginBottom: '4px' }} />
-                      <Area type="monotone" dataKey={activeMetric} stroke="#D2B48C" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
+                      <Tooltip contentStyle={{ backgroundColor: '#111111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ fontSize: '10px', color: '#ffffff', fontWeight: 'bold' }} labelStyle={{ fontSize: '10px', color: '#fff', marginBottom: '4px' }} />
+                      <Area type="monotone" dataKey={activeMetric} stroke="#ffffff" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 )}
@@ -683,7 +752,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
         {activeTab === 'cookbooks' && (
           <div className="space-y-8">
             {(isAddingCookbook || editingCookbook) && (
-              <div className="glass-panel p-8 rounded-xl border-[#D2B48C]/40 bg-[#0e0e0e]">
+              <div className="glass-panel p-8 rounded-xl border-[#ffffff]/40 bg-[#0b0b0b]">
                 <div className="flex justify-between mb-8">
                   <h3 className="font-serif text-2xl text-white font-semibold">
                     {editingCookbook ? 'EDIT COOKBOOK' : 'ADD NEW COOKBOOK'}
@@ -692,26 +761,26 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                 </div>
                 <form onSubmit={handleSaveCookbook} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Cookbook Name</label>
-                    <input name="title" defaultValue={editingCookbook?.title} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Cookbook Name</label>
+                    <input name="title" defaultValue={editingCookbook?.title} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Price (INR)</label>
-                    <input name="price" type="number" step="1" defaultValue={editingCookbook?.price} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Price (INR)</label>
+                    <input name="price" type="number" step="1" defaultValue={editingCookbook?.price} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Description</label>
-                    <textarea name="description" defaultValue={editingCookbook?.description} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none h-24" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Description</label>
+                    <textarea name="description" defaultValue={editingCookbook?.description} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none h-24" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Cover Image</label>
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Cover Image</label>
                     <div className="flex flex-col gap-3 md:flex-row">
                       <input
                         name="image"
                         value={cookbookImageUrl}
                         onChange={(e) => setCookbookImageUrl(e.target.value)}
                         placeholder="Upload from device or paste an image URL"
-                        className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none"
+                        className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none"
                       />
                       <label className="flex min-w-fit cursor-pointer items-center justify-center gap-2 rounded bg-white/5 px-5 py-3 font-sans text-[10px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-white/10">
                         <Upload className="w-3.5 h-3.5" />
@@ -728,14 +797,14 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                     {(isUploadingCookbookImage || cookbookImageUploadProgress > 0) && (
                       <div className="space-y-2 rounded-lg border border-white/10 bg-[#151515] p-3">
                         <div className="flex justify-between font-sans text-[10px] font-bold uppercase tracking-widest">
-                          <span className="text-[#c4c7c7]/60">
+                          <span className="text-[#d4d4d4]/60">
                             {isUploadingCookbookImage ? 'Uploading Image' : 'Upload Complete'}
                           </span>
-                          <span className="text-[#D2B48C]">{cookbookImageUploadProgress}%</span>
+                          <span className="text-[#ffffff]">{cookbookImageUploadProgress}%</span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#D2B48C] to-[#feddb3] transition-all duration-300"
+                            className="h-full rounded-full bg-gradient-to-r from-[#ffffff] to-[#d4d4d4] transition-all duration-300"
                             style={{ width: `${cookbookImageUploadProgress}%` }}
                           />
                         </div>
@@ -748,33 +817,33 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                           alt="Cover preview"
                           className="h-12 w-12 rounded object-cover border border-white/10"
                         />
-                        <a href={cookbookImageUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#D2B48C] hover:text-white">
+                        <a href={cookbookImageUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#ffffff] hover:text-white">
                           View image <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
                     )}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Category</label>
-                    <select name="category" defaultValue={editingCookbook?.category} className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-[#c4c7c7] text-sm focus:border-[#D2B48C] outline-none">
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Category</label>
+                    <select name="category" defaultValue={editingCookbook?.category} className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-[#d4d4d4] text-sm focus:border-[#ffffff] outline-none">
                       <option value="high-protein">High Protein</option>
                       <option value="vegetarian">Vegetarian</option>
                       <option value="air-fryer">Air Fryer</option>
                     </select>
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Features (comma separated)</label>
-                    <input name="features" defaultValue={editingCookbook?.features.join(', ')} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Features (comma separated)</label>
+                    <input name="features" defaultValue={editingCookbook?.features.join(', ')} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Cookbook PDF / Google Drive Link</label>
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Cookbook PDF / Google Drive Link</label>
                     <div className="flex flex-col gap-3 md:flex-row">
                       <input
                         name="pdfUrl"
                         value={cookbookPdfUrl}
                         onChange={(e) => setCookbookPdfUrl(e.target.value)}
                         placeholder="Upload to Google Drive or paste an existing Drive PDF link"
-                        className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none"
+                        className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none"
                       />
                       <label className="flex min-w-fit cursor-pointer items-center justify-center gap-2 rounded bg-white/5 px-5 py-3 font-sans text-[10px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-white/10">
                         <Upload className="w-3.5 h-3.5" />
@@ -785,27 +854,27 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                     {(isUploadingCookbookPdf || cookbookPdfUploadProgress > 0) && (
                       <div className="space-y-2 rounded-lg border border-white/10 bg-[#151515] p-3">
                         <div className="flex justify-between font-sans text-[10px] font-bold uppercase tracking-widest">
-                          <span className="text-[#c4c7c7]/60">
+                          <span className="text-[#d4d4d4]/60">
                             {isUploadingCookbookPdf ? 'Uploading PDF' : 'Upload Complete'}
                           </span>
-                          <span className="text-[#D2B48C]">{cookbookPdfUploadProgress}%</span>
+                          <span className="text-[#ffffff]">{cookbookPdfUploadProgress}%</span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#D2B48C] to-[#feddb3] transition-all duration-300"
+                            className="h-full rounded-full bg-gradient-to-r from-[#ffffff] to-[#d4d4d4] transition-all duration-300"
                             style={{ width: `${cookbookPdfUploadProgress}%` }}
                           />
                         </div>
                       </div>
                     )}
                     {cookbookPdfUrl && (
-                      <a href={cookbookPdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#D2B48C] hover:text-white">
+                      <a href={cookbookPdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#ffffff] hover:text-white">
                         View uploaded PDF <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>
                   <div className="md:col-span-2 pt-4">
-                    <button type="submit" disabled={isUploadingCookbookPdf} className="w-full bg-[#D2B48C] text-[#402d10] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#feddb3] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2">
+                    <button type="submit" disabled={isUploadingCookbookPdf} className="w-full bg-[#ffffff] text-[#080808] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2">
                       <Save className="w-4 h-4" /> {isUploadingCookbookPdf ? 'WAIT FOR PDF UPLOAD' : 'SAVE COOKBOOK'}
                     </button>
                   </div>
@@ -822,16 +891,16 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                       <img src={book.image} className="w-10 h-12 rounded bg-zinc-900 object-cover flex-shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="font-serif text-sm text-white font-medium truncate">{book.title}</div>
-                        <div className="font-sans text-[9px] text-[#D2B48C] font-bold uppercase">{book.category}{book.pdfUrl ? ' · PDF READY' : ''}</div>
+                        <div className="font-sans text-[9px] text-[#ffffff] font-bold uppercase">{book.category}{book.pdfUrl ? ' · PDF READY' : ''}</div>
                       </div>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="font-mono text-xs text-white/40">342 Units</span>
-                      <span className="font-serif font-bold text-emerald-400">₹{book.price.toLocaleString('en-IN')}</span>
+                      <span className="font-serif font-bold text-white">₹{book.price.toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex gap-2 pt-1">
-                      <button onClick={() => setEditingCookbook(book)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-[#D2B48C] hover:text-[#402d10] transition-colors text-[10px] font-bold uppercase tracking-widest"><Edit2 className="w-3.5 h-3.5" /> Edit</button>
-                      <button onClick={() => handleDeleteCookbook(book.id)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-red-500/20 hover:text-red-400 transition-colors text-[10px] font-bold uppercase tracking-widest"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
+                      <button onClick={() => setEditingCookbook(book)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-[#ffffff] hover:text-[#080808] transition-colors text-[10px] font-bold uppercase tracking-widest"><Edit2 className="w-3.5 h-3.5" /> Edit</button>
+                      <button onClick={() => handleDeleteCookbook(book.id)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-white/10 hover:text-white transition-colors text-[10px] font-bold uppercase tracking-widest"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
                     </div>
                   </div>
                 ))}
@@ -847,7 +916,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
               {/* Desktop table */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[#1b1b1b] border-b border-white/5 font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">
+                  <thead className="bg-[#111111] border-b border-white/5 font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">
                     <tr>
                       <th className="px-8 py-4">Status & Title</th>
                       <th className="px-8 py-4">Units Sold</th>
@@ -863,18 +932,18 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                             <img src={book.image} className="w-10 h-12 rounded bg-zinc-900 object-cover flex-shrink-0" />
                             <div className="min-w-0">
                               <div className="font-serif text-sm text-white font-medium truncate">{book.title}</div>
-                              <div className="font-sans text-[9px] text-[#D2B48C] font-bold uppercase">
+                              <div className="font-sans text-[9px] text-[#ffffff] font-bold uppercase">
                                 {book.category}{book.pdfUrl ? ' · PDF READY' : ''}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="px-8 py-5 font-mono text-xs text-white/40">342 Units</td>
-                        <td className="px-8 py-5 font-serif font-bold text-emerald-400">₹{book.price.toLocaleString('en-IN')}</td>
+                        <td className="px-8 py-5 font-serif font-bold text-white">₹{book.price.toLocaleString('en-IN')}</td>
                         <td className="px-8 py-5">
                           <div className="flex justify-end gap-2">
-                            <button onClick={() => setEditingCookbook(book)} className="p-2 bg-white/5 rounded hover:bg-[#D2B48C] hover:text-[#402d10] transition-colors"><Edit2 className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => handleDeleteCookbook(book.id)} className="p-2 bg-white/5 rounded hover:bg-red-500/20 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => setEditingCookbook(book)} className="p-2 bg-white/5 rounded hover:bg-[#ffffff] hover:text-[#080808] transition-colors"><Edit2 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => handleDeleteCookbook(book.id)} className="p-2 bg-white/5 rounded hover:bg-white/10 hover:text-white transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </td>
                       </tr>
@@ -895,11 +964,16 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
           </div>
         )}
 
+        {/* --- Training consultations & ₹199 deposits --- */}
+        {activeTab === 'training' && (
+          <TrainingAdmin isDemo={isDemo} onUnseenChange={setTrainingUnseen} />
+        )}
+
         {/* --- Diet Plans CMS --- */}
         {activeTab === 'dietPlans' && (
           <div className="space-y-8">
             {(isAddingDietPlan || editingDietPlan) && (
-              <div className="glass-panel p-8 rounded-xl border-[#D2B48C]/40 bg-[#0e0e0e]">
+              <div className="glass-panel p-8 rounded-xl border-[#ffffff]/40 bg-[#0b0b0b]">
                 <div className="flex justify-between mb-8">
                   <h3 className="font-serif text-2xl text-white font-semibold">
                     {editingDietPlan ? 'PLAN REVISION' : 'NEW PLAN DEPLOYMENT'}
@@ -908,35 +982,35 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                 </div>
                 <form onSubmit={handleSaveDietPlan} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Plan Title</label>
-                    <input name="title" defaultValue={editingDietPlan?.title} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Plan Title</label>
+                    <input name="title" defaultValue={editingDietPlan?.title} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Price (INR)</label>
-                    <input name="price" type="number" step="1" defaultValue={editingDietPlan?.price} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Price (INR)</label>
+                    <input name="price" type="number" step="1" defaultValue={editingDietPlan?.price} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Description</label>
-                    <textarea name="description" defaultValue={editingDietPlan?.description} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none h-20" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Description</label>
+                    <textarea name="description" defaultValue={editingDietPlan?.description} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none h-20" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Period (e.g. quarter)</label>
-                    <input name="period" defaultValue={editingDietPlan?.period} placeholder="quarter" className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Period (e.g. quarter)</label>
+                    <input name="period" defaultValue={editingDietPlan?.period} placeholder="quarter" className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Badge</label>
-                    <input name="badge" defaultValue={editingDietPlan?.badge} placeholder="Entry Level" className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Badge</label>
+                    <input name="badge" defaultValue={editingDietPlan?.badge} placeholder="Entry Level" className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Image URL</label>
-                    <input name="image" defaultValue={editingDietPlan?.image} className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Image URL</label>
+                    <input name="image" defaultValue={editingDietPlan?.image} className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="flex items-center gap-3 pt-6">
-                    <input type="checkbox" name="popular" defaultChecked={editingDietPlan?.popular} className="w-4 h-4 accent-[#D2B48C]" />
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Mark as Popular</label>
+                    <input type="checkbox" name="popular" defaultChecked={editingDietPlan?.popular} className="w-4 h-4 accent-[#ffffff]" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Mark as Popular</label>
                   </div>
                   <div className="md:col-span-2 pt-4">
-                    <button type="submit" className="w-full bg-[#D2B48C] text-[#402d10] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#feddb3] flex items-center justify-center gap-2">
+                    <button type="submit" className="w-full bg-[#ffffff] text-[#080808] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#d4d4d4] flex items-center justify-center gap-2">
                       <Save className="w-4 h-4" /> COMMIT PLAN
                     </button>
                   </div>
@@ -951,19 +1025,19 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                     <img src={plan.image} className="w-full h-full object-cover opacity-60" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#121212] flex items-end p-6">
                       <div>
-                        <div className="text-[8px] font-bold text-[#D2B48C] tracking-widest uppercase">{plan.badge}</div>
+                        <div className="text-[8px] font-bold text-[#ffffff] tracking-widest uppercase">{plan.badge}</div>
                         <div className="text-white font-serif text-xl font-bold">{plan.title}</div>
                       </div>
                     </div>
                   </div>
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-baseline">
-                      <span className="font-serif text-2xl font-bold text-emerald-400">₹{plan.price.toLocaleString('en-IN')}</span>
+                      <span className="font-serif text-2xl font-bold text-white">₹{plan.price.toLocaleString('en-IN')}</span>
                       <span className="text-[10px] text-white/40 uppercase">/ {plan.period}</span>
                     </div>
                     <div className="flex justify-between items-center pt-4 border-t border-white/5">
-                      <button onClick={() => setEditingDietPlan(plan)} className="flex items-center gap-2 text-[10px] font-bold text-[#D2B48C] uppercase hover:text-white transition-colors"><Edit2 className="w-3 h-3" /> SETTINGS</button>
-                      <button onClick={() => handleDeleteDietPlan(plan.id)} className="p-2 text-white/20 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => setEditingDietPlan(plan)} className="flex items-center gap-2 text-[10px] font-bold text-[#ffffff] uppercase hover:text-white transition-colors"><Edit2 className="w-3 h-3" /> SETTINGS</button>
+                      <button onClick={() => handleDeleteDietPlan(plan.id)} className="p-2 text-white/20 hover:text-white transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </div>
                 </div>
@@ -976,7 +1050,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
         {activeTab === 'schedules' && (
           <div className="space-y-8">
             {(isAddingEvent || editingEvent) && (
-              <div className="glass-panel p-8 rounded-xl border-blue-500/30 bg-[#0e0e0e]">
+              <div className="glass-panel p-8 rounded-xl border-white/20 bg-[#0b0b0b]">
                 <div className="flex justify-between mb-8">
                   <h3 className="font-serif text-2xl text-white font-semibold">
                     {editingEvent ? 'RESCHEDULING PARAMETERS' : 'NEW SERVICE DEPLOYMENT'}
@@ -985,31 +1059,31 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                 </div>
                 <form onSubmit={handleSaveEvent} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Session Title</label>
-                    <input name="title" defaultValue={editingEvent?.title} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Session Title</label>
+                    <input name="title" defaultValue={editingEvent?.title} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Description</label>
-                    <textarea name="description" defaultValue={editingEvent?.description} required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none h-20" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Description</label>
+                    <textarea name="description" defaultValue={editingEvent?.description} required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none h-20" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Day</label>
-                    <input name="date" defaultValue={editingEvent?.date} placeholder="e.g. 28" required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Day</label>
+                    <input name="date" defaultValue={editingEvent?.date} placeholder="e.g. 28" required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Month</label>
-                    <input name="month" defaultValue={editingEvent?.month} placeholder="MAY" required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Month</label>
+                    <input name="month" defaultValue={editingEvent?.month} placeholder="MAY" required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Time Range</label>
-                    <input name="time" defaultValue={editingEvent?.time} placeholder="6:00 PM EST" required className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Time Range</label>
+                    <input name="time" defaultValue={editingEvent?.time} placeholder="6:00 PM EST" required className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#c4c7c7] uppercase">Service Tag</label>
-                    <input name="tag" defaultValue={editingEvent?.tag} placeholder="Nutrition Workshop" className="w-full bg-[#1b1b1b] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#D2B48C] outline-none" />
+                    <label className="text-[10px] font-bold text-[#d4d4d4] uppercase">Service Tag</label>
+                    <input name="tag" defaultValue={editingEvent?.tag} placeholder="Nutrition Workshop" className="w-full bg-[#111111] border border-white/10 rounded px-4 py-3 text-white text-sm focus:border-[#ffffff] outline-none" />
                   </div>
                   <div className="md:col-span-2 pt-4">
-                    <button type="submit" className="w-full bg-[#D2B48C] text-[#402d10] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#feddb3] flex items-center justify-center gap-2">
+                    <button type="submit" className="w-full bg-[#ffffff] text-[#080808] font-sans font-bold text-xs tracking-widest uppercase py-4 rounded hover:bg-[#d4d4d4] flex items-center justify-center gap-2">
                       <Save className="w-4 h-4" /> PUBLISH TO FEED
                     </button>
                   </div>
@@ -1028,12 +1102,12 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                   </div>
                   <div className="p-6 space-y-4">
                     <div>
-                      <span className="text-[9px] font-bold text-[#D2B48C] tracking-widest uppercase">{ev.tag}</span>
+                      <span className="text-[9px] font-bold text-[#ffffff] tracking-widest uppercase">{ev.tag}</span>
                       <h4 className="font-serif text-lg text-white font-semibold line-clamp-1">{ev.title}</h4>
                     </div>
                     <div className="flex justify-between items-center pt-4 border-t border-white/5">
-                      <button onClick={() => setEditingEvent(ev)} className="flex items-center gap-2 text-[10px] font-bold text-[#D2B48C] uppercase hover:text-white transition-colors"><Edit2 className="w-3 h-3" /> SETTINGS</button>
-                      <button onClick={() => handleDeleteEvent(ev.id)} className="p-2 text-white/20 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => setEditingEvent(ev)} className="flex items-center gap-2 text-[10px] font-bold text-[#ffffff] uppercase hover:text-white transition-colors"><Edit2 className="w-3 h-3" /> SETTINGS</button>
+                      <button onClick={() => handleDeleteEvent(ev.id)} className="p-2 text-white/20 hover:text-white transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </div>
                 </div>
@@ -1049,15 +1123,15 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
         {activeTab === 'subscribers' && (
           <div className="space-y-8">
             <div className="glass-panel overflow-hidden rounded-xl border-white/5">
-              <div className="p-8 border-b border-white/5 bg-[#0e0e0e]/50 flex justify-between items-center">
+              <div className="p-8 border-b border-white/5 bg-[#0b0b0b]/50 flex justify-between items-center">
                 <div>
                   <h3 className="font-serif text-xl text-white font-semibold">User Subscriptions</h3>
-                  <p className="font-sans text-[10px] text-[#c4c7c7]/60 tracking-wider uppercase">Mailing list & Active leads</p>
+                  <p className="font-sans text-[10px] text-[#d4d4d4]/60 tracking-wider uppercase">Mailing list & Active leads</p>
                 </div>
                 <div className="flex gap-4">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                    <input placeholder="SEARCH EMAILS..." className="bg-[#131313] border border-white/10 rounded px-10 py-2.5 font-sans text-[10px] tracking-widest text-white focus:outline-none focus:border-[#D2B48C]" />
+                    <input placeholder="SEARCH EMAILS..." className="bg-[#111111] border border-white/10 rounded px-10 py-2.5 font-sans text-[10px] tracking-widest text-white focus:outline-none focus:border-[#ffffff]" />
                   </div>
                 </div>
               </div>
@@ -1066,7 +1140,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                 {subscribers.map(sub => (
                   <div key={sub.id} className="p-4 space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#D2B48C]/10 flex items-center justify-center text-[#D2B48C] font-bold text-xs flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#ffffff]/10 flex items-center justify-center text-[#ffffff] font-bold text-xs flex-shrink-0">
                         {sub.email.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1074,15 +1148,15 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                         <span className="font-mono text-[10px] text-white/40">{sub.date}</span>
                       </div>
                       <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold tracking-widest uppercase border whitespace-nowrap ${sub.status === 'Active'
-                        ? 'bg-emerald-950/20 text-emerald-400 border-emerald-500/20'
-                        : 'bg-red-950/20 text-red-400 border-red-500/20'
+                        ? 'bg-white/5 text-white border-white/20'
+                        : 'bg-white/5 text-white/70 border-white/20'
                       }`}>
                         {sub.status}
                       </span>
                     </div>
                     <div className="flex gap-2">
                       <button onClick={() => handleToggleSubscriberStatus(sub)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-white"><SettingsIcon className="w-3.5 h-3.5" /> Toggle</button>
-                      <button onClick={() => handleDeleteSubscriber(sub.id)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-red-500/20 hover:text-red-400 transition-colors text-[10px] font-bold uppercase tracking-widest"><Trash2 className="w-3.5 h-3.5" /> Remove</button>
+                      <button onClick={() => handleDeleteSubscriber(sub.id)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-white/5 rounded-lg hover:bg-white/10 hover:text-white transition-colors text-[10px] font-bold uppercase tracking-widest"><Trash2 className="w-3.5 h-3.5" /> Remove</button>
                     </div>
                   </div>
                 ))}
@@ -1098,7 +1172,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
               {/* Desktop table */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[#1b1b1b] border-b border-white/5 font-sans text-[10px] tracking-widest text-[#c4c7c7]/60 uppercase">
+                  <thead className="bg-[#111111] border-b border-white/5 font-sans text-[10px] tracking-widest text-[#d4d4d4]/60 uppercase">
                     <tr>
                       <th className="px-8 py-4">Client Email Address</th>
                       <th className="px-8 py-4">Joined Date</th>
@@ -1111,7 +1185,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                       <tr key={sub.id} className="hover:bg-white/[0.02] transition-colors group">
                         <td className="px-8 py-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-[#D2B48C]/10 flex items-center justify-center text-[#D2B48C] font-bold text-xs">
+                            <div className="w-8 h-8 rounded-full bg-[#ffffff]/10 flex items-center justify-center text-[#ffffff] font-bold text-xs">
                               {sub.email.charAt(0).toUpperCase()}
                             </div>
                             <span className="font-sans text-sm text-white font-medium">{sub.email}</span>
@@ -1120,8 +1194,8 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                         <td className="px-8 py-5 font-mono text-xs text-white/40">{sub.date}</td>
                         <td className="px-8 py-5">
                           <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold tracking-widest uppercase border ${sub.status === 'Active'
-                              ? 'bg-emerald-950/20 text-emerald-400 border-emerald-500/20'
-                              : 'bg-red-950/20 text-red-400 border-red-500/20'
+                              ? 'bg-white/5 text-white border-white/20'
+                              : 'bg-white/5 text-white/70 border-white/20'
                             }`}>
                             {sub.status}
                           </span>
@@ -1131,7 +1205,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                             <button onClick={() => handleToggleSubscriberStatus(sub)} className="p-2 bg-white/5 rounded hover:bg-white/10 transition-colors text-white/40 hover:text-white" title="Toggle Status">
                               <SettingsIcon className="w-3.5 h-3.5" />
                             </button>
-                            <button onClick={() => handleDeleteSubscriber(sub.id)} className="p-2 bg-white/5 rounded hover:bg-red-500/20 hover:text-red-400 transition-colors">
+                            <button onClick={() => handleDeleteSubscriber(sub.id)} className="p-2 bg-white/5 rounded hover:bg-white/10 hover:text-white transition-colors">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -1151,8 +1225,8 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                   </tbody>
                 </table>
               </div>
-              <div className="p-6 bg-[#0e0e0e]/50 border-t border-white/5 text-center">
-                <span className="font-sans text-[10px] text-[#c4c7c7]/40 tracking-widest uppercase">END OF MARKETING LEDGER</span>
+              <div className="p-6 bg-[#0b0b0b]/50 border-t border-white/5 text-center">
+                <span className="font-sans text-[10px] text-[#d4d4d4]/40 tracking-widest uppercase">END OF MARKETING LEDGER</span>
               </div>
             </div>
           </div>
@@ -1165,7 +1239,7 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
-                    <SettingsIcon className="w-5 h-5 text-[#D2B48C]" />
+                    <SettingsIcon className="w-5 h-5 text-[#ffffff]" />
                     <h3 className="font-serif text-xl text-white">Integration Status</h3>
                   </div>
                   <div className="space-y-6 pt-4">
@@ -1194,8 +1268,8 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                         <span
                           className={`px-3 py-1 rounded-full text-[9px] font-bold tracking-widest uppercase border ${
                             row.configured
-                              ? 'bg-emerald-950/30 text-emerald-400 border-emerald-500/30'
-                              : 'bg-red-950/30 text-red-400 border-red-500/30'
+                              ? 'bg-white/5 text-white border-white/30'
+                              : 'bg-white/5 text-white/70 border-white/25'
                           }`}
                         >
                           {row.configured ? 'Connected' : 'Not Configured'}
@@ -1207,14 +1281,14 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
 
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
-                    <Briefcase className="w-5 h-5 text-[#D2B48C]" />
+                    <Briefcase className="w-5 h-5 text-[#ffffff]" />
                     <h3 className="font-serif text-xl text-white">Gateway Endpoints</h3>
                   </div>
                   <div className="space-y-4 pt-4">
                     <div className="space-y-2">
-                      <label className="text-[9px] font-bold text-[#c4c7c7] uppercase">Order Creation</label>
+                      <label className="text-[9px] font-bold text-[#d4d4d4] uppercase">Order Creation</label>
                       <div className="flex gap-2">
-                        <input disabled value="POST /api/create-order" className="flex-grow bg-[#1b1b1b] border border-white/5 rounded px-4 py-3 text-white/30 text-xs font-mono" />
+                        <input disabled value="POST /api/create-order" className="flex-grow bg-[#111111] border border-white/5 rounded px-4 py-3 text-white/30 text-xs font-mono" />
                         <a
                           href="/api/create-order"
                           target="_blank"
@@ -1226,9 +1300,9 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[9px] font-bold text-[#c4c7c7] uppercase">Signature Verification</label>
+                      <label className="text-[9px] font-bold text-[#d4d4d4] uppercase">Signature Verification</label>
                       <div className="flex gap-2">
-                        <input disabled value="POST /api/verify-payment" className="flex-grow bg-[#1b1b1b] border border-white/5 rounded px-4 py-3 text-white/30 text-xs font-mono" />
+                        <input disabled value="POST /api/verify-payment" className="flex-grow bg-[#111111] border border-white/5 rounded px-4 py-3 text-white/30 text-xs font-mono" />
                       </div>
                     </div>
                   </div>
@@ -1237,10 +1311,10 @@ export default function AdminDashboard({ cookbooks, events, subscribers, dietPla
 
               <div className="pt-12 border-t border-white/10 flex justify-between items-center">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 bg-blue-500/10 rounded-full"><TrendingUp className="w-5 h-5 text-blue-400" /></div>
+                  <div className="p-3 bg-white/5 rounded-full"><TrendingUp className="w-5 h-5 text-white/70" /></div>
                   <div>
                     <div className="text-white text-sm font-bold">Recorded Orders</div>
-                    <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest">
+                    <div className="text-[10px] text-white font-bold uppercase tracking-widest">
                       {analytics.orderCount} verified · ₹{analytics.totalRevenue.toLocaleString('en-IN')} lifetime
                     </div>
                   </div>

@@ -1,0 +1,726 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Ban,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock3,
+  CreditCard,
+  Loader2,
+  Phone,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  UserX,
+} from 'lucide-react';
+import { TrainingBooking, TrainingSlot } from '../types';
+import {
+  TRAINING_DEPOSIT,
+  TRAINING_TIMES,
+  TRAINING_UPDATED_EVENT,
+  countUnseenDemoBookings,
+  formatTrainingDate,
+  formatTrainingTime,
+  getDemoBookings,
+  getDemoSlots,
+  makeTrainingSlotId,
+  markDemoBookingsSeen,
+  normalizeTrainingBooking,
+  normalizeTrainingSlot,
+  saveDemoSlots,
+  trainingWindowDates,
+  updateDemoBooking,
+  upsertDemoSlot,
+} from '../lib/training';
+import { supabase } from '../lib/supabase';
+import { authedFetch } from '../lib/api';
+import { useToast } from './ToastProvider';
+
+interface TrainingAdminProps {
+  isDemo: boolean;
+  onUnseenChange?: (count: number) => void;
+}
+
+type BookingFilter = 'all' | 'confirmed' | 'attended' | 'no_show' | 'pending';
+
+const STANDARD_TIMES = ['09:00', '11:30', '16:30'];
+
+const STATUS_LABELS: Record<TrainingBooking['status'], string> = {
+  pending_payment: 'Awaiting payment',
+  confirmed: 'Confirmed',
+  attended: 'Attended',
+  no_show: 'No-show',
+  cancelled: 'Cancelled',
+};
+
+function statusClasses(status: TrainingBooking['status']): string {
+  if (status === 'confirmed') return 'border-white bg-white text-[#080808]';
+  if (status === 'attended') return 'border-white/40 text-white';
+  if (status === 'no_show' || status === 'cancelled') return 'border-white/15 text-white/40';
+  return 'border-dashed border-white/25 text-white/60';
+}
+
+export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminProps) {
+  const { toast, confirm } = useToast();
+  const days = useMemo(() => trainingWindowDates(), []);
+  const [slots, setSlots] = useState<TrainingSlot[]>([]);
+  const [bookings, setBookings] = useState<TrainingBooking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingSlot, setSavingSlot] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [filter, setFilter] = useState<BookingFilter>('all');
+  const [actionId, setActionId] = useState<string | null>(null);
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const knownBookingIds = useRef<Set<string>>(new Set());
+  const firstLoad = useRef(true);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      if (isDemo) {
+        const demoBookings = getDemoBookings();
+        const demoSlots = getDemoSlots();
+        setBookings(demoBookings);
+        setSlots(demoSlots);
+        const unseen = demoBookings.filter(
+          (booking) => !booking.adminSeen && booking.status === 'confirmed'
+        );
+        if (unseen.length) {
+          setNewIds((prev) => new Set([...prev, ...unseen.map((booking) => booking.id)]));
+          onUnseenChange?.(unseen.length);
+          markDemoBookingsSeen();
+          setBookings((prev) =>
+            prev.map((booking) =>
+              unseen.some((entry) => entry.id === booking.id)
+                ? { ...booking, adminSeen: true }
+                : booking
+            )
+          );
+          onUnseenChange?.(0);
+        }
+
+        if (!firstLoad.current) {
+          const fresh = demoBookings.filter(
+            (booking) => !knownBookingIds.current.has(booking.id) && booking.status === 'confirmed'
+          );
+          if (fresh.length) {
+            toast(
+              `New training booking — ${fresh[0].clientName}, ${formatTrainingDate(fresh[0].date)} at ${formatTrainingTime(fresh[0].time)}.`,
+              'success'
+            );
+          }
+        }
+        knownBookingIds.current = new Set(demoBookings.map((booking) => booking.id));
+      } else {
+        const [slotsResult, bookingsResult] = await Promise.all([
+          supabase
+            .from('training_slots')
+            .select('*')
+            .gte('slot_date', days[0]?.date)
+            .lte('slot_date', days[days.length - 1]?.date)
+            .order('slot_date', { ascending: true })
+            .order('slot_time', { ascending: true }),
+          supabase
+            .from('training_bookings')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(200),
+        ]);
+
+        if (slotsResult.error) throw slotsResult.error;
+        if (bookingsResult.error) throw bookingsResult.error;
+
+        const nextSlots = (slotsResult.data ?? []).map(normalizeTrainingSlot);
+        const nextBookings = (bookingsResult.data ?? []).map(normalizeTrainingBooking);
+        setSlots(nextSlots);
+        setBookings(nextBookings);
+
+        const unseen = nextBookings.filter(
+          (booking) => !booking.adminSeen && booking.status === 'confirmed'
+        );
+        if (unseen.length) {
+          setNewIds((prev) => new Set([...prev, ...unseen.map((booking) => booking.id)]));
+          onUnseenChange?.(unseen.length);
+          const { error: seenError } = await supabase
+            .from('training_bookings')
+            .update({ admin_seen: true })
+            .in('id', unseen.map((booking) => booking.id));
+          if (seenError) console.error('Could not mark training bookings as seen:', seenError);
+          setBookings((prev) =>
+            prev.map((booking) =>
+              unseen.some((entry) => entry.id === booking.id)
+                ? { ...booking, adminSeen: true }
+                : booking
+            )
+          );
+          onUnseenChange?.(0);
+        }
+
+        if (!firstLoad.current) {
+          const fresh = nextBookings.filter(
+            (booking) => !knownBookingIds.current.has(booking.id) && booking.status === 'confirmed'
+          );
+          if (fresh.length) {
+            toast(
+              `New training booking — ${fresh[0].clientName}, ${formatTrainingDate(fresh[0].date)} at ${formatTrainingTime(fresh[0].time)}.`,
+              'success'
+            );
+          }
+        }
+        knownBookingIds.current = new Set(nextBookings.map((booking) => booking.id));
+      }
+    } catch (err) {
+      console.error('Training admin data failed to load:', err);
+      toast('Training data could not be loaded.', 'error');
+    } finally {
+      firstLoad.current = false;
+      setLoading(false);
+    }
+  }, [days, isDemo, onUnseenChange, toast]);
+
+  useEffect(() => {
+    void loadData();
+
+    if (isDemo) {
+      const reload = () => void loadData();
+      window.addEventListener(TRAINING_UPDATED_EVENT, reload);
+      window.addEventListener('storage', reload);
+      return () => {
+        window.removeEventListener(TRAINING_UPDATED_EVENT, reload);
+        window.removeEventListener('storage', reload);
+      };
+    }
+
+    const channel = supabase
+      .channel('training-admin-bookings')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'training_bookings' },
+        () => void loadData()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isDemo, loadData]);
+
+  // Nav badge count can be requested before this panel is opened.
+  useEffect(() => {
+    if (!isDemo) return;
+    onUnseenChange?.(countUnseenDemoBookings());
+  }, [isDemo, onUnseenChange]);
+
+  const slotFor = (date: string, time: string): TrainingSlot | undefined =>
+    slots.find((slot) => slot.date === date && slot.time === time);
+
+  const openSlotCount = slots.filter((slot) => slot.status === 'open').length;
+
+  const persistSlot = async (slot: TrainingSlot) => {
+    if (slot.status === 'booked' || slot.status === 'held') return;
+    setSavingSlot(slot.id);
+    try {
+      if (isDemo) {
+        const next = upsertDemoSlot(slot);
+        setSlots(next);
+      } else {
+        const { error } = await supabase.from('training_slots').upsert(
+          {
+            id: slot.id,
+            slot_date: slot.date,
+            slot_time: slot.time,
+            status: slot.status,
+            hold_expires_at: null,
+          },
+          { onConflict: 'id' }
+        );
+        if (error) throw error;
+        setSlots((current) => {
+          const index = current.findIndex((entry) => entry.id === slot.id);
+          return index >= 0
+            ? current.map((entry) => (entry.id === slot.id ? slot : entry))
+            : [...current, slot];
+        });
+      }
+    } catch (err) {
+      console.error('Training slot save failed:', err);
+      toast('Could not update this slot.', 'error');
+    } finally {
+      setSavingSlot(null);
+    }
+  };
+
+  const toggleSlot = (date: string, time: string) => {
+    const existing = slotFor(date, time);
+    if (existing && (existing.status === 'booked' || existing.status === 'held')) return;
+    const nextStatus = existing?.status === 'open' ? 'closed' : 'open';
+    void persistSlot({
+      id: makeTrainingSlotId(date, time),
+      date,
+      time,
+      status: nextStatus,
+    });
+  };
+
+  const publishStandard = async () => {
+    const ok = await confirm(
+      'Open the standard weekday slots (09:00, 11:30, 16:30) for the next two weeks? Booked and held slots are left untouched.'
+    );
+    if (!ok) return;
+    setPublishing(true);
+    try {
+      const nextSlots = new Map(slots.map((slot) => [slot.id, slot]));
+      for (const day of days) {
+        if (day.isWeekend) continue;
+        for (const time of STANDARD_TIMES) {
+          const id = makeTrainingSlotId(day.date, time);
+          const existing = nextSlots.get(id);
+          if (existing && (existing.status === 'booked' || existing.status === 'held')) continue;
+          nextSlots.set(id, {
+            id,
+            date: day.date,
+            time,
+            status: 'open',
+          });
+        }
+      }
+      const merged = [...nextSlots.values()];
+
+      if (isDemo) {
+        saveDemoSlots(merged);
+        setSlots(merged);
+      } else {
+        const { error } = await supabase.from('training_slots').upsert(
+          merged.map((slot) => ({
+            id: slot.id,
+            slot_date: slot.date,
+            slot_time: slot.time,
+            status: slot.status,
+            hold_expires_at: null,
+          })),
+          { onConflict: 'id' }
+        );
+        if (error) throw error;
+        setSlots(merged);
+      }
+      toast('Standard availability published for the next two weeks.', 'success');
+    } catch (err) {
+      console.error('Publishing training availability failed:', err);
+      toast('Could not publish availability.', 'error');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleRefund = async (booking: TrainingBooking) => {
+    const ok = await confirm(
+      `Mark ${booking.clientName} as attended and refund ₹${booking.depositAmount}? This issues a real Razorpay refund in live mode.`
+    );
+    if (!ok) return;
+    setActionId(booking.id);
+    try {
+      if (isDemo) {
+        updateDemoBooking(booking.id, {
+          status: 'attended',
+          refundStatus: 'refunded',
+          refundId: 'demo_refund',
+          adminSeen: true,
+        });
+        setBookings(getDemoBookings());
+        toast('Demo booking marked attended and deposit refunded.', 'success');
+      } else {
+        const response = await authedFetch('/api/training/refund', {
+          method: 'POST',
+          body: JSON.stringify({ bookingId: booking.id }),
+        });
+        const result = await response.json();
+        if (result.refunded) {
+          toast(
+            result.error || `₹${booking.depositAmount} refunded to ${booking.clientName}.`,
+            result.error ? 'warning' : 'success'
+          );
+          await loadData();
+        } else if (!response.ok) {
+          throw new Error(result.error || 'Refund could not be processed.');
+        }
+      }
+    } catch (err) {
+      console.error('Training deposit refund failed:', err);
+      toast(err instanceof Error ? err.message : 'Refund could not be processed.', 'error');
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleNoShow = async (booking: TrainingBooking) => {
+    const ok = await confirm(
+      `Mark ${booking.clientName} as a no-show? The ₹${booking.depositAmount} deposit is forfeited and cannot be refunded.`
+    );
+    if (!ok) return;
+    setActionId(booking.id);
+    try {
+      if (isDemo) {
+        updateDemoBooking(booking.id, {
+          status: 'no_show',
+          refundStatus: 'forfeited',
+          adminSeen: true,
+        });
+        setBookings(getDemoBookings());
+      } else {
+        const { error } = await supabase
+          .from('training_bookings')
+          .update({ status: 'no_show', refund_status: 'forfeited', admin_seen: true })
+          .eq('id', booking.id);
+        if (error) throw error;
+        await loadData();
+      }
+      toast('Marked as a no-show. Deposit forfeited.', 'success');
+    } catch (err) {
+      console.error('Training no-show update failed:', err);
+      toast('Could not update this booking.', 'error');
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleRelease = async (booking: TrainingBooking) => {
+    const ok = await confirm(
+      `Release the held slot for ${booking.clientName}? They have not paid the deposit.`
+    );
+    if (!ok) return;
+    setActionId(booking.id);
+    try {
+      if (isDemo) {
+        updateDemoBooking(booking.id, { status: 'cancelled' });
+        const slot = slots.find(
+          (entry) => entry.date === booking.date && entry.time === booking.time
+        );
+        if (slot) upsertDemoSlot({ ...slot, status: 'open' });
+        setBookings(getDemoBookings());
+        setSlots(getDemoSlots());
+      } else {
+        const response = await authedFetch('/api/training/release', {
+          method: 'POST',
+          body: JSON.stringify({ bookingId: booking.id }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not release the slot.');
+        await loadData();
+      }
+      toast('Pending booking released.', 'success');
+    } catch (err) {
+      console.error('Releasing training booking failed:', err);
+      toast('Could not release this booking.', 'error');
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const filteredBookings = useMemo(() => {
+    if (filter === 'all') return bookings;
+    if (filter === 'pending') return bookings.filter((booking) => booking.status === 'pending_payment');
+    return bookings.filter((booking) => booking.status === filter);
+  }, [bookings, filter]);
+
+  const summary = useMemo(() => {
+    const confirmed = bookings.filter((booking) => booking.status === 'confirmed').length;
+    const pending = bookings.filter((booking) => booking.status === 'pending_payment').length;
+    const attended = bookings.filter((booking) => booking.status === 'attended').length;
+    const noShow = bookings.filter((booking) => booking.status === 'no_show').length;
+    const held = bookings
+      .filter((booking) => booking.status === 'confirmed')
+      .reduce((sum, booking) => sum + booking.depositAmount, 0);
+    return { confirmed, pending, attended, noShow, held };
+  }, [bookings]);
+
+  return (
+    <div className="space-y-10">
+      {/* Summary */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden border border-white/10 bg-white/10 lg:grid-cols-4">
+        {[
+          ['Confirmed', summary.confirmed, 'Upcoming consultations'],
+          ['Awaiting payment', summary.pending, 'Held slots'],
+          ['Attended', summary.attended, 'Deposits refunded'],
+          ['No-shows', summary.noShow, 'Deposits forfeited'],
+        ].map(([label, value, hint]) => (
+          <div key={String(label)} className="bg-[#080808] p-5">
+            <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
+            <p className="mt-2 font-serif text-3xl">{value}</p>
+            <p className="mt-1 text-[9px] text-white/30">{hint}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Availability */}
+      <section className="border border-white/10 bg-[#0b0b0b]">
+        <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
+          <div>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              Consultation availability
+            </p>
+            <h2 className="mt-2 font-serif text-2xl md:text-3xl">Next two weeks</h2>
+            <p className="mt-2 text-[11px] text-white/40">
+              Toggle the times you can take calls. Clients only see open slots.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="border border-white/15 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
+              {openSlotCount} open
+            </span>
+            <button
+              onClick={() => void publishStandard()}
+              disabled={publishing}
+              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+            >
+              {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+              Publish standard slots
+            </button>
+            <button
+              onClick={() => void loadData()}
+              className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/50 transition-colors hover:border-white/40 hover:text-white"
+              aria-label="Refresh availability"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-white/10">
+          {days.map((day) => (
+            <div key={day.date} className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:px-6">
+              <div className="flex w-full items-baseline gap-3 md:w-44 md:flex-none">
+                <span className={`font-serif text-xl ${day.isWeekend ? 'text-white/35' : 'text-white'}`}>
+                  {day.day}
+                </span>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                    {day.weekday}
+                  </p>
+                  <p className="text-[9px] uppercase tracking-[0.14em] text-white/35">{day.month}</p>
+                </div>
+                {day.isWeekend && (
+                  <span className="ml-auto text-[8px] uppercase tracking-[0.14em] text-white/25 md:ml-0">
+                    Weekend
+                  </span>
+                )}
+              </div>
+
+              <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+                {TRAINING_TIMES.map((time) => {
+                  const slot = slotFor(day.date, time);
+                  const status = slot?.status ?? 'closed';
+                  const disabled = status === 'booked' || status === 'held';
+                  const saving = savingSlot === makeTrainingSlotId(day.date, time);
+                  return (
+                    <button
+                      key={time}
+                      onClick={() => toggleSlot(day.date, time)}
+                      disabled={disabled || saving}
+                      className={`flex items-center justify-between gap-2 border px-3 py-2.5 text-[10px] font-semibold tracking-[0.06em] transition-colors ${
+                        status === 'open'
+                          ? 'border-white/50 bg-white/[0.06] text-white'
+                          : status === 'booked'
+                          ? 'cursor-not-allowed border-white bg-white text-[#080808]'
+                          : status === 'held'
+                          ? 'cursor-not-allowed border-dashed border-white/30 text-white/50'
+                          : 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70'
+                      }`}
+                      title={
+                        status === 'booked'
+                          ? 'Booked and paid'
+                          : status === 'held'
+                          ? 'Held while the client pays'
+                          : status === 'open'
+                          ? 'Open — click to close'
+                          : 'Closed — click to open'
+                      }
+                    >
+                      <span>{formatTrainingTime(time)}</span>
+                      {saving ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : status === 'open' ? (
+                        <Check className="h-3 w-3" />
+                      ) : status === 'booked' ? (
+                        <CreditCard className="h-3 w-3" />
+                      ) : status === 'held' ? (
+                        <Clock3 className="h-3 w-3" />
+                      ) : (
+                        <Ban className="h-3 w-3" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Bookings */}
+      <section className="border border-white/10 bg-[#0b0b0b]">
+        <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
+          <div>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              Deposits & consultations
+            </p>
+            <h2 className="mt-2 font-serif text-2xl md:text-3xl">Training bookings</h2>
+            <p className="mt-2 text-[11px] text-white/40">
+              {summary.held > 0
+                ? `₹${summary.held.toLocaleString('en-IN')} in refundable deposits currently held.`
+                : 'No refundable deposits are currently held.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              ['all', 'All'],
+              ['confirmed', 'Confirmed'],
+              ['pending', 'Awaiting'],
+              ['attended', 'Attended'],
+              ['no_show', 'No-show'],
+            ] as Array<[BookingFilter, string]>).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setFilter(id)}
+                className={`border px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                  filter === id
+                    ? 'border-white bg-white text-[#080808]'
+                    : 'border-white/15 text-white/50 hover:border-white/40 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center py-16 text-white/40">
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </div>
+        ) : filteredBookings.length === 0 ? (
+          <div className="py-16 text-center">
+            <CalendarDays className="mx-auto h-7 w-7 text-white/20" />
+            <p className="mt-4 font-serif text-xl text-white/60">No bookings in this view.</p>
+            <p className="mt-2 text-[11px] text-white/35">
+              New paid consultations will appear here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-white/10">
+            {filteredBookings.map((booking) => {
+              const isNew = newIds.has(booking.id);
+              const busy = actionId === booking.id;
+              return (
+                <article key={booking.id} className="p-5 md:p-6">
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-serif text-xl text-white">{booking.clientName}</h3>
+                        {isNew && (
+                          <span className="bg-white px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#080808]">
+                            New
+                          </span>
+                        )}
+                        <span className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.14em] ${statusClasses(booking.status)}`}>
+                          {STATUS_LABELS[booking.status]}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid gap-x-6 gap-y-2 text-[11px] text-white/55 sm:grid-cols-2">
+                        <a href={`tel:${booking.phone}`} className="inline-flex items-center gap-2 hover:text-white">
+                          <Phone className="h-3.5 w-3.5 text-white/35" />
+                          {booking.phone}
+                        </a>
+                        <span className="inline-flex items-center gap-2">
+                          <CreditCard className="h-3.5 w-3.5 text-white/35" />
+                          {booking.packageTitle} &middot; ₹{booking.depositAmount} deposit
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                          <CalendarDays className="h-3.5 w-3.5 text-white/35" />
+                          {formatTrainingDate(booking.date)}
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                          <Clock3 className="h-3.5 w-3.5 text-white/35" />
+                          {formatTrainingTime(booking.time)}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
+                        {booking.id}
+                        {booking.razorpayPaymentId ? ` · ${booking.razorpayPaymentId}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+                      {booking.status === 'confirmed' && (
+                        <>
+                          <button
+                            onClick={() => void handleRefund(booking)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                          >
+                            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
+                            Attended · refund ₹{booking.depositAmount}
+                          </button>
+                          <button
+                            onClick={() => void handleNoShow(booking)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
+                          >
+                            <UserX className="h-3.5 w-3.5" />
+                            No-show
+                          </button>
+                        </>
+                      )}
+
+                      {booking.status === 'pending_payment' && (
+                        <button
+                          onClick={() => void handleRelease(booking)}
+                          disabled={busy}
+                          className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
+                        >
+                          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Ban className="h-3.5 w-3.5" />}
+                          Release held slot
+                        </button>
+                      )}
+
+                      {booking.status === 'attended' && (
+                        <span className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {booking.refundStatus === 'refunded'
+                            ? `₹${booking.depositAmount} refunded`
+                            : 'Refund pending'}
+                        </span>
+                      )}
+
+                      {booking.status === 'no_show' && (
+                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/35">
+                          <UserX className="h-3.5 w-3.5" />
+                          Deposit forfeited
+                        </span>
+                      )}
+
+                      {booking.status === 'cancelled' && (
+                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/30">
+                          Cancelled
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
+        Deposit rule: ₹{TRAINING_DEPOSIT} is refunded only after the client attends. Cancellations
+        and no-shows are non-refundable. Refunds in live mode are issued through Razorpay and
+        recorded against the original payment.
+      </p>
+    </div>
+  );
+}

@@ -4,15 +4,16 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), Georgia, serif;
 
-  --color-brand-beige: #D2B48C;
-  --color-brand-olive: #556B2F;
+  --color-brand-beige: #ffffff;
+  --color-brand-olive: #1f1f1f;
 }
 
 /* ============================================
    MOBILE-FIRST: Native App Feel
    ============================================ */
 
-/* On desktop, wrap content in a phone-like viewport */
+/* Full-width site canvas. The old 430px phone frame was removed so the
+   desktop layout can breathe; mobile remains edge-to-edge by default. */
 .mobile-viewport {
   width: 100%;
   min-height: 100dvh;
@@ -23,19 +24,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* On wider screens, constrain to mobile-like width with subtle border */
 @media (min-width: 768px) {
   body {
-    background-color: #050505;
-  }
-
-  .mobile-viewport {
-    max-width: 430px;
-    min-height: 100dvh;
-    margin: 0 auto;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 40px rgba(0, 0, 0, 0.8);
-    position: relative;
-    background-color: #0c0c0b;
+    background-color: #080808;
   }
 }
 
@@ -63,8 +54,8 @@ html {
 }
 
 body {
-  background-color: #0c0c0b;
-  color: #e5e2e1;
+  background-color: #080808;
+  color: #f5f5f5;
   font-family: var(--font-sans);
   overflow-x: hidden;
   overflow-y: scroll;
@@ -74,6 +65,26 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::selection {
+  background: #ffffff;
+  color: #080808;
+}
+
+:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 3px;
+}
+
 /* Prevent pull-to-refresh and overscroll on mobile */
 html, body {
   overscroll-behavior-y: none;
@@ -81,9 +92,10 @@ html, body {
   touch-action: pan-y;
 }
 
-/* Remove input zoom on iOS */
+/* Prevent iOS from zooming form fields on focus. Only form controls need
+   this; forcing it on buttons overrode the site's editorial typography. */
 @media (max-width: 767px) {
-  input, select, textarea, button {
+  input, select, textarea {
     font-size: 16px !important;
   }
 }
@@ -99,11 +111,11 @@ html, body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a2a2a;
+  background: #262626;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #D2B48C;
+  background: #ffffff;
 }
 
 /* ============================================
@@ -201,8 +213,8 @@ button, a {
   margin: 0;
   padding: 0;
   border: 0;
-  background: #0c0c0b;
-  color: #e5e2e1;
+  background: #080808;
+  color: #f5f5f5;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -215,7 +227,7 @@ button, a {
 }
 
 .cookbook-reader::backdrop {
-  background: #0c0c0b;
+  background: #080808;
 }
 
 .reader-header {
@@ -225,15 +237,15 @@ button, a {
   gap: 16px;
   flex-shrink: 0;
   padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
-  border-bottom: 1px solid #302b24;
-  background: #171614;
+  border-bottom: 1px solid #262626;
+  background: #111111;
 }
 
 .reader-page-area {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: #25231f;
+  background: #171717;
 }
 
 .reader-viewport {
@@ -258,7 +270,7 @@ button, a {
   display: block;
   flex-shrink: 0;
   max-width: none;
-  background: #f4ecdf;
+  background: #f5f5f5;
   box-shadow: 0 4px 30px #0006;
 }
 
@@ -270,10 +282,10 @@ button, a {
   justify-content: center;
   padding: 24px;
   overflow: auto;
-  background: #25231f;
+  background: #171717;
   text-align: center;
   font-size: 14px;
-  color: #e0d0b8;
+  color: #e5e5e5;
 }
 
 .reader-message > div {
@@ -284,8 +296,8 @@ button, a {
 .reader-footer {
   flex-shrink: 0;
   padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  border-top: 1px solid #302b24;
-  background: #171614;
+  border-top: 1px solid #262626;
+  background: #111111;
 }
 
 .reader-controls {
@@ -312,16 +324,16 @@ button, a {
   min-height: 44px;
   padding: 8px 12px;
   flex-shrink: 0;
-  border: 1px solid #514637;
+  border: 1px solid #333333;
   border-radius: 8px;
-  background: #27231d;
-  color: #d2b48c;
+  background: #161616;
+  color: #ffffff;
   font-size: 14px;
 }
 
 .reader-button:hover:not(:disabled) {
-  background: #3a3023;
-  color: #feddb3;
+  background: #2a2a2a;
+  color: #d4d4d4;
 }
 
 .reader-button:disabled {
@@ -330,7 +342,7 @@ button, a {
 }
 
 .cookbook-reader :focus-visible {
-  outline: 2px solid #feddb3;
+  outline: 2px solid #d4d4d4;
   outline-offset: -3px;
 }
 
@@ -354,7 +366,7 @@ button, a {
   text-align: center;
   font-size: 11px;
   line-height: 1.4;
-  color: #b4aa9b;
+  color: #a3a3a3;
 }
 
 @media (max-height: 450px) and (orientation: landscape) {

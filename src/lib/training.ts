@@ -1,0 +1,328 @@
+import {
+  TrainingBooking,
+  TrainingBookingStatus,
+  TrainingPackage,
+  TrainingRefundStatus,
+  TrainingSlot,
+  TrainingSlotStatus,
+} from '../types';
+
+/** Refundable deposit that holds a consultation slot. */
+export const TRAINING_DEPOSIT = 199;
+export const TRAINING_DEPOSIT_PAISE = TRAINING_DEPOSIT * 100;
+
+/** The two-week booking window shown on the Training page. */
+export const TRAINING_WINDOW_DAYS = 14;
+
+/** Times an admin can publish for any day. */
+export const TRAINING_TIMES = ['09:00', '11:30', '14:00', '16:30'];
+
+export const TRAINING_PACKAGES: TrainingPackage[] = [
+  {
+    id: 'foundation',
+    title: 'Foundation',
+    tagline: 'Build the base.',
+    duration: '4 weeks',
+    sessions: '2 sessions / week',
+    format: '1:1 · online or in person',
+    description:
+      'A four-week reset for anyone starting again or returning after a break. We fix technique, set a realistic weekly rhythm, and build the strength habit before adding intensity.',
+    features: [
+      'Movement, posture and lifestyle audit',
+      'Two coached sessions every week',
+      'Progressive strength plan for your equipment',
+      'Nutrition targets matched to training load',
+      'Weekly check-in and plan adjustment',
+    ],
+  },
+  {
+    id: 'performance',
+    title: 'Performance',
+    tagline: 'Get measurably stronger.',
+    duration: '8 weeks',
+    sessions: '3 sessions / week',
+    format: '1:1 · online or in person',
+    description:
+      'Eight weeks of periodised training and chef-built nutrition for visible recomposition. Built for people who can commit three sessions a week and want the numbers to move.',
+    features: [
+      'Everything in Foundation',
+      'Three coached sessions every week',
+      'Periodised strength and conditioning',
+      'Macro plan built around real Indian meals',
+      'Bi-weekly body composition review',
+      'Travel and eating-out strategies',
+    ],
+    badge: 'Most popular',
+    popular: true,
+  },
+  {
+    id: 'elite',
+    title: 'Elite 1:1',
+    tagline: 'Leave nothing to chance.',
+    duration: '12 weeks',
+    sessions: '4 sessions / week',
+    format: '1:1 · private',
+    description:
+      'The full twelve-week transformation: private training, a bespoke nutrition protocol, recovery management, and direct access between sessions. Limited to a small number of clients.',
+    features: [
+      'Everything in Performance',
+      'Four private sessions every week',
+      'Custom nutrition and recovery protocol',
+      'Direct WhatsApp access to Saketh',
+      'Travel, event and festival programming',
+      'Priority scheduling for the full quarter',
+    ],
+    badge: 'Application only',
+  },
+];
+
+export function getTrainingPackage(id: string): TrainingPackage | undefined {
+  return TRAINING_PACKAGES.find((entry) => entry.id === id);
+}
+
+export function getTrainingPackageTitle(id: string): string {
+  return getTrainingPackage(id)?.title ?? 'Training consultation';
+}
+
+/** Local (not UTC) YYYY-MM-DD so date selection never shifts a day. */
+export function toLocalDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export interface TrainingDay {
+  date: string;
+  weekday: string;
+  day: string;
+  month: string;
+  isWeekend: boolean;
+}
+
+/** The next 14 days, starting tomorrow. */
+export function trainingWindowDates(): TrainingDay[] {
+  const days: TrainingDay[] = [];
+  const base = new Date();
+  base.setHours(12, 0, 0, 0);
+
+  for (let offset = 1; offset <= TRAINING_WINDOW_DAYS; offset += 1) {
+    const candidate = new Date(base);
+    candidate.setDate(base.getDate() + offset);
+    const weekday = candidate.getDay();
+    days.push({
+      date: toLocalDateString(candidate),
+      weekday: candidate.toLocaleDateString('en-US', { weekday: 'short' }),
+      day: String(candidate.getDate()),
+      month: candidate.toLocaleDateString('en-US', { month: 'short' }),
+      isWeekend: weekday === 0 || weekday === 6,
+    });
+  }
+
+  return days;
+}
+
+export function formatTrainingDate(date: string, style: 'short' | 'long' = 'long'): string {
+  const [year, month, day] = date.split('-').map(Number);
+  if (!year || !month || !day) return date;
+  const parsed = new Date(year, month - 1, day);
+  return parsed.toLocaleDateString('en-US', {
+    weekday: style === 'long' ? 'short' : undefined,
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export function formatTrainingTime(time: string): string {
+  const [hoursRaw, minutesRaw] = time.split(':');
+  const hours = Number(hoursRaw);
+  const minutes = Number(minutesRaw);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return time;
+  const suffix = hours >= 12 ? 'PM' : 'AM';
+  const displayHours = hours % 12 === 0 ? 12 : hours % 12;
+  return `${displayHours}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+export function makeTrainingSlotId(date: string, time: string): string {
+  return `${date}_${time.replace(/[^0-9]/g, '')}`;
+}
+
+export function isValidTrainingPhone(phone: string): boolean {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length >= 10 && digits.length <= 15;
+}
+
+const SLOT_STATUSES = new Set<TrainingSlotStatus>(['open', 'held', 'booked', 'closed']);
+const BOOKING_STATUSES = new Set<TrainingBookingStatus>([
+  'pending_payment',
+  'confirmed',
+  'attended',
+  'no_show',
+  'cancelled',
+]);
+const REFUND_STATUSES = new Set<TrainingRefundStatus>(['not_due', 'due', 'refunded', 'forfeited']);
+
+export function normalizeTrainingSlot(row: any): TrainingSlot {
+  const status = SLOT_STATUSES.has(row?.status) ? (row.status as TrainingSlotStatus) : 'closed';
+  return {
+    id: String(row?.id ?? makeTrainingSlotId(String(row?.slot_date ?? row?.date ?? ''), String(row?.slot_time ?? row?.time ?? ''))),
+    date: String(row?.slot_date ?? row?.date ?? ''),
+    time: String(row?.slot_time ?? row?.time ?? ''),
+    status,
+    holdExpiresAt: row?.hold_expires_at ?? row?.holdExpiresAt ?? null,
+  };
+}
+
+export function normalizeTrainingBooking(row: any): TrainingBooking {
+  const status = BOOKING_STATUSES.has(row?.status) ? (row.status as TrainingBookingStatus) : 'pending_payment';
+  const refundStatus = REFUND_STATUSES.has(row?.refund_status ?? row?.refundStatus)
+    ? ((row?.refund_status ?? row?.refundStatus) as TrainingRefundStatus)
+    : 'not_due';
+
+  return {
+    id: String(row?.id ?? ''),
+    userId: row?.user_id ?? row?.userId ?? null,
+    packageId: String(row?.package_id ?? row?.packageId ?? ''),
+    packageTitle: String(row?.package_title ?? row?.packageTitle ?? 'Training consultation'),
+    clientName: String(row?.client_name ?? row?.clientName ?? ''),
+    phone: String(row?.phone ?? ''),
+    date: String(row?.session_date ?? row?.date ?? ''),
+    time: String(row?.session_time ?? row?.time ?? ''),
+    depositAmount: Number(row?.deposit_amount ?? row?.depositAmount ?? TRAINING_DEPOSIT),
+    currency: String(row?.currency ?? 'INR'),
+    razorpayOrderId: row?.razorpay_order_id ?? row?.razorpayOrderId ?? null,
+    razorpayPaymentId: row?.razorpay_payment_id ?? row?.razorpayPaymentId ?? null,
+    status,
+    adminSeen: Boolean(row?.admin_seen ?? row?.adminSeen ?? false),
+    refundStatus,
+    refundId: row?.refund_id ?? row?.refundId ?? null,
+    createdAt: row?.created_at ?? row?.createdAt,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Offline demo store                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The app is designed to run on Supabase. When that backend is unreachable the
+ * rest of the site falls back to sample catalog data, so the Training flow does
+ * the same: availability and bookings are kept in localStorage and the deposit
+ * is explicitly simulated. Real payments are only ever taken in live mode.
+ */
+export const TRAINING_UPDATED_EVENT = 'saketh-training-updated';
+const DEMO_SLOTS_KEY = 'saketh_training_slots_v1';
+const DEMO_BOOKINGS_KEY = 'saketh_training_bookings_v1';
+
+interface DemoSlotStore {
+  seeded: boolean;
+  slots: TrainingSlot[];
+}
+
+function seedDemoSlots(): TrainingSlot[] {
+  const slots: TrainingSlot[] = [];
+  for (const day of trainingWindowDates()) {
+    if (day.isWeekend) continue;
+    for (const time of ['09:00', '11:30', '16:30']) {
+      slots.push({
+        id: makeTrainingSlotId(day.date, time),
+        date: day.date,
+        time,
+        status: 'open',
+      });
+    }
+  }
+  return slots;
+}
+
+export function emitTrainingUpdate(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(TRAINING_UPDATED_EVENT));
+}
+
+export function getDemoSlots(): TrainingSlot[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DEMO_SLOTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as DemoSlotStore;
+      if (parsed?.seeded && Array.isArray(parsed.slots)) {
+        return parsed.slots.map(normalizeTrainingSlot);
+      }
+    }
+  } catch {
+    // Corrupt storage falls through to a fresh seed.
+  }
+
+  const slots = seedDemoSlots();
+  saveDemoSlots(slots);
+  return slots;
+}
+
+export function saveDemoSlots(slots: TrainingSlot[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DEMO_SLOTS_KEY, JSON.stringify({ seeded: true, slots }));
+  } catch {
+    // Storage can be unavailable in private mode; the UI still works in memory.
+  }
+  emitTrainingUpdate();
+}
+
+export function upsertDemoSlot(slot: TrainingSlot): TrainingSlot[] {
+  const slots = getDemoSlots();
+  const index = slots.findIndex((entry) => entry.id === slot.id);
+  const next = index >= 0
+    ? slots.map((entry) => (entry.id === slot.id ? slot : entry))
+    : [...slots, slot];
+  saveDemoSlots(next);
+  return next;
+}
+
+export function getDemoBookings(): TrainingBooking[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DEMO_BOOKINGS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(normalizeTrainingBooking) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDemoBookings(bookings: TrainingBooking[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DEMO_BOOKINGS_KEY, JSON.stringify(bookings));
+  } catch {
+    // Ignore storage failures.
+  }
+  emitTrainingUpdate();
+}
+
+export function addDemoBooking(booking: TrainingBooking): void {
+  const bookings = getDemoBookings();
+  saveDemoBookings([booking, ...bookings.filter((entry) => entry.id !== booking.id)]);
+}
+
+export function updateDemoBooking(id: string, patch: Partial<TrainingBooking>): TrainingBooking[] {
+  const next = getDemoBookings().map((booking) =>
+    booking.id === id ? { ...booking, ...patch } : booking
+  );
+  saveDemoBookings(next);
+  return next;
+}
+
+export function markDemoBookingsSeen(): void {
+  const bookings = getDemoBookings();
+  if (!bookings.some((booking) => !booking.adminSeen)) return;
+  saveDemoBookings(bookings.map((booking) => ({ ...booking, adminSeen: true })));
+}
+
+export function countUnseenDemoBookings(): number {
+  return getDemoBookings().filter(
+    (booking) => !booking.adminSeen && booking.status === 'confirmed'
+  ).length;
+}

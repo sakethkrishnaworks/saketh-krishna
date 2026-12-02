@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShoppingCart, Check, Mail } from 'lucide-react';
+import { ArrowUpRight, Check, Mail, Plus, ShoppingBag } from 'lucide-react';
 import { Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
 
@@ -14,214 +14,272 @@ interface CookbooksViewProps {
   isLoading?: boolean;
 }
 
-export default function CookbooksView({ cookbooks, onAddToCart, onSubscribe, isSignedIn, onLogin, isLoading }: CookbooksViewProps) {
+const CATEGORIES = [
+  { id: 'all', label: 'All editions' },
+  { id: 'high-protein', label: 'High protein' },
+  { id: 'vegetarian', label: 'Vegetarian' },
+  { id: 'air-fryer', label: 'Air fryer' },
+  { id: 'bundle', label: 'Bundles' },
+];
+
+export default function CookbooksView({
+  cookbooks,
+  onAddToCart,
+  onSubscribe,
+  isSignedIn,
+  onLogin,
+  isLoading,
+}: CookbooksViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [subscribedEmail, setSubscribedEmail] = useState<string>('');
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
-  const [successAnimationItem, setSuccessAnimationItem] = useState<string | null>(null);
+  const [addedItem, setAddedItem] = useState<string | null>(null);
   const [authPrompt, setAuthPrompt] = useState<string>('');
 
-  const categories = [
-    { id: 'all', label: 'All' },
-    { id: 'high-protein', label: 'High Protein' },
-    { id: 'vegetarian', label: 'Vegetarian' },
-    { id: 'air-fryer', label: 'Air Fryer' },
-    { id: 'bundle', label: 'Bundle' },
-  ];
+  const filteredCookbooks =
+    selectedCategory === 'all'
+      ? cookbooks
+      : cookbooks.filter((book) => book.category === selectedCategory);
 
-  const filteredCookbooks = selectedCategory === 'all'
-    ? cookbooks
-    : cookbooks.filter(book => book.category === selectedCategory);
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (subscribedEmail.trim()) {
-      onSubscribe(subscribedEmail.trim());
-      setIsSubscribed(true);
-      setTimeout(() => {
-        setSubscribedEmail('');
-      }, 3000);
-    }
+  const handleSubscribe = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!subscribedEmail.trim()) return;
+    onSubscribe(subscribedEmail.trim());
+    setIsSubscribed(true);
+    setSubscribedEmail('');
+    window.setTimeout(() => setIsSubscribed(false), 4000);
   };
 
   const triggerAddToCart = (book: Cookbook) => {
     if (!isSignedIn) {
-      setAuthPrompt('Please sign in to purchase.');
+      setAuthPrompt('Sign in to add this cookbook to your library.');
       onLogin();
       return;
     }
 
+    setAuthPrompt('');
     onAddToCart(cookbookToProduct(book));
-    setSuccessAnimationItem(book.id);
-    setTimeout(() => {
-      setSuccessAnimationItem(null);
-    }, 1800);
+    setAddedItem(book.id);
+    window.setTimeout(() => setAddedItem(null), 1800);
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0c0b] pt-14 pb-10 px-5 safe-bottom">
-      <div className="max-w-md mx-auto">
-        {/* Title */}
-        <div className="mb-8 text-center">
-          <h1 className="font-serif text-2xl md:text-3xl text-white font-bold tracking-tight mb-2">
-            Cookbooks
-          </h1>
-          <p className="font-sans text-xs text-[#a0a0a0]">
-            Premium digital cookbooks & macro guides
+    <div className="bg-[#080808] text-white">
+      {/* Page header */}
+      <section className="border-b border-white/10">
+        <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-28 md:px-8 md:pb-16 md:pt-36 lg:px-10">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-white/40" />
+            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
+              The library
+            </p>
+          </div>
+          <div className="mt-7 grid gap-6 lg:grid-cols-12 lg:items-end">
+            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">
+              Cookbooks
+            </h1>
+            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">
+              Digital editions, delivered instantly. Chef-tested recipes, full macro
+              breakdowns, and a permanent place in your library.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Catalogue */}
+      <section className="mx-auto max-w-[1440px] px-5 py-10 md:px-8 md:py-14 lg:px-10">
+        <div className="flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {CATEGORIES.map((category) => (
+              <button
+                key={category.id}
+                onClick={() => setSelectedCategory(category.id)}
+                className={`border-b pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors ${
+                  selectedCategory === category.id
+                    ? 'border-white text-white'
+                    : 'border-transparent text-white/40 hover:text-white/80'
+                }`}
+              >
+                {category.label}
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
+            {filteredCookbooks.length} {filteredCookbooks.length === 1 ? 'edition' : 'editions'}
           </p>
         </div>
 
-        {/* Auth Prompt */}
         {authPrompt && (
-          <div className="mb-6 rounded-xl border border-[#D2B48C]/20 bg-[#D2B48C]/10 px-5 py-3 text-xs font-sans text-[#D2B48C] text-center">
+          <div className="mt-6 border border-white/20 bg-white/[0.04] px-4 py-3 text-[11px] text-white/75">
             {authPrompt}
           </div>
         )}
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 rounded-full font-sans text-[10px] font-semibold tracking-wider transition-all cursor-pointer uppercase border ${selectedCategory === cat.id
-                ? 'bg-[#D2B48C] text-[#0c0c0b] border-[#D2B48C]'
-                : 'bg-[#1a1a1a] text-[#a0a0a0] border-[#2a2a2a] hover:border-[#D2B48C]/30 hover:text-white'
-                }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Cookbooks List */}
-        <div className="flex flex-col gap-3.5">
+        <div className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           {isLoading
-            ? Array.from({ length: 3 }).map((_, index) => (
-                <div
-                  key={`skeleton-${index}`}
-                  className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden animate-pulse"
-                >
-                  <div className="flex items-stretch">
-                    <div className="w-24 h-24 md:w-28 md:h-28 flex-shrink-0 bg-[#2a2a2a]" />
-                    <div className="flex-1 min-w-0 p-4 space-y-2.5">
-                      <div className="h-3.5 bg-[#2a2a2a] rounded w-3/4" />
-                      <div className="h-2.5 bg-[#2a2a2a] rounded w-full" />
-                      <div className="h-2.5 bg-[#2a2a2a] rounded w-1/2" />
-                    </div>
-                  </div>
+            ? Array.from({ length: 4 }).map((_, index) => (
+                <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4">
+                  <div className="aspect-[4/5] animate-pulse bg-white/[0.06]" />
+                  <div className="mt-5 h-3 w-2/3 animate-pulse bg-white/[0.06]" />
+                  <div className="mt-3 h-3 w-1/3 animate-pulse bg-white/[0.06]" />
                 </div>
               ))
-            : filteredCookbooks.map((book) => (
-            <div
-              key={book.id}
-              className="w-full bg-[#1a1a1a] hover:bg-[#242424] border border-[#2a2a2a] hover:border-[#D2B48C]/30 rounded-xl transition-all duration-200 overflow-hidden"
-            >
-              <div className="flex items-stretch">
-                {/* Thumbnail */}
-                <div className="w-24 h-24 md:w-28 md:h-28 flex-shrink-0 bg-[#2a2a2a] overflow-hidden">
-                  <img
-                    src={book.image}
-                    alt={book.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+            : filteredCookbooks.map((book, index) => (
+                <article key={book.id} className="group flex flex-col bg-[#0b0b0b]">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
+                    <img
+                      src={book.image}
+                      alt={book.title}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/70 via-transparent to-transparent opacity-70" />
+                    {book.tag && (
+                      <span className="absolute left-4 top-4 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.18em] text-[#080808]">
+                        {book.tag}
+                      </span>
+                    )}
+                    <span className="absolute bottom-5 left-4 font-mono text-[9px] tracking-[0.2em] text-white/60">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-[#080808]/40 text-white backdrop-blur-sm">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                  </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight line-clamp-1">
-                        {book.title}
-                      </h3>
-                      {book.tag && (
-                        <span className="flex-shrink-0 text-[8px] font-sans font-bold tracking-wider text-[#D2B48C] bg-[#D2B48C]/10 px-2 py-0.5 rounded-full uppercase border border-[#D2B48C]/20">
-                          {book.tag}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-sans text-[10px] text-[#a0a0a0] mt-1 line-clamp-1 leading-relaxed">
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="text-[8px] font-semibold uppercase tracking-[0.22em] text-white/40">
+                      {book.category.replace('-', ' ')} &middot; digital
+                    </p>
+                    <h2 className="mt-2 font-serif text-xl leading-snug">{book.title}</h2>
+                    <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/45">
                       {book.description}
                     </p>
-                    {book.features && book.features.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {book.features.slice(0, 2).map((feat, idx) => (
-                          <span key={idx} className="text-[8px] font-sans text-[#a0a0a0] bg-[#2a2a2a] px-2 py-0.5 rounded-full">
-                            {feat}
-                          </span>
+
+                    {book.features.length > 0 && (
+                      <ul className="mt-4 space-y-1.5">
+                        {book.features.slice(0, 3).map((feature) => (
+                          <li key={feature} className="flex items-start gap-2 text-[10px] leading-relaxed text-white/50">
+                            <Check className="mt-0.5 h-3 w-3 flex-none text-white/60" />
+                            {feature}
+                          </li>
                         ))}
-                        {book.features.length > 2 && (
-                          <span className="text-[8px] font-sans text-[#a0a0a0]">+{book.features.length - 2}</span>
+                      </ul>
+                    )}
+
+                    {book.macros && (
+                      <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-white/35">
+                        {book.macros}
+                      </p>
+                    )}
+
+                    <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-serif text-xl">₹{book.price.toLocaleString('en-IN')}</span>
+                        {book.oldPrice && (
+                          <span className="text-[10px] text-white/35 line-through">
+                            ₹{book.oldPrice.toLocaleString('en-IN')}
+                          </span>
                         )}
                       </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between mt-2.5">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-serif text-lg md:text-xl text-white font-bold">
-                        ₹{book.price.toLocaleString('en-IN')}
-                      </span>
-                      {book.oldPrice && (
-                        <span className="font-sans text-[10px] text-[#a0a0a0] line-through">
-                          ₹{book.oldPrice.toLocaleString('en-IN')}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => triggerAddToCart(book)}
-                      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase transition-all ${successAnimationItem === book.id
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-[#D2B48C] text-[#0c0c0b] hover:bg-[#feddb3]'
+                      <button
+                        onClick={() => triggerAddToCart(book)}
+                        className={`flex items-center gap-1.5 border px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                          addedItem === book.id
+                            ? 'border-white bg-white text-[#080808]'
+                            : 'border-white/20 text-white hover:border-white hover:bg-white hover:text-[#080808]'
                         }`}
-                    >
-                      {successAnimationItem === book.id ? (
-                        <><Check className="w-3 h-3" /> Added</>
-                      ) : (
-                        <><ShoppingCart className="w-3 h-3" /> {isSignedIn ? 'Add' : 'Buy'}</>
-                      )}
-                    </button>
+                      >
+                        {addedItem === book.id ? (
+                          <>
+                            <Check className="h-3 w-3" /> Added
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag className="h-3 w-3" /> Add
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </article>
+              ))}
+        </div>
+
+        {!isLoading && filteredCookbooks.length === 0 && (
+          <div className="mt-8 border border-white/10 px-6 py-16 text-center">
+            <p className="font-serif text-2xl text-white/70">Nothing in this category yet.</p>
+            <p className="mt-2 text-xs text-white/40">Try another filter or view the full library.</p>
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className="mt-6 border border-white/25 px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+            >
+              View all editions
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Included strip */}
+      <section className="border-y border-white/10 bg-[#0b0b0b]">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-white/10 px-5 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-8 lg:px-10">
+          {[
+            ['Instant access', 'Your download link appears in My Library immediately after payment.'],
+            ['Lifetime updates', 'Every future revision of your edition is added at no extra cost.'],
+            ['Cook with confidence', 'Macros, substitutions, and storage guidance on every recipe.'],
+          ].map(([title, body]) => (
+            <div key={title} className="px-0 py-6 md:px-8 md:py-8 first:md:pl-0 last:md:pr-0">
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/70">{title}</h3>
+              <p className="mt-2 text-[11px] leading-relaxed text-white/45">{body}</p>
             </div>
           ))}
         </div>
+      </section>
 
-        {/* Newsletter Card */}
-        <div className="mt-8 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 md:p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <Mail className="w-5 h-5 text-[#D2B48C]" />
-            <div>
-              <h3 className="font-serif text-base text-white font-semibold">Get weekly recipes</h3>
-              <p className="font-sans text-[10px] text-[#a0a0a0]">Sunday newsletter with premium strategies</p>
+      {/* Newsletter */}
+      <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-20 lg:px-10">
+        <div className="grid gap-8 border border-white/10 bg-[#0b0b0b] p-6 md:grid-cols-2 md:items-center md:p-10 lg:p-12">
+          <div>
+            <div className="flex items-center gap-3">
+              <Mail className="h-4 w-4 text-white/60" />
+              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                Sunday newsletter
+              </p>
             </div>
+            <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight md:text-4xl">
+              One good recipe. One useful idea.
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">
+              A short weekly letter on cooking, nutrition, and the small habits that make
+              the difference. No noise, no daily upsells.
+            </p>
           </div>
+
           {isSubscribed ? (
-            <div className="bg-emerald-900/20 border border-emerald-500/30 p-3 rounded-lg text-emerald-400 text-xs font-sans flex items-center gap-2">
-              <Check className="w-4 h-4" />
-              <span>Subscribed! Welcome to the collective.</span>
+            <div className="flex items-center gap-3 border border-white/25 px-5 py-4 text-sm text-white">
+              <Check className="h-4 w-4" />
+              You are on the list. Welcome in.
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex gap-2">
+            <form onSubmit={handleSubscribe} className="flex flex-col gap-3 sm:flex-row">
               <input
                 type="email"
                 required
                 value={subscribedEmail}
-                onChange={(e) => setSubscribedEmail(e.target.value)}
+                onChange={(event) => setSubscribedEmail(event.target.value)}
                 placeholder="your@email.com"
-                className="flex-1 bg-[#0c0c0b] border border-[#2a2a2a] text-white rounded-lg px-4 py-2.5 font-sans text-xs focus:outline-none focus:border-[#D2B48C]"
+                className="min-w-0 flex-1 border border-white/20 bg-[#080808] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="bg-[#D2B48C] hover:bg-[#feddb3] text-[#0c0c0b] font-sans font-bold text-[10px] tracking-wider px-5 py-2.5 rounded-lg transition-colors uppercase"
+                className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
               >
-                Join
+                Join the list
+                <Plus className="h-3.5 w-3.5" />
               </button>
             </form>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

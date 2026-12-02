@@ -1,188 +1,487 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, ChevronDown, Quote } from 'lucide-react';
-import { ActiveTab } from '../types';
-import { FAQ_DATA, TESTIMONIALS_DATA } from '../data';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Plus,
+  Quote,
+} from 'lucide-react';
+import { ActiveTab, Cookbook, PurchasableProduct } from '../types';
+import { ASSET_IMAGES, FAQ_DATA, TESTIMONIALS_DATA } from '../data';
+import { cookbookToProduct } from '../lib/products';
 import SK from '../../assets/sk.jpg';
 
 interface HomeViewProps {
   onNavigate: (tab: ActiveTab) => void;
+  cookbooks: Cookbook[];
+  onAddToCart: (product: PurchasableProduct) => void;
+  isLoading?: boolean;
 }
 
-export default function HomeView({ onNavigate }: HomeViewProps) {
-  const [openFaq, setOpenFaq] = useState<string | null>(null);
+const METHOD = [
+  {
+    index: '01',
+    title: 'Audit',
+    body: 'We start with what is actually on your plate — your schedule, your kitchen, your relationship with food. No generic templates.',
+  },
+  {
+    index: '02',
+    title: 'Build',
+    body: 'A protocol of high-protein meals you genuinely want to eat, engineered around Indian staples and the time you really have.',
+  },
+  {
+    index: '03',
+    title: 'Sustain',
+    body: 'Weekly check-ins, honest feedback, and small adjustments. The goal is not a crash. It is a way of eating you keep for life.',
+  },
+];
+
+const COACHING_INCLUDES = [
+  'Weekly 1:1 check-ins and WhatsApp support',
+  'Macro-calibrated meals built around your kitchen',
+  'Travel, eating-out, and festival strategies',
+  'Progress tracking with clear, honest adjustments',
+];
+
+export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading }: HomeViewProps) {
+  const [openFaq, setOpenFaq] = useState<string | null>(FAQ_DATA[0]?.id ?? null);
+
+  const go = (tab: ActiveTab) => {
+    onNavigate(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const featured = cookbooks.slice(0, 4);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0c0c0b] pt-14">
-      {/* Hero Image - Full width with fade mask like Linktree */}
-      <div className="relative w-full" style={{ height: 'calc(100vw - 80px)', maxHeight: '500px' }}>
-        <div
-          className="absolute inset-0 z-0"
-          style={{
-            backgroundColor: '#0c0c0b',
-            mask: 'radial-gradient(110.26% 96% at 50% 0%, #000 50%, rgba(0,0,0,0.99) 54.68%, rgba(0,0,0,0.97) 58.79%, rgba(0,0,0,0.94) 62.4%, rgba(0,0,0,0.90) 65.61%, rgba(0,0,0,0.85) 68.52%, rgba(0,0,0,0.79) 71.2%, rgba(0,0,0,0.72) 73.75%, rgba(0,0,0,0.65) 76.25%, rgba(0,0,0,0.57) 78.8%, rgba(0,0,0,0.48) 81.48%, rgba(0,0,0,0.39) 84.39%, rgba(0,0,0,0.30) 87.6%, rgba(0,0,0,0.20) 91.21%, rgba(0,0,0,0.10) 95.32%, rgba(0,0,0,0.00) 100%)',
-            WebkitMask: 'radial-gradient(110.26% 96% at 50% 0%, #000 50%, rgba(0,0,0,0.99) 54.68%, rgba(0,0,0,0.97) 58.79%, rgba(0,0,0,0.94) 62.4%, rgba(0,0,0,0.90) 65.61%, rgba(0,0,0,0.85) 68.52%, rgba(0,0,0,0.79) 71.2%, rgba(0,0,0,0.72) 73.75%, rgba(0,0,0,0.65) 76.25%, rgba(0,0,0,0.57) 78.8%, rgba(0,0,0,0.48) 81.48%, rgba(0,0,0,0.39) 84.39%, rgba(0,0,0,0.30) 87.6%, rgba(0,0,0,0.20) 91.21%, rgba(0,0,0,0.10) 95.32%, rgba(0,0,0,0.00) 100%)'
-          }}
-        >
-          <img
-            src={SK.src}
-            alt="Saketh Krishna"
-            className="absolute inset-0 z-[-2] w-full h-full object-cover"
-          />
-          {/* Blur overlay fade */}
-          <div
-            className="absolute inset-0 z-[-1]"
-            style={{
-              mask: 'radial-gradient(110.26% 96% at 50% 0%, rgba(0,0,0,0.00) 60%, rgba(0,0,0,0.01) 64.72%, rgba(0,0,0,0.03) 68.55%, rgba(0,0,0,0.07) 71.65%, rgba(0,0,0,0.12) 74.13%, rgba(0,0,0,0.18) 76.15%, rgba(0,0,0,0.25) 77.82%, rgba(0,0,0,0.33) 79.3%, rgba(0,0,0,0.41) 80.7%, rgba(0,0,0,0.50) 82.18%, rgba(0,0,0,0.59) 83.85%, rgba(0,0,0,0.67) 85.87%, rgba(0,0,0,0.76) 88.35%, rgba(0,0,0,0.85) 91.45%, rgba(0,0,0,0.93) 95.28%, #000 100%)',
-              WebkitMask: 'radial-gradient(110.26% 96% at 50% 0%, rgba(0,0,0,0.00) 60%, rgba(0,0,0,0.01) 64.72%, rgba(0,0,0,0.03) 68.55%, rgba(0,0,0,0.07) 71.65%, rgba(0,0,0,0.12) 74.13%, rgba(0,0,0,0.18) 76.15%, rgba(0,0,0,0.25) 77.82%, rgba(0,0,0,0.33) 79.3%, rgba(0,0,0,0.41) 80.7%, rgba(0,0,0,0.50) 82.18%, rgba(0,0,0,0.59) 83.85%, rgba(0,0,0,0.67) 85.87%, rgba(0,0,0,0.76) 88.35%, rgba(0,0,0,0.85) 91.45%, rgba(0,0,0,0.93) 95.28%, #000 100%)',
-            }}
-          />
-        </div>
-      </div>
+    <div className="bg-[#080808] text-white">
+      {/* ---------------------------------------------------------------- Hero */}
+      <section className="relative border-b border-white/10">
+        <div className="mx-auto grid max-w-[1440px] lg:grid-cols-12">
+          <div className="flex flex-col justify-center px-5 pb-14 pt-28 md:px-8 md:pt-36 lg:col-span-7 lg:px-10 lg:pb-20 lg:pt-40">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-white/40" />
+              <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
+                Chef-trained nutrition &middot; Since 2019
+              </p>
+            </div>
 
-      {/* Content below hero */}
-      <div className="flex flex-col items-center px-5 pb-8" style={{ marginTop: '-20px' }}>
-        {/* Name */}
-        <h1 className="font-sans text-xl font-semibold text-white mb-1.5" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 700 }}>
-          Saketh Krishna
-        </h1>
+            <h1 className="mt-7 max-w-4xl font-serif text-[clamp(2.9rem,6.2vw,5.5rem)] leading-[0.96] tracking-[-0.035em]">
+              Cook like a chef.
+              <br />
+              <span className="text-white/45">Eat with intention.</span>
+            </h1>
 
-        {/* Bio - single line */}
-        <p className="font-sans text-sm text-white/80 text-center max-w-xs leading-normal mb-6" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 500 }}>
-          Healthy Food. Sustainable Fat Loss. Elevated Living.
-        </p>
+            <p className="mt-7 max-w-xl text-sm leading-relaxed text-white/60 md:text-base">
+              High-protein recipes and personal coaching built on real Indian food — no
+              crash diets, no bland chicken, no guesswork. Just chef-level technique
+              applied to the way you actually live.
+            </p>
 
-        {/* CTA Buttons */}
-        <div className="w-full max-w-sm flex flex-col gap-3.5">
-          <button
-            onClick={() => onNavigate('cookbooks')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>Buy Cookbooks</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <button
+                onClick={() => go('cookbooks')}
+                className="group inline-flex items-center justify-center gap-3 bg-white px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+              >
+                Explore the cookbooks
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </button>
+              <button
+                onClick={() => go('coaching')}
+                className="group inline-flex items-center justify-center gap-3 border border-white/25 px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
+              >
+                Book a consultation
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </button>
+            </div>
 
-          <button
-            onClick={() => onNavigate('coaching')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>Start Coaching</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
+            <dl className="mt-12 grid max-w-2xl grid-cols-3 gap-4 border-t border-white/10 pt-6 md:mt-16">
+              <div>
+                <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Experience</dt>
+                <dd className="mt-1 font-serif text-base md:text-2xl">10+ years</dd>
+              </div>
+              <div>
+                <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Library</dt>
+                <dd className="mt-1 font-serif text-base md:text-2xl">3 cookbooks</dd>
+              </div>
+              <div>
+                <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Coaching</dt>
+                <dd className="mt-1 font-serif text-base md:text-2xl">1:1 worldwide</dd>
+              </div>
+            </dl>
+          </div>
 
-          <button
-            onClick={() => onNavigate('resources')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>Free Calculators & Lists</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
-
-          <button
-            onClick={() => onNavigate('services')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>Services & Contact</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
-
-          <button
-            onClick={() => onNavigate('library')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>My Library</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
-
-          <button
-            onClick={() => onNavigate('story')}
-            className="w-full flex items-center justify-between px-5 py-4 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] text-white font-sans font-medium text-sm transition-all active:scale-[0.98] hover:border-[#D2B48C]/30 hover:text-white"
-          >
-            <span>Read My Story</span>
-            <ArrowRight className="w-5 h-5 text-[#D2B48C]" />
-          </button>
-        </div>
-
-        {/* Testimonials */}
-        <div className="w-full max-w-sm mt-10">
-          <h2 className="font-sans text-base font-semibold text-white text-center mb-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-            Client Transformations
-          </h2>
-          <div className="flex flex-col gap-3.5">
-            {TESTIMONIALS_DATA.map((t) => (
-              <div key={t.id} className="rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] p-5">
-                <Quote className="w-5 h-5 text-[#D2B48C] mb-2" aria-hidden="true" />
-                <p className="font-sans text-sm text-white/85 leading-relaxed mb-3" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                  &ldquo;{t.quote}&rdquo;
+          {/* Portrait */}
+          <div className="relative min-h-[420px] border-t border-white/10 sm:min-h-[540px] lg:col-span-5 lg:min-h-0 lg:border-l lg:border-t-0">
+            <img
+              src={SK.src}
+              alt="Saketh Krishna in the kitchen"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/10 to-transparent" />
+            <div className="absolute inset-x-0 top-20 flex items-center justify-between p-5 md:top-24 md:p-7">
+              <span className="border border-white/25 bg-[#080808]/50 px-3 py-1.5 text-[8px] font-semibold uppercase tracking-[0.26em] text-white/80 backdrop-blur-sm">
+                The Bare Kitchen Method
+              </span>
+              <span className="border border-white/20 bg-[#080808]/45 px-2 py-1 font-mono text-[9px] tracking-[0.18em] text-white/70 backdrop-blur-sm">
+                SK / 001
+              </span>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
+              <div className="border border-white/15 bg-[#080808]/75 p-4 backdrop-blur-md md:p-5">
+                <p className="font-serif text-lg leading-snug md:text-xl">
+                  &ldquo;Knowing how to cook is not the same as knowing how to eat.&rdquo;
                 </p>
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full bg-[#D2B48C]/15 border border-[#D2B48C]/30 flex items-center justify-center font-sans text-xs font-bold text-[#D2B48C]">
-                    {t.initials}
+                <p className="mt-2 text-[9px] uppercase tracking-[0.24em] text-white/45">
+                  Saketh Krishna &middot; Founder
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ Cookbooks */}
+      <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-24 lg:px-10">
+        <div className="flex flex-col gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+              01 — The Library
+            </p>
+            <h2 className="mt-4 max-w-2xl font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+              Cookbooks built for the way you actually eat.
+            </h2>
+          </div>
+          <button
+            onClick={() => go('cookbooks')}
+            className="group inline-flex w-fit items-center gap-2 border-b border-white/30 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65 transition-colors hover:border-white hover:text-white"
+          >
+            View the full library
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </button>
+        </div>
+
+        <div className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, index) => (
+                <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4">
+                  <div className="aspect-[4/5] animate-pulse bg-white/[0.06]" />
+                  <div className="mt-5 h-3 w-2/3 animate-pulse bg-white/[0.06]" />
+                  <div className="mt-3 h-3 w-1/3 animate-pulse bg-white/[0.06]" />
+                </div>
+              ))
+            : featured.map((book, index) => (
+                <article key={book.id} className="group flex flex-col bg-[#0b0b0b]">
+                  <button
+                    onClick={() => go('cookbooks')}
+                    className="relative block aspect-[4/5] w-full overflow-hidden bg-[#111111] text-left"
+                    aria-label={`View ${book.title}`}
+                  >
+                    <img
+                      src={book.image}
+                      alt={book.title}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/70 via-transparent to-transparent opacity-70" />
+                    {book.tag && (
+                      <span className="absolute left-4 top-4 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.18em] text-[#080808]">
+                        {book.tag}
+                      </span>
+                    )}
+                    <span className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-[#080808]/40 text-white backdrop-blur-sm transition-colors group-hover:bg-white group-hover:text-[#080808]">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                    <span className="absolute bottom-5 left-4 font-mono text-[9px] tracking-[0.2em] text-white/60">
+                      0{index + 1}
+                    </span>
+                  </button>
+
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="text-[8px] font-semibold uppercase tracking-[0.22em] text-white/40">
+                      Digital edition
+                    </p>
+                    <h3 className="mt-2 font-serif text-lg leading-snug md:text-xl">{book.title}</h3>
+                    <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/45">
+                      {book.description}
+                    </p>
+
+                    <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-serif text-xl">₹{book.price.toLocaleString('en-IN')}</span>
+                        {book.oldPrice && (
+                          <span className="text-[10px] text-white/35 line-through">
+                            ₹{book.oldPrice.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => onAddToCart(cookbookToProduct(book))}
+                        className="flex h-9 w-9 items-center justify-center border border-white/20 text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                        aria-label={`Add ${book.title} to cart`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+        </div>
+      </section>
+
+      {/* -------------------------------------------------------------- Method */}
+      <section className="border-y border-white/10 bg-[#0b0b0b]">
+        <div className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-24 lg:px-10">
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+                02 — The Method
+              </p>
+              <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+                Precision without the punishment.
+              </h2>
+              <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/55">
+                The Bare Kitchen Method takes the discipline of a professional kitchen and
+                turns it into something you can run from a normal home.
+              </p>
+              <button
+                onClick={() => go('about')}
+                className="group mt-7 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65 transition-colors hover:text-white"
+              >
+                Read the full story
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </button>
+            </div>
+
+            <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-3 lg:col-span-8">
+              {METHOD.map((step) => (
+                <div key={step.index} className="bg-[#080808] p-6 md:p-8">
+                  <span className="font-mono text-[10px] tracking-[0.22em] text-white/35">
+                    {step.index}
+                  </span>
+                  <h3 className="mt-10 font-serif text-2xl md:mt-16 md:text-3xl">{step.title}</h3>
+                  <p className="mt-3 text-[12px] leading-relaxed text-white/50">{step.body}</p>
+                  <div className="mt-8 h-px w-8 bg-white/25" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ Coaching */}
+      <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-24 lg:px-10">
+        <div className="grid overflow-hidden border border-white/10 lg:grid-cols-2">
+          <div className="relative min-h-[360px] bg-[#111111] sm:min-h-[480px] lg:min-h-[620px]">
+            <img
+              src={ASSET_IMAGES.athleticHero}
+              alt="Coaching client in training"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/70 to-transparent" />
+            <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[8px] font-semibold uppercase tracking-[0.26em] text-white/55">
+                  Private coaching
+                </p>
+                <p className="mt-2 font-serif text-2xl leading-tight text-white">
+                  Built one person
+                  <br />
+                  at a time.
+                </p>
+              </div>
+              <span className="font-mono text-[9px] tracking-[0.2em] text-white/45">SK / 002</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center bg-[#0b0b0b] p-6 md:p-12 lg:p-16">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+              03 — 1:1 Coaching
+            </p>
+            <h2 className="mt-4 max-w-lg font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+              Your goals. Your kitchen. A plan that fits.
+            </h2>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-white/55">
+              This is not a PDF and a good-luck message. It is direct access, weekly
+              accountability, and a nutrition protocol that changes as your life changes.
+            </p>
+
+            <ul className="mt-7 space-y-3">
+              {COACHING_INCLUDES.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-sm text-white/70">
+                  <Check className="mt-0.5 h-4 w-4 flex-none text-white" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-9 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[9px] uppercase tracking-[0.2em] text-white/40">Programs from</p>
+                <p className="mt-1 font-serif text-2xl">₹7,500 <span className="text-sm text-white/45">/ month</span></p>
+              </div>
+              <button
+                onClick={() => go('coaching')}
+                className="inline-flex items-center justify-center gap-3 bg-white px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+              >
+                Apply for coaching
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* -------------------------------------------------------- Testimonials */}
+      <section className="border-y border-white/10 bg-[#0b0b0b]">
+        <div className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-24 lg:px-10">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+                04 — The Clients
+              </p>
+              <h2 className="mt-4 max-w-2xl font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+                Results you can live with.
+              </h2>
+            </div>
+            <button
+              onClick={() => go('clients')}
+              className="group inline-flex w-fit items-center gap-2 border-b border-white/30 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65 transition-colors hover:border-white hover:text-white"
+            >
+              Meet the clients
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+            </button>
+          </div>
+
+          <div className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 md:grid-cols-3">
+            {TESTIMONIALS_DATA.map((testimonial, index) => (
+              <figure key={testimonial.id} className="flex flex-col bg-[#080808] p-6 md:p-8">
+                <Quote className="h-6 w-6 text-white/30" aria-hidden="true" />
+                <blockquote className="mt-5 flex-1 font-serif text-lg leading-relaxed text-white/85">
+                  &ldquo;{testimonial.quote}&rdquo;
+                </blockquote>
+                <figcaption className="mt-8 flex items-center gap-3 border-t border-white/10 pt-5">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-[10px] font-bold tracking-wider text-white/70">
+                    {testimonial.initials}
                   </span>
                   <div>
-                    <p className="font-sans text-sm font-semibold text-white" style={{ fontFamily: 'DM Sans, sans-serif' }}>{t.name}</p>
-                    <p className="font-sans text-xs text-white/50">{t.role}</p>
+                    <p className="text-sm text-white">{testimonial.name}</p>
+                    <p className="mt-0.5 text-[9px] uppercase tracking-[0.18em] text-white/40">
+                      {testimonial.role}
+                    </p>
                   </div>
-                </div>
-              </div>
+                  <span className="ml-auto font-mono text-[9px] text-white/25">0{index + 1}</span>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
+      </section>
 
-        {/* FAQ */}
-        <div className="w-full max-w-sm mt-10">
-          <h2 className="font-sans text-base font-semibold text-white text-center mb-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-            Common Questions
-          </h2>
-          <div className="flex flex-col gap-2.5">
+      {/* ---------------------------------------------------------------- FAQ */}
+      <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-24 lg:px-10">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+              05 — Questions
+            </p>
+            <h2 className="mt-4 max-w-sm font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+              Everything you might be wondering.
+            </h2>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/50">
+              Still unsure which path is right? A consultation is the fastest way to get a
+              straight answer.
+            </p>
+            <button
+              onClick={() => go('coaching')}
+              className="group mt-6 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65 transition-colors hover:text-white"
+            >
+              Ask in a consultation
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </button>
+          </div>
+
+          <div className="border-t border-white/10 lg:col-span-7">
             {FAQ_DATA.map((faq) => {
               const open = openFaq === faq.id;
               return (
-                <div key={faq.id} className="rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] overflow-hidden">
+                <div key={faq.id} className="border-b border-white/10">
                   <button
                     type="button"
                     onClick={() => setOpenFaq(open ? null : faq.id)}
                     aria-expanded={open}
-                    className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left"
+                    className="flex w-full items-center justify-between gap-6 py-5 text-left"
                   >
-                    <span className="font-sans text-sm font-medium text-white" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                    <span className="font-serif text-lg leading-snug text-white/85 md:text-xl">
                       {faq.question}
                     </span>
-                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-[#D2B48C] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    <ChevronDown
+                      className={`h-4 w-4 flex-none text-white/50 transition-transform duration-300 ${
+                        open ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
-                  {open && (
-                    <p className="px-5 pb-4 font-sans text-sm text-white/70 leading-relaxed" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      {faq.answer}
-                    </p>
-                  )}
+                  <div
+                    className={`grid transition-all duration-300 ease-out ${
+                      open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-xl pb-6 pr-8 text-sm leading-relaxed text-white/50">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
+      </section>
 
-        {/* Social Links Row */}
-        <div className="flex items-center gap-5 mt-10 mb-6">
-          <a href="https://instagram.com/sakethkrishna" target="_blank" rel="noreferrer" className="text-white/70 hover:text-white transition-colors">
-            <svg fill="currentColor" width="28" height="28" viewBox="0 0 24 24"><title>Instagram</title><path d="M12 2C9.2912 2 8.94131 2 7.86907 2.05643C7.03985 2.07241 6.21934 2.22888 5.44244 2.51919C4.78781 2.77878 4.23476 3.11738 3.67043 3.68172C3.11738 4.23476 2.76749 4.78781 2.51919 5.45372C2.27088 6.08578 2.10158 6.80813 2.05643 7.88036C2.01129 8.94131 2 9.27991 2 12C2 14.7088 2 15.0474 2.05643 16.1196C2.10158 17.1919 2.28217 17.9255 2.51919 18.5576C2.77878 19.2122 3.11738 19.7652 3.67043 20.3296C4.23476 20.8826 4.78781 21.2325 5.44244 21.4808C6.08578 21.7291 6.80813 21.8984 7.86907 21.9436C8.94131 21.9887 9.27991 22 12 22C14.7088 22 15.0474 22 16.1196 21.9436C17.1806 21.8984 17.9142 21.7178 18.5463 21.4808C19.2137 21.2306 19.8184 20.8377 20.3183 20.3296C20.8826 19.7652 21.2212 19.2009 21.4695 18.5576C21.7178 17.9142 21.8871 17.1919 21.9436 16.1196C21.9887 15.0587 22 14.7201 22 12C22 9.2912 21.9887 8.9526 21.9436 7.88036C21.9225 7.05065 21.7622 6.23037 21.4695 5.45372C21.2189 4.78649 20.8261 4.18182 20.3183 3.68172C19.754 3.11738 19.2122 2.77878 18.5463 2.51919C17.7686 2.23315 16.9482 2.08051 16.1196 2.06772C15.0474 2.01129 14.7088 2 12 2ZM12 4C14.654 4 15.0007 4.00453 16.0582 4.05829C17.0454 4.10833 17.5722 4.27416 17.9241 4.41328C18.3894 4.59642 18.726 4.81459 19.058 5.14676C19.3897 5.4781 19.6079 5.81521 19.7908 6.28098C19.9299 6.63288 20.0957 7.15916 20.1458 8.14638C20.1995 9.20482 20.204 9.75534 20.204 12C20.204 14.2446 20.1995 14.7952 20.1458 15.8536C20.0957 16.8409 19.9299 17.3671 19.7908 17.719C19.6079 18.1848 19.3897 18.5215 19.058 18.8532C18.726 19.1854 18.3894 19.4036 17.9241 19.5867C17.5722 19.7258 17.0454 19.8916 16.0582 19.9417C15.0007 19.9955 14.654 20 12 20C9.346 20 8.99935 19.9955 7.94183 19.9417C6.9546 19.8916 6.4278 19.7258 6.07588 19.5867C5.61055 19.4036 5.27399 19.1854 4.942 18.8532C4.61037 18.5215 4.39212 18.1848 4.20919 17.719C4.07007 17.3671 3.90423 16.8409 3.8542 15.8536C3.80045 14.7952 3.796 14.2446 3.796 12C3.796 9.75534 3.80045 9.20482 3.8542 8.14638C3.90423 7.15916 4.07007 6.63288 4.20919 6.28098C4.39212 5.81521 4.61037 5.4781 4.942 5.14676C5.27399 4.81459 5.61055 4.59642 6.07588 4.41328C6.4278 4.27416 6.9546 4.10833 7.94183 4.05829C8.99935 4.00453 9.346 4 12 4ZM12 6.4C8.9184 6.4 6.4 8.9184 6.4 12C6.4 15.0816 8.9184 17.6 12 17.6C15.0816 17.6 17.6 15.0816 17.6 12C17.6 8.9184 15.0816 6.4 12 6.4ZM12 8.8C13.7674 8.8 15.2 10.2326 15.2 12C15.2 13.7674 13.7674 15.2 12 15.2C10.2326 15.2 8.8 13.7674 8.8 12C8.8 10.2326 10.2326 8.8 12 8.8ZM17.6 5.5C16.7402 5.5 16 6.24016 16 7.1C16 7.95984 16.7402 8.7 17.6 8.7C18.4598 8.7 19.2 7.95984 19.2 7.1C19.2 6.24016 18.4598 5.5 17.6 5.5Z" /></svg>
-          </a>
-          <a href="https://tiktok.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-white transition-colors">
-            <svg fill="currentColor" width="28" height="28" viewBox="0 0 24 24"><title>TikTok</title><path d="M15.9453 8.68918V15.6727C15.9453 19.1598 13.1048 22.0004 9.6177 22.0004C8.27369 22.0004 7.01685 21.5717 5.99251 20.8525C4.35796 19.7047 3.29004 17.8085 3.29004 15.6727C3.29004 12.1783 6.12333 9.34505 9.6104 9.34505C9.90101 9.34505 10.1843 9.36685 10.4676 9.40318V12.9121H10.4386C10.3151 12.8758 10.1843 12.8394 10.0536 12.8177H9.9954C9.86466 12.8032 9.74114 12.7813 9.60309 12.7813C8.00491 12.7813 6.70448 14.0817 6.70448 15.6799C6.70448 17.2782 8.00491 18.5786 9.60309 18.5786C11.2014 18.5786 12.5018 17.2782 12.5018 15.6799V2.00037H15.938C15.938 2.29822 15.9671 2.58881 16.0179 2.87213C16.2649 4.1798 17.035 5.30584 18.1175 6.01053C18.873 6.50452 19.7593 6.78785 20.7182 6.78785V10.2241C18.9416 10.2241 17.288 9.65222 15.9453 8.68918Z" /></svg>
-          </a>
-          <a href="https://youtube.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-white transition-colors">
-            <svg fill="currentColor" width="28" height="28" viewBox="0 0 24 24"><title>YouTube</title><path fillRule="evenodd" clipRule="evenodd" d="M19.8142 5.41679C20.6763 5.64906 21.3541 6.32675 21.5832 7.18581C22 8.74483 22 11.9997 22 11.9997C22 11.9997 22 15.2545 21.5832 16.8136C21.3509 17.6757 20.6733 18.3535 19.8142 18.5825C18.2551 18.9993 12 18.9993 12 18.9993C12 18.9993 5.74801 18.9993 4.18581 18.5825C3.32358 18.3502 2.64588 17.6726 2.4168 16.8136C2 15.2545 2 11.9997 2 11.9997C2 11.9997 2 8.74483 2.4168 7.18581C2.64907 6.32358 3.32676 5.64588 4.18581 5.41679C5.74801 5 12 5 12 5C12 5 18.2551 5 19.8142 5.41679ZM15.1961 11.9992L10.0004 14.9994V8.99883L15.1961 11.9992Z" /></svg>
-          </a>
-          <a href="https://facebook.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-white transition-colors">
-            <svg fill="currentColor" width="28" height="28" viewBox="0 0 24 24"><title>Facebook</title><path d="M23 12C23 5.92487 18.0751 0.999996 12 0.999996C5.92488 0.999996 1 5.92487 1 12C1 17.1588 4.55146 21.4874 9.34266 22.6761V15.3614H7.07438V12H9.34266V10.5516C9.34266 6.80751 11.037 5.07215 14.7128 5.07215C15.4096 5.07215 16.6121 5.20877 17.104 5.34544V8.39261C16.8444 8.36529 16.3935 8.3516 15.8332 8.3516C14.0295 8.3516 13.3326 9.03484 13.3326 10.8112V12H16.9256L16.3084 15.3614H13.3326V22.9194C18.7792 22.2616 23 17.624 23 12Z" /></svg>
-          </a>
+      {/* ------------------------------------------------------------ Final CTA */}
+      <section className="relative overflow-hidden border-t border-white/10">
+        <img
+          src={ASSET_IMAGES.ctaTexture}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover opacity-20"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/80 to-[#080808]/60" />
+        <div className="relative mx-auto flex max-w-[1440px] flex-col items-center px-5 py-20 text-center md:px-8 md:py-28 lg:px-10">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/45">
+            The next chapter
+          </p>
+          <h2 className="mt-6 max-w-4xl font-serif text-4xl leading-[1.02] tracking-[-0.03em] md:text-6xl lg:text-7xl">
+            Stop guessing.
+            <br />
+            <span className="text-white/45">Start cooking with intent.</span>
+          </h2>
+          <p className="mt-6 max-w-lg text-sm leading-relaxed text-white/55">
+            Whether you start with a cookbook or a private consultation, the first step is
+            the same: decide to do this properly.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <button
+              onClick={() => go('coaching')}
+              className="inline-flex items-center justify-center gap-3 bg-white px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+            >
+              Book a consultation
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => go('cookbooks')}
+              className="inline-flex items-center justify-center gap-3 border border-white/25 px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
+            >
+              Browse the cookbooks
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-
-        {/* Footer watermark */}
-        <p className="font-sans text-xs text-white/30 mt-2" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-          @sakethkrishna
-        </p>
-      </div>
+      </section>
     </div>
   );
 }

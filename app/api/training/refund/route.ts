@@ -1,0 +1,117 @@
+import { NextRequest, NextResponse } from 'next/server';
+import Razorpay from 'razorpay';
+import { TRAINING_DEPOSIT, TRAINING_DEPOSIT_PAISE } from '../../../../src/lib/training';
+import { createServerClient } from '../../../../src/lib/serverSupabase';
+import { requireAdmin } from '../../../../src/lib/serverAuth';
+
+export const runtime = 'nodejs';
+
+interface RefundBody {
+  bookingId?: string;
+}
+
+function fail(message: string, status = 400) {
+  return NextResponse.json(
+    { error: message, refunded: false },
+    { status, headers: { 'Cache-Control': 'private, no-store' } }
+  );
+}
+
+/**
+ * Marks a confirmed consultation as attended and refunds the ₹199 deposit.
+ * Admin-only: the client never receives a refund without this action, so
+ * cancellations and no-shows remain non-refundable by construction.
+ */
+export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin.ok) return fail(admin.message, admin.status);
+
+  const supabase = createServerClient(true);
+  if (!supabase) return fail('Refunds are temporarily unavailable.', 503);
+
+  const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return fail('Refunds are temporarily unavailable.', 503);
+
+  const body = (await request.json().catch(() => null)) as RefundBody | null;
+  const bookingId = typeof body?.bookingId === 'string' ? body.bookingId.trim() : '';
+  if (!/^trn_[A-Za-z0-9-]{10,}$/.test(bookingId)) return fail('Invalid booking reference.');
+
+  const { data: booking, error: lookupError } = await supabase
+    .from('training_bookings')
+    .select('*')
+    .eq('id', bookingId)
+    .maybeSingle();
+
+  if (lookupError) {
+    console.error('Training booking lookup failed:', lookupError);
+    return fail('Could not load this booking.', 500);
+  }
+  if (!booking) return fail('Booking not found.', 404);
+
+  // Idempotent: a repeated click returns the existing refund instead of charging twice.
+  if (booking.refund_status === 'refunded' || booking.status === 'attended') {
+    return NextResponse.json(
+      { refunded: true, refund_id: booking.refund_id ?? null, booking },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
+  if (booking.status !== 'confirmed') {
+    return fail('Only confirmed consultations can be marked attended.', 409);
+  }
+  if (Number(booking.deposit_amount) !== TRAINING_DEPOSIT) {
+    return fail('The deposit amount on this booking is not the standard ₹199.', 409);
+  }
+  if (typeof booking.razorpay_payment_id !== 'string' || !booking.razorpay_payment_id.trim()) {
+    return fail('This booking has no captured payment to refund.', 409);
+  }
+  if (booking.refund_status === 'forfeited' || booking.refund_status === 'not_due') {
+    return fail('This booking is not eligible for a deposit refund.', 409);
+  }
+
+  try {
+    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    const refund = await razorpay.payments.refund(booking.razorpay_payment_id, {
+      amount: TRAINING_DEPOSIT_PAISE,
+      speed: 'normal',
+      notes: {
+        training_booking_id: bookingId,
+        reason: 'Training consultation attended — ₹199 deposit refund',
+      },
+    });
+
+    const { data: updated, error: updateError } = await supabase
+      .from('training_bookings')
+      .update({
+        status: 'attended',
+        refund_status: 'refunded',
+        refund_id: refund.id,
+        admin_seen: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', bookingId)
+      .select('*')
+      .maybeSingle();
+
+    if (updateError) {
+      // The money has been refunded; never pretend otherwise. Flag for follow-up.
+      console.error('Refund issued but booking update failed:', updateError);
+      return NextResponse.json(
+        {
+          error: `Refund ${refund.id} was issued but the booking record could not be updated. Record it manually.`,
+          refunded: true,
+          refund_id: refund.id,
+        },
+        { status: 500, headers: { 'Cache-Control': 'private, no-store' } }
+      );
+    }
+
+    return NextResponse.json(
+      { refunded: true, refund_id: refund.id, booking: updated },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  } catch (error) {
+    console.error('Training deposit refund failed:', error);
+    return fail('The refund could not be issued. Please retry or process it in Razorpay.', 502);
+  }
+}
