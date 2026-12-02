@@ -601,13 +601,14 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                     You&rsquo;re on the calendar.
                   </h2>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/50">
-                    The admin has been notified with your details. Watch your phone for a
-                    confirmation message before the session.
+                    {isDemo
+                      ? 'This is a demo booking. It is saved in this browser only, so the admin has not been notified.'
+                      : 'The admin has been notified with your details. Watch your phone for a confirmation message before the session.'}
                   </p>
                   {isDemo && (
                     <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
                       Demo mode: no payment was collected. Connect Supabase and Razorpay to
-                      accept live ₹199 deposits.
+                      accept live ₹199 deposits and admin notifications.
                     </p>
                   )}
                 </div>
@@ -617,7 +618,12 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                     ['Client', confirmedBooking.clientName],
                     ['Phone', confirmedBooking.phone],
                     ['Package', confirmedBooking.packageTitle],
-                    ['Deposit', `₹${confirmedBooking.depositAmount} paid`],
+                    [
+                      'Deposit',
+                      isDemo
+                        ? `₹${confirmedBooking.depositAmount} demo · not charged`
+                        : `₹${confirmedBooking.depositAmount} paid`,
+                    ],
                     ['Date', formatTrainingDate(confirmedBooking.date)],
                     ['Time', formatTrainingTime(confirmedBooking.time)],
                   ].map(([label, value]) => (
