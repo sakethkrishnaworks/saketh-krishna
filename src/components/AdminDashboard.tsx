@@ -422,6 +422,7 @@ interface AdminDashboardProps {
   user: User | null | undefined;
   onNavigate?: (tab: ActiveTab) => void;
   onLogout?: () => void;
+  onCatalogChanged?: () => void;
   isDemo: boolean;
 }
 
@@ -434,6 +435,7 @@ export default function AdminDashboard({
   user,
   onNavigate,
   onLogout,
+  onCatalogChanged,
   isDemo,
 }: AdminDashboardProps) {
   const { toast, confirm } = useToast();
@@ -830,6 +832,7 @@ export default function AdminDashboard({
       setEditingDietPlan(null);
       setIsAddingDietPlan(false);
       toast('Diet plan saved.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Diet plan save failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to save diet plan.', 'error');
@@ -845,6 +848,7 @@ export default function AdminDashboard({
       const { error } = await supabase.from('dietplans').delete().eq('id', id);
       if (error) throw error;
       toast('Diet plan deleted.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Diet plan delete failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to delete diet plan.', 'error');
@@ -901,6 +905,7 @@ export default function AdminDashboard({
       setEditingCookbook(null);
       setIsAddingCookbook(false);
       toast('Cookbook saved.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Cookbook save failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to save cookbook.', 'error');
@@ -1028,6 +1033,7 @@ export default function AdminDashboard({
       const { error } = await supabase.from('cookbooks').delete().eq('id', id);
       if (error) throw error;
       toast('Cookbook deleted.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Cookbook delete failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to delete cookbook.', 'error');
@@ -1064,6 +1070,7 @@ export default function AdminDashboard({
       setEditingEvent(null);
       setIsAddingEvent(false);
       toast('Schedule published.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Event save failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to save event.', 'error');
@@ -1079,6 +1086,7 @@ export default function AdminDashboard({
       const { error } = await supabase.from('events').delete().eq('id', id);
       if (error) throw error;
       toast('Schedule deleted.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Event delete failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to delete event.', 'error');
@@ -1092,6 +1100,7 @@ export default function AdminDashboard({
       const { error } = await supabase.from('subscribers').delete().eq('id', id);
       if (error) throw error;
       toast('Subscriber removed.', 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Subscriber delete failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to delete subscriber.', 'error');
@@ -1108,6 +1117,7 @@ export default function AdminDashboard({
         .eq('id', subscriber.id);
       if (error) throw error;
       toast(`Subscriber marked ${newStatus}.`, 'success');
+      onCatalogChanged?.();
     } catch (err) {
       console.error('Subscriber status toggle failed:', err);
       toast(err instanceof Error ? err.message : 'Failed to update subscriber status.', 'error');

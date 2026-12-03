@@ -60,6 +60,7 @@ function AppContent() {
   const [loading, setLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample'>('loading');
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // State synchronized with Supabase
   const [cookbooks, setCookbooks] = useState<Cookbook[]>([]);
@@ -72,6 +73,10 @@ function AppContent() {
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  const refreshCatalog = useCallback(() => {
+    setCatalogRefreshKey((key) => key + 1);
+  }, []);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>('');
@@ -235,7 +240,7 @@ function AppContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [catalogRefreshKey]);
 
   // Live catalog updates. Only open a socket when the backend actually
   // answered — sample-data mode has nothing to subscribe to.
@@ -302,7 +307,7 @@ function AppContent() {
       cancelled = true;
       supabase.removeChannel(subscribersChannel);
     };
-  }, [isAdmin, catalogSource]);
+  }, [isAdmin, catalogSource, catalogRefreshKey]);
 
   // Load the cart scoped to the current account.
   useEffect(() => {
@@ -622,6 +627,7 @@ function AppContent() {
               user={user}
               onNavigate={setActiveTab}
               onLogout={handleLogout}
+              onCatalogChanged={refreshCatalog}
               isDemo={catalogSource !== 'live'}
             />
           ) : (
