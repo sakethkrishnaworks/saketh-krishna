@@ -72,19 +72,21 @@ async function checkSupabaseReachability(): Promise<boolean> {
     if (!hasValidSupabaseConfig()) return false;
 
     // DNS/VPN failures on a stale project URL otherwise produce one failed
-    // request per table. A single no-cors HEAD probe lets the catalog choose
-    // sample data (and skip realtime) without flooding the console.
+    // request per table. A single authenticated probe lets the catalog choose
+    // sample data (and skip realtime) without flooding the console. The health
+    // endpoint rejects keyless requests and HEAD with a 401/405, so send the
+    // anon key with GET and treat only a successful response as reachable.
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4000);
 
     try {
-        await fetch(`${supabaseUrl}/auth/v1/health`, {
-            method: 'HEAD',
-            mode: 'no-cors',
+        const response = await fetch(`${supabaseUrl}/auth/v1/health`, {
+            method: 'GET',
+            headers: { apikey: supabaseAnonKey },
             cache: 'no-store',
             signal: controller.signal,
         });
-        return true;
+        return response.ok;
     } catch {
         return false;
     } finally {

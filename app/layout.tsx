@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   title: 'Saketh Krishna',
   description: 'Healthy food, sustainable fat loss, and elevated living.',
   manifest: '/manifest.json',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
