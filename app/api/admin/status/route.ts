@@ -1,8 +1,58 @@
+import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Tables the app reads or writes. Anything missing is a setup blocker. */
+const REQUIRED_TABLES = [
+  'cookbooks',
+  'events',
+  'dietplans',
+  'subscribers',
+  'purchases',
+  'admins',
+  'training_slots',
+  'training_bookings',
+  'inquiries',
+  'coaching_plans',
+  'consultations',
+  'courses',
+] as const;
+
+type TableStatus = 'ok' | 'missing' | 'error';
+
+interface SchemaCheck {
+  table: string;
+  status: TableStatus;
+  message?: string;
+}
+
+async function checkSchema(): Promise<SchemaCheck[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return REQUIRED_TABLES.map((table) => ({
+      table,
+      status: 'error',
+      message: 'Supabase URL or service role key is missing.',
+    }));
+  }
+
+  const client = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  return Promise.all(
+    REQUIRED_TABLES.map(async (table): Promise<SchemaCheck> => {
+      const { error } = await client.from(table).select('*', { head: true }).limit(1);
+      if (!error) return { table, status: 'ok' };
+      if (error.code === 'PGRST205') return { table, status: 'missing' };
+      return { table, status: 'error', message: error.message };
+    })
+  );
+}
 
 /**
  * Server-side integration status for the admin console.
@@ -22,9 +72,15 @@ export async function GET(request: Request) {
   }
 
   const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
+  const schema = await checkSchema();
+  const missingTables = schema
+    .filter((check) => check.status !== 'ok')
+    .map((check) => check.table);
 
   return NextResponse.json(
     {
+      schema,
+      missingTables,
       supabaseUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
       supabaseAnonKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
       serviceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),

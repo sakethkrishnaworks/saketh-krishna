@@ -393,7 +393,15 @@ function StatusChip({ ok, label }: { ok: boolean; label?: string }) {
   );
 }
 
+interface SchemaCheck {
+  table: string;
+  status: 'ok' | 'missing' | 'error';
+  message?: string;
+}
+
 interface AdminStatus {
+  schema?: SchemaCheck[];
+  missingTables?: string[];
   supabaseUrl: boolean;
   supabaseAnonKey: boolean;
   serviceRole: boolean;
@@ -2741,6 +2749,127 @@ export default function AdminDashboard({
                         <p className="mt-3 font-serif text-lg text-white/50">
                           Status has not been checked yet.
                         </p>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="border border-white/10 bg-[#0b0b0b]">
+                    <div className="flex flex-col gap-3 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
+                      <div>
+                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          Database
+                        </p>
+                        <h2 className="mt-2 font-serif text-2xl">Schema readiness</h2>
+                        <p className="mt-1 text-[11px] text-white/40">
+                          Every required table is queried server-side. Missing tables keep the site
+                          on sample data and block live writes.
+                        </p>
+                      </div>
+                      {adminStatus?.schema && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="border border-white/15 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
+                            {adminStatus.schema.filter((check) => check.status === 'ok').length} /{' '}
+                            {adminStatus.schema.length} ready
+                          </span>
+                          {adminStatus.schema.some((check) => check.status !== 'ok') && (
+                            <span className="border border-white/30 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/75">
+                              {adminStatus.schema.filter((check) => check.status !== 'ok').length}{' '}
+                              blocked
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {statusLoading ? (
+                      <div className="flex items-center justify-center py-12 text-white/35">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      </div>
+                    ) : statusError ? (
+                      <div className="px-5 py-6 md:px-7">
+                        <p className="text-[11px] leading-relaxed text-white/40">
+                          Schema checks run inside the status endpoint. Resolve the service health
+                          error above to see table readiness.
+                        </p>
+                      </div>
+                    ) : adminStatus?.schema ? (
+                      <div className="p-5 md:p-7">
+                        <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-3">
+                          {adminStatus.schema.map((check) => (
+                            <div
+                              key={check.table}
+                              className="flex items-center justify-between gap-3 bg-[#080808] px-4 py-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate font-mono text-[11px] text-white/70">
+                                  {check.table}
+                                </p>
+                                {check.status === 'error' && check.message && (
+                                  <p
+                                    className="mt-0.5 truncate text-[9px] text-white/35"
+                                    title={check.message}
+                                  >
+                                    {check.message}
+                                  </p>
+                                )}
+                              </div>
+                              <StatusChip
+                                ok={check.status === 'ok'}
+                                label={
+                                  check.status === 'ok'
+                                    ? 'Ready'
+                                    : check.status === 'missing'
+                                      ? 'Missing'
+                                      : 'Error'
+                                }
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        {adminStatus.schema.some((check) => check.status !== 'ok') ? (
+                          <div className="mt-5 flex flex-col gap-4 border border-dashed border-white/25 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3">
+                              <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-white/50" />
+                              <div>
+                                <p className="text-sm text-white">
+                                  Apply the schema to unlock live mode
+                                </p>
+                                <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/45">
+                                  Open the Supabase SQL editor, run{' '}
+                                  <span className="font-mono text-white/70">
+                                    scripts/supabase-schema.sql
+                                  </span>
+                                  , then re-check. Until then the storefront stays on sample data
+                                  and training, inquiry, and catalog writes are disabled.
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex flex-none flex-wrap gap-2">
+                              <button
+                                onClick={() => void copyText('scripts/supabase-schema.sql', 'Schema path')}
+                                className={ghostButton}
+                              >
+                                <Copy className="h-3.5 w-3.5" /> Copy path
+                              </button>
+                              <button
+                                onClick={() => void loadAdminStatus()}
+                                className={ghostButton}
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" /> Re-check
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="mt-4 flex items-center gap-2 text-[11px] text-white/45">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-white/60" />
+                            All required tables responded. Live reads and writes are available.
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="px-5 py-10 text-center text-[11px] text-white/35">
+                        This deployment does not report schema status yet.
                       </div>
                     )}
                   </section>
