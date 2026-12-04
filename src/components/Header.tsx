@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
@@ -113,7 +114,7 @@ export default function Header({
           {/* Desktop navigation — centered floating bar */}
           <nav
             aria-label="Primary"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl xl:flex"
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl 2xl:flex"
           >
             {NAV_ITEMS.map((item) => (
               <button
@@ -139,6 +140,7 @@ export default function Header({
 
           {/* Utility actions */}
           <div className="flex flex-none items-center gap-1.5 md:gap-2">
+            <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title="My dashboard" className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>
             {isAdmin && (
               <button
                 onClick={() => navigate('admin')}
@@ -184,7 +186,7 @@ export default function Header({
 
             <button
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 xl:hidden"
+              className="flex h-10 w-10 items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 2xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -198,7 +200,7 @@ export default function Header({
       {/* Mobile full-screen menu */}
       <div
         id="mobile-menu"
-        className={`fixed inset-0 z-[95] flex flex-col bg-[#080808] px-6 pb-8 pt-24 transition-all duration-300 xl:hidden ${
+        className={`fixed inset-0 z-[95] flex flex-col bg-[#080808] px-6 pb-8 pt-24 transition-all duration-300 2xl:hidden ${
           menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         aria-hidden={!menuOpen}
@@ -228,6 +230,7 @@ export default function Header({
         </nav>
 
         <div className="mt-8 space-y-3">
+          <button onClick={() => navigate('dashboard')} className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white">My dashboard<LayoutDashboard className="h-4 w-4" /></button>
           <button
             onClick={bookConsultation}
             className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"

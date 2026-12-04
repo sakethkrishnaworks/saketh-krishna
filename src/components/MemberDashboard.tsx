@@ -1,0 +1,93 @@
+'use client';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Activity, CalendarDays, Camera, Check, LockKeyhole, Scale } from 'lucide-react';
+import { ActiveTab } from '../types';
+import { memberRequest } from '../lib/memberApi';
+import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MemberDashboardData, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
+import MemberProgress from './MemberProgress';
+
+export default function MemberDashboard({ userId, onLogin, onNavigate }: { userId?: string; onLogin: () => void; onNavigate: (tab: ActiveTab) => void }) {
+  const [data, setData] = useState<MemberDashboardData | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [date, setDate] = useState('');
+  const [weight, setWeight] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [removePhoto, setRemovePhoto] = useState<ProgressPhoto | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const generation = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++generation.current;
+    setLoading(true); setError('');
+    try {
+      const result = await memberRequest<MemberDashboardData>('/api/member');
+      if (current === generation.current) { setData(result); setDate(value => value || result.today); }
+    } catch (err) { if (current === generation.current) setError(err instanceof Error ? err.message : 'Progress could not be loaded.'); }
+    finally { if (current === generation.current) setLoading(false); }
+  }, []);
+  useEffect(() => {
+    setData(null); setDate(''); setWeight(''); setFile(null); setConsent(false); setNotice(''); setError('');
+    if (!userId) return;
+    void refresh();
+    return () => { generation.current++; };
+  }, [userId, refresh]);
+  const member = data?.member;
+  const writable = Boolean(member && canLogProgress(member, data.today));
+  const currentPhoto = data?.photos.find(photo => photo.month === photoMonth(data.today));
+  const saveWeight = async (event: FormEvent) => {
+    event.preventDefault(); if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await memberRequest('/api/member/weights', { method: 'POST', body: JSON.stringify({ date, weight: Number(weight) }) });
+      setNotice('Weight saved. You can update the same day without adding a duplicate.'); setWeight(''); await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Your weight could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  const uploadPhoto = async (event: FormEvent) => {
+    event.preventDefault(); if (!file || !consent || busy) return;
+    if (file.size > MAX_PROGRESS_PHOTO_BYTES) { setError('Choose a photo smaller than 5 MB.'); return; }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const form = new FormData(); form.set('photo', file); form.set('consent', 'yes');
+      await memberRequest('/api/member/photos', { method: 'POST', body: form });
+      setFile(null); setConsent(false); if (fileInput.current) fileInput.current.value = '';
+      setNotice('Your private monthly photo has been saved.'); await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Your photo could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  const deletePhoto = async () => {
+    if (!removePhoto || busy) return;
+    setBusy(true); setError('');
+    try { await memberRequest(`/api/member/photos/${removePhoto.id}`, { method: 'DELETE' }); setRemovePhoto(null); setNotice('Photo removed. You can upload a replacement for this month.'); await refresh(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Your photo could not be removed.'); }
+    finally { setBusy(false); }
+  };
+  const editWeight = (entry: WeightEntry) => { setDate(entry.logged_on); setWeight(String(entry.weight_kg)); document.getElementById('daily-weight')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  return <div className="member-dashboard coaching-public"><div className="member-container">
+    <header className="member-heading"><div><p className="coaching-eyebrow">Your coaching space</p><h1>My dashboard<span>.</span></h1><p className="member-muted">Daily consistency. Monthly perspective. Your progress, in one place.</p></div><span className="member-private"><LockKeyhole size={16} /> Your private journal</span></header>
+    {error && <div role="alert" className="member-alert">{error}<button onClick={() => void refresh()} disabled={loading || !userId}>Retry</button></div>}
+    {notice && <p role="status" className="member-success"><Check size={18} />{notice}</p>}
+    {!userId ? <section className="member-panel member-welcome"><LockKeyhole size={30} /><h2>Sign in to your personal dashboard.</h2><p>Use the Google account shared with your coach. After your consultation, your coach activates access to daily weight logging and private monthly photos.</p><button className="coaching-button" onClick={onLogin}>Sign in with Google</button></section>
+      : loading && !data ? <p role="status" className="member-empty">Loading your coaching space…</p>
+      : data && !member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Your next chapter starts with your coach.</h2><p>You’re signed in. After you attend a consultation and agree on your program, your coach will activate this dashboard for your registered account.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
+      : member && member.user_id === userId ? <>
+        <div className="member-program"><div><span className="coaching-eyebrow">{member.status === 'active' ? 'Your program' : 'Program paused'}</span><h2>{member.program_title}</h2><p>{member.display_name} · Started {member.starts_on}</p></div><Activity size={30} /></div>
+        {!writable && <p className="member-alert">{member.status === 'paused' ? 'Your program is paused. Your history remains available; ask your coach to resume logging.' : 'Your program starts soon. Logging opens on your start date.'}</p>}
+        <div className="member-stats">{[
+          ['Latest weight', data.weights.length ? `${data.weights.at(-1)!.weight_kg.toFixed(2)} kg` : 'Not logged yet'],
+          ['First shown weight', data.weights.length ? `${data.weights[0].weight_kg.toFixed(2)} kg` : 'Your first entry'],
+          ['Change over logged days', data.weights.length > 1 ? `${(data.weights.at(-1)!.weight_kg - data.weights[0].weight_kg).toFixed(2)} kg` : 'Keep showing up'],
+          ['This month’s photo', currentPhoto ? 'Saved privately' : 'Ready when you are'],
+        ].map(([label, value]) => <div key={label}><p>{label}</p><strong>{value}</strong></div>)}</div>
+        <div className="member-entry-grid">
+          <form className="member-panel" id="daily-weight" onSubmit={saveWeight}><Scale className="member-accent" size={26} /><h2>Log your daily weight</h2><p className="member-muted">One entry per day. Saving again updates that day. Dates use India Standard Time.</p><label>Date<input type="date" min={member.starts_on} max={data.today} value={date} onChange={event => setDate(event.target.value)} required disabled={!writable || busy} /></label><label>Weight (kg)<input type="number" inputMode="decimal" min="20" max="500" step="0.01" placeholder="e.g. 72.5" value={weight} onChange={event => setWeight(event.target.value)} required disabled={!writable || busy} /></label><button className="coaching-button" disabled={!writable || busy}>{busy ? 'Saving…' : 'Save weight'}</button></form>
+          <form className="member-panel" onSubmit={uploadPhoto}><Camera className="member-accent" size={26} /><h2>Monthly progress photo</h2><p className="member-muted">{currentPhoto ? 'This month’s photo is saved. Your next check-in opens next month. Remove the current photo below if you need to retake it.' : 'Add one photo for this calendar month. JPG, PNG or WebP, up to 5 MB. We keep the whole frame and remove location metadata.'}</p><label>Choose this month’s photo<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={!writable || busy || Boolean(currentPhoto)} /></label><label className="member-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={!writable || busy || Boolean(currentPhoto)} /><span>I agree to private storage of this photo for my coaching progress. Only I and the coaching admins can view it; I can remove it from this journal.</span></label><button className="coaching-button" disabled={!writable || busy || !file || !consent || Boolean(currentPhoto)}>{busy ? 'Uploading…' : 'Save monthly photo'}</button></form>
+        </div>
+        {removePhoto && <div className="member-alert" role="alert"><span>Remove the photo for {removePhoto.month.slice(0, 7)} from your private journal?</span><button onClick={() => void deletePhoto()} disabled={busy}>Remove photo</button><button onClick={() => setRemovePhoto(null)} disabled={busy}>Keep photo</button></div>}
+        <MemberProgress weights={data.weights} photos={data.photos} onEdit={writable ? editWeight : undefined} onDelete={setRemovePhoto} busy={busy} />
+      </> : null}
+  </div></div>;
+}

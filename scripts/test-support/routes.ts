@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -31,18 +32,21 @@ export function database(seed: Record<string, any[]>) {
     tables, queries,
     auth: { getUser: async (token: string) => ({ data: { user: token === 'test-token' ? { id: 'buyer' } : null }, error: token !== 'test-token' ? { message: 'Invalid token' } : null }) },
     from(table: string) {
-      let operation = 'select', values: any, columns = '*', single = false;
+      let operation = 'select', values: any, columns = '*', single = false, conflict = 'id', limit = Infinity;
+      const ordering: Array<{ key: string; ascending: boolean }> = [];
       const filters: Array<(row: any) => boolean> = [];
       const query: any = {
         select(value = '*') { columns = value; return query; },
         insert(value: any) { operation = 'insert'; values = value; return query; },
-        upsert(value: any) { operation = 'upsert'; values = value; return query; },
+        upsert(value: any, options?: { onConflict?: string }) { operation = 'upsert'; values = value; conflict = options?.onConflict || 'id'; return query; },
         update(value: any) { operation = 'update'; values = value; return query; },
         delete() { operation = 'delete'; return query; },
         eq(key: string, value: any) { filters.push(row => row[key] === value); return query; },
         in(key: string, values: any[]) { filters.push(row => values.includes(row[key])); return query; },
         lt(key: string, value: any) { filters.push(row => row[key] != null && row[key] < value); return query; },
-        order() { return query; },
+        order(key: string, options?: { ascending?: boolean }) { ordering.push({ key, ascending: options?.ascending !== false }); return query; },
+        limit(value: number) { limit = value; return query; },
+        single() { single = true; return query; },
         maybeSingle() { single = true; return query; },
         then(resolve: any, reject: any) {
           return Promise.resolve().then(() => {
@@ -54,13 +58,17 @@ export function database(seed: Record<string, any[]>) {
             let rows = tables[table].filter(row => filters.every(matches => matches(row)));
             if (operation === 'insert' || operation === 'upsert') {
               rows = (Array.isArray(values) ? values : [values]).map(value => {
-                const existing = operation === 'upsert' && tables[table].find(row => row.id === value.id);
+                const existing = operation === 'upsert' && tables[table].find(row => conflict.split(',').every(key => row[key] === value[key]));
                 if (existing) return Object.assign(existing, value);
-                const row = { created_at: new Date().toISOString(), ...value };
+                const row = { id: randomUUID(), created_at: new Date().toISOString(), ...value };
                 tables[table].push(row); return row;
               });
             } else if (operation === 'update') rows.forEach(row => Object.assign(row, values));
             else if (operation === 'delete') tables[table] = tables[table].filter(row => !rows.includes(row));
+            for (const { key, ascending } of [...ordering].reverse()) {
+              rows.sort((a, b) => String(a[key]).localeCompare(String(b[key])) * (ascending ? 1 : -1));
+            }
+            rows = rows.slice(0, limit);
             return { data: structuredClone(single ? rows[0] ?? null : rows), error: null };
           }).then(resolve, reject);
         },

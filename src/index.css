@@ -484,3 +484,54 @@ button, a {
 .coaching-book img { object-fit: contain; background: #101010; }
 .coaching-book > button:hover img { transform: none; }
 @media (max-width: 700px) { .coaching-hero-image { min-height: 0; padding: 1.5rem; } }
+
+/* Private member journal and coach enrolment workspace */
+.member-dashboard { min-height: 100dvh; padding: 8rem 1.25rem 4rem; }
+.member-container { max-width: 1200px; margin: auto; }
+.member-heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 2rem; }
+.member-dashboard h1 { font-size: clamp(2.25rem, 5vw, 4rem); text-transform: none; margin-bottom: 1rem; }
+.member-dashboard h2, .member-admin h2 { font-family: var(--font-inter), sans-serif; font-size: 1.5rem; line-height: 1.3; letter-spacing: -.025em; font-weight: 700; }
+.member-dashboard h2 { margin-block: .75rem; }
+.member-muted { color: #b4b4b4; font-size: 1rem; line-height: 1.75; }
+.member-private { display: inline-flex; align-items: center; gap: .5rem; color: #bcbcbc; font-size: .875rem; }
+.member-panel { border: 1px solid #353535; background: #171717; padding: clamp(1.25rem, 3vw, 2rem); margin-bottom: 1.5rem; }
+.member-panel-heading { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; margin-bottom: 1rem; }
+.member-panel .coaching-eyebrow { margin-bottom: .5rem; }
+.member-dashboard label, .member-admin label { display: flex; flex-direction: column; gap: .6rem; font-size: .875rem; line-height: 1.6; color: #d8d8d8; margin-block: 1.25rem; }
+.member-dashboard input, .member-admin input, .member-admin select { width: 100%; border: 1px solid #555; background: #101010; color: #fff; padding: .8rem 1rem; min-height: 48px; font-size: 1rem; color-scheme: dark; }
+.member-admin select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23ccc'%3E%3Cpath d='m4 6 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 3rem; }
+.member-dashboard button:disabled, .member-admin button:disabled { opacity: .5; cursor: not-allowed; }
+.member-dashboard .member-consent { flex-direction: row; align-items: start; }
+.member-consent input { width: 20px; min-height: 20px; height: 20px; margin-top: .25rem; accent-color: #ff6b2c; flex-shrink: 0; }
+.member-welcome { max-width: 720px; margin: 3rem auto; padding: 3rem; }
+.member-welcome p { color: #b4b4b4; line-height: 1.8; margin-block: 1.25rem 2rem; }
+.member-program { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: 3px solid #ff6b2c; background: #24201e; padding: 1.5rem; margin-bottom: 1.5rem; }
+.member-program p { color: #bbb; font-size: .875rem; margin-top: .5rem; }
+.member-program .coaching-eyebrow { margin: 0; }
+.member-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.member-stats > div { background: #181818; border: 1px solid #353535; padding: 1.5rem; }
+.member-stats p { color: #aaa; font-size: .875rem; margin-bottom: .75rem; }
+.member-stats strong { font-size: 1.4rem; font-weight: 650; }
+.member-entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.member-accent { color: #ff9768; }
+.member-alert, .member-success { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; border: 1px solid #805438; background: #272018; padding: 1rem 1.25rem; margin-block: 1rem; font-size: 1rem; line-height: 1.6; }
+.member-alert button, .member-link { text-decoration: underline; text-underline-offset: 4px; min-height: 44px; }
+.member-success { border-color: #3c6e52; background: #14251c; }
+.member-empty { color: #aaa; padding: 2rem 0; font-size: 1rem; line-height: 1.8; }
+.member-table-wrap { overflow-x: auto; }
+.member-table { width: 100%; text-align: left; font-size: .875rem; border-collapse: collapse; }
+.member-table th { font-weight: 500; color: #aaa; }
+.member-table td, .member-table th { padding: 1rem .75rem; border-bottom: 1px solid #353535; vertical-align: top; }
+.member-table button { color: #ffa578; text-decoration: underline; text-underline-offset: 4px; min-height: 36px; }
+.member-trend { margin-block: 1.5rem; }
+.member-trend svg { width: 100%; height: auto; min-height: 160px; }
+.member-trend figcaption { color: #aaa; font-size: .875rem; line-height: 1.6; }
+.member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.member-photo { display: block; width: 100%; height: 340px; object-fit: contain; background: #0e0e0e; border: 1px solid #333; }
+.member-photo-placeholder { display: flex; align-items: center; justify-content: center; padding: 1rem; color: #aaa; text-align: center; }
+.member-photo-grid figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .75rem; font-size: .875rem; }
+.member-photo-grid figcaption button { display: inline-flex; align-items: center; gap: .4rem; color: #ffc2a5; min-height: 40px; }
+.member-admin-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
+.member-admin-form button { align-self: end; justify-self: start; }
+@media (max-width: 850px) { .member-stats { grid-template-columns: 1fr 1fr; } .member-photo-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 650px) { .member-heading, .member-panel-heading { flex-direction: column; align-items: start; } .member-entry-grid, .member-admin-form, .member-photo-grid { grid-template-columns: 1fr; } .member-welcome { padding: 1.5rem; } .member-stats > div { padding: 1rem; } .member-stats strong { font-size: 1.1rem; } }

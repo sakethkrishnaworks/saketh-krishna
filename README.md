@@ -105,3 +105,15 @@ Admins bootstrap themselves by signing in with a whitelisted Google email (confi
 The December 4 QA pass additionally exercised browser navigation, cookbook filters, signed-out library/inquiry access, resource calculators/checklists, calendar/package selection, keyboard cart dismissal and responsive image layouts. Signed-in Google OAuth, actual Razorpay checkout, email delivery and privileged admin writes still require an authenticated acceptance run. Future consultation slots must be published by an admin before visitors can book.
 
 This pass fixed non-cookbook checkout column selection, premature newsletter success, delayed hold expiry, invalid booking dates, the confirmation/cancellation race, cart keyboard dismissal/focus, and hidden-menu keyboard focus. Results: 24 isolated tests and 12 local HTTP checks passed; the production build passed. Payment success paths use isolated service fixtures rather than a provider-hosted checkout session.
+
+## Private member dashboards
+
+Run `scripts/member-dashboard-migration.sql` in the Supabase SQL editor after the base schema. It adds `coaching_members`, `member_weights`, `member_photos` and the **private** `member-progress` Storage bucket. Browser clients have read-only row access restricted to their own records; all changes and photo downloads are authenticated on the server. The existing service-role environment variable is required.
+
+Coach flow: mark the consultation attended in **Admin → Training**, then open **Admin → Members**. Select that consultation, enter the client's registered Google email, program/session name and start date, and activate the dashboard. The client must have signed in once. A signed-in consultation can only be linked to that same account; guest consultations are linked explicitly by the coach. Members can be paused or resumed, and admins can view their private progress.
+
+Member flow: **My dashboard → Sign in with Google**. An activated member can log weight for each program day through today (IST), edit existing days without duplicates, and upload one current-calendar-month progress photo. Paused members retain read and photo-removal access but cannot add progress. Weight charts show up to 366 recent logged days; photo history shows up to 60 months. Photos require explicit private-storage consent, are capped at 5 MB, validated and resized without cropping, and have EXIF/location metadata removed. Only the owner and verified coaching admins can fetch image bytes; there are no public or signed photo URLs. Owners can remove and replace their monthly photo.
+
+The member dashboard does not automatically activate after payment or send email invitations. Coaching enrolment is a manual decision after the consultation. Personal photos are never copied to public transformation stories.
+
+`npm test` includes member isolation, coach-only activation, attended-consultation checks, weight validation and upserts, paused access, monthly photo limits, consent, image sanitisation, private photo reads and owner-only deletion.

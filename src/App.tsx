@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import MemberDashboard from './components/MemberDashboard';
 import Header from './components/Header';
 import HomeView from './components/HomeView';
 import CookbooksView from './components/CookbooksView';
@@ -158,6 +159,13 @@ function AppContent() {
 
     void checkAdmin();
   }, [user]);
+
+  useEffect(() => {
+    if (user?.id && sessionStorage.getItem('saketh_auth_return_tab') === 'dashboard') {
+      sessionStorage.removeItem('saketh_auth_return_tab');
+      setActiveTab('dashboard');
+    }
+  }, [user?.id]);
 
   // Sync catalog state with Supabase. The storefront must still render when the
   // backend is unreachable (stale project URL, offline preview, paused project),
@@ -597,6 +605,12 @@ function AppContent() {
             userEmail={user?.email || ''}
             userId={user?.id}
           />
+        )}
+        {activeTab === 'dashboard' && (
+          <MemberDashboard userId={user?.id} onNavigate={setActiveTab} onLogin={() => {
+            sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
+            void handleLogin();
+          }} />
         )}
         {activeTab === 'library' && (
           <PurchaseLibraryView

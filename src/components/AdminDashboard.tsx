@@ -54,6 +54,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { authedFetch, getAuthToken } from '../lib/api';
 import { useToast } from './ToastProvider';
+import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
 import SiteContentAdmin from './SiteContentAdmin';
@@ -69,6 +70,7 @@ import {
 import { User } from '@supabase/supabase-js';
 
 type AdminSection =
+  | 'members'
   | 'overview'
   | 'content'
   | 'cookbooks'
@@ -87,10 +89,11 @@ interface AdminNavItem {
 }
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
+  { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
-  { id: 'training', label: 'Training', description: 'Consultations & ₹199 deposits', icon: Dumbbell },
+  { id: 'training', label: 'Training', description: 'Consultations & ₹500 discovery calls', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching plans', description: 'Diet plan catalog', icon: Star },
   { id: 'schedules', label: 'Service catalog', description: 'Workshops & events', icon: CalendarDays },
   { id: 'services', label: 'Services', description: 'Tiers, sessions & inquiries', icon: Briefcase },
@@ -99,6 +102,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 ];
 
 const SECTION_META: Record<AdminSection, { title: string; description: string }> = {
+  members: { title: 'Member dashboards', description: 'Activate client programs after consultation and review their private weight and photo journals.' },
   overview: {
     title: 'Control room',
     description: 'Revenue, orders, consultations and the signals that need attention.',
@@ -2123,6 +2127,7 @@ export default function AdminDashboard({
               )}
 
               {/* ------------------------------------------------ Site content */}
+              {activeTab === 'members' && <MembersAdmin />}
               {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 
               {/* ------------------------------------------------- Diet plans */}

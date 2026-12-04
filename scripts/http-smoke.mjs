@@ -3,6 +3,10 @@ import test from 'node:test';
 
 const base = process.env.APP_TEST_URL || 'http://127.0.0.1:3001';
 const checks = [
+  ['member dashboard requires login', '/api/member', null, 401],
+  ['weight logging requires login', '/api/member/weights', {}, 401],
+  ['member activation requires admin', '/api/admin/members', {}, 401],
+  ['progress photos require login', '/api/member/photos', {}, 401],
   ['checkout requires login', '/api/create-order', {}, 401],
   ['payment verification requires login', '/api/verify-payment', {}, 401],
   ['empty consultation is rejected', '/api/training/create-order', {}, 400],

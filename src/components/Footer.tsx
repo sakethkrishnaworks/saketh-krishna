@@ -24,6 +24,7 @@ const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
   { label: 'Consultations', tab: 'training' },
   { label: 'Free Resources', tab: 'resources' },
   { label: 'Services', tab: 'services' },
+  { label: 'My dashboard', tab: 'dashboard' },
   { label: 'My Library', tab: 'library' },
 ];
 

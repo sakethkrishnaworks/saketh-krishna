@@ -19,6 +19,9 @@ const REQUIRED_TABLES = [
   'coaching_plans',
   'consultations',
   'courses',
+  'coaching_members',
+  'member_weights',
+  'member_photos',
 ] as const;
 
 type TableStatus = 'ok' | 'missing' | 'error';
@@ -46,10 +49,10 @@ async function checkSchema(): Promise<SchemaCheck[]> {
 
   return Promise.all(
     REQUIRED_TABLES.map(async (table): Promise<SchemaCheck> => {
-      const { error } = await client.from(table).select('*', { head: true }).limit(1);
-      if (!error) return { table, status: 'ok' };
-      if (error.code === 'PGRST205') return { table, status: 'missing' };
-      return { table, status: 'error', message: error.message };
+      const { error, status } = await client.from(table).select('*', { head: true }).limit(1);
+      if (!error && status >= 200 && status < 300) return { table, status: 'ok' };
+      if (status === 404 || error?.code === 'PGRST205') return { table, status: 'missing' };
+      return { table, status: 'error', message: error?.message || `Database returned HTTP ${status}.` };
     })
   );
 }
