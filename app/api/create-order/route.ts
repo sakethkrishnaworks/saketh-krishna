@@ -82,9 +82,11 @@ export async function POST(request: NextRequest) {
     const rowsByKind = new Map<string, Map<string, { id: string; title: string; price: unknown; image: unknown; pdfurl?: unknown }>>();
     for (const item of items) {
       if (rowsByKind.has(item.kind)) continue;
-      const { data: rows, error: priceError } = await supabase
-        .from(KIND_TABLES[item.kind])
-        .select('id, title, price, image, pdfurl')
+      const table = supabase.from(KIND_TABLES[item.kind]);
+      const query = item.kind === 'cookbook'
+        ? table.select('id, title, price, image, pdfurl')
+        : table.select('id, title, price, image');
+      const { data: rows, error: priceError } = await query
         .in('id', items.filter((entry) => entry.kind === item.kind).map((entry) => entry.id));
 
       if (priceError) {

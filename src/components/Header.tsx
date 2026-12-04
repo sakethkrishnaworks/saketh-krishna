@@ -202,6 +202,7 @@ export default function Header({
           menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         aria-hidden={!menuOpen}
+        inert={!menuOpen}
       >
         <nav aria-label="Mobile" className="flex flex-col border-t border-white/10">
           {NAV_ITEMS.map((item, index) => (

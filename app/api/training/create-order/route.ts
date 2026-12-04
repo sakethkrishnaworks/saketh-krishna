@@ -40,6 +40,7 @@ function isBookableDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
   const selected = Date.UTC(year, month - 1, day);
+  if (new Date(selected).toISOString().slice(0, 10) !== value) return false;
   const [todayYear, todayMonth, todayDay] = toTrainingDateString().split('-').map(Number);
   const start = Date.UTC(todayYear, todayMonth - 1, todayDay);
   return selected >= start && selected <= start + TRAINING_BOOKING_HORIZON_DAYS * 86_400_000;
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
     .from('training_slots')
     .update({ status: 'open', hold_expires_at: null })
     .eq('status', 'held')
-    .lt('hold_expires_at', staleBefore);
+    .lt('hold_expires_at', new Date().toISOString());
   await supabase
     .from('training_bookings')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })

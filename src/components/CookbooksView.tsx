@@ -8,7 +8,7 @@ import { cookbookToProduct } from '../lib/products';
 interface CookbooksViewProps {
   cookbooks: Cookbook[];
   onAddToCart: (product: PurchasableProduct) => void;
-  onSubscribe: (email: string) => void;
+  onSubscribe: (email: string) => Promise<boolean>;
   isSignedIn: boolean;
   onLogin: () => void;
   isLoading?: boolean;
@@ -33,6 +33,7 @@ export default function CookbooksView({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [subscribedEmail, setSubscribedEmail] = useState<string>('');
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
+  const [isSubscribing, setIsSubscribing] = useState(false);
   const [addedItem, setAddedItem] = useState<string | null>(null);
   const [authPrompt, setAuthPrompt] = useState<string>('');
 
@@ -41,13 +42,17 @@ export default function CookbooksView({
       ? cookbooks
       : cookbooks.filter((book) => book.category === selectedCategory);
 
-  const handleSubscribe = (event: React.FormEvent) => {
+  const handleSubscribe = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!subscribedEmail.trim()) return;
-    onSubscribe(subscribedEmail.trim());
-    setIsSubscribed(true);
-    setSubscribedEmail('');
-    window.setTimeout(() => setIsSubscribed(false), 4000);
+    if (!subscribedEmail.trim() || isSubscribing) return;
+    setIsSubscribing(true);
+    try {
+      if (await onSubscribe(subscribedEmail.trim())) {
+        setIsSubscribed(true);
+        setSubscribedEmail('');
+        window.setTimeout(() => setIsSubscribed(false), 4000);
+      }
+    } finally { setIsSubscribing(false); }
   };
 
   const triggerAddToCart = (book: Cookbook) => {
@@ -271,9 +276,10 @@ export default function CookbooksView({
               />
               <button
                 type="submit"
+                disabled={isSubscribing}
                 className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
               >
-                Join the list
+                {isSubscribing ? 'Subscribing…' : 'Join the list'}
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </form>

@@ -7,7 +7,7 @@ import { useSiteContent } from './SiteContentProvider';
 
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
-  onSubscribe?: (email: string) => void;
+  onSubscribe?: (email: string) => Promise<boolean>;
 }
 
 const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
@@ -30,16 +30,21 @@ const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
 export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
   const { content } = useSiteContent();
   const [email, setEmail] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const value = email.trim();
-    if (!value) return;
-    onSubscribe?.(value);
-    setSubscribed(true);
-    setEmail('');
-    window.setTimeout(() => setSubscribed(false), 4000);
+    if (!value || !onSubscribe || isSubscribing) return;
+    setIsSubscribing(true);
+    try {
+      if (await onSubscribe(value)) {
+        setSubscribed(true);
+        setEmail('');
+        window.setTimeout(() => setSubscribed(false), 4000);
+      }
+    } finally { setIsSubscribing(false); }
   };
 
   const go = (tab: ActiveTab) => {
@@ -86,6 +91,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                 <button
                   type="submit"
                   aria-label="Subscribe"
+                  disabled={isSubscribing || !onSubscribe}
                   className="flex h-8 w-8 items-center justify-center text-white transition-opacity hover:opacity-70"
                 >
                   {subscribed ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}

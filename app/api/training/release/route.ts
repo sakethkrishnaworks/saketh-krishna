@@ -43,16 +43,20 @@ export async function POST(request: NextRequest) {
     return fail('Only unpaid bookings can be released.', 409);
   }
 
-  const { error: updateError } = await supabase
+  const { data: released, error: updateError } = await supabase
     .from('training_bookings')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('id', bookingId)
-    .eq('status', 'pending_payment');
+    .eq('status', 'pending_payment')
+    .select('id')
+    .maybeSingle();
 
   if (updateError) {
     console.error('Training booking release failed:', updateError);
     return fail('Could not release this booking. Please try again.', 500);
   }
+
+  if (!released) return fail('This booking has already been processed and cannot be released.', 409);
 
   const { error: slotError } = await supabase
     .from('training_slots')

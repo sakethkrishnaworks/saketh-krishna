@@ -13,7 +13,9 @@
     "drive:check": "node scripts/drive-health-check.mjs",
     "drive:check:upload": "node scripts/drive-health-check.mjs --upload-test",
     "seed:cookbooks": "node scripts/seed-cookbooks.mjs",
-    "seed:supabase": "node scripts/seed-supabase.mjs"
+    "seed:supabase": "node scripts/seed-supabase.mjs",
+    "test": "node --import tsx --test scripts/*.test.ts",
+    "test:http": "node --test scripts/http-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.35.0",

@@ -436,7 +436,7 @@ function AppContent() {
 
   const handleSubscribe = async (email: string) => {
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) return;
+    if (!normalizedEmail) return false;
 
     try {
       // Case-insensitive existence check so "A@b.com" and "a@b.com" match.
@@ -448,7 +448,7 @@ function AppContent() {
 
       if (existing) {
         toast("You're already subscribed.", 'info');
-        return;
+        return true;
       }
 
       const { error } = await supabase.from('subscribers').insert({
@@ -462,15 +462,17 @@ function AppContent() {
         // Race-safe fallback: unique constraint means another request won.
         if (error.code === '23505') {
           toast("You're already subscribed.", 'info');
-          return;
+          return true;
         }
         throw error;
       }
 
       toast('Subscribed! Welcome to the collective.', 'success');
+      return true;
     } catch (err) {
       console.error('Subscription failed:', err);
       toast('Subscription failed. Please try again.', 'error');
+      return false;
     }
   };
 

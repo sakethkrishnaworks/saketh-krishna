@@ -95,3 +95,13 @@ Admins bootstrap themselves by signing in with a whitelisted Google email (confi
 - Supabase (auth, Postgres, RLS, realtime)
 - Razorpay (payments)
 - Recharts (admin analytics)
+
+## QA and regression checks
+
+- `npm test`: isolated tests for all five product types, server-authoritative prices/promos, captured-payment checks, ownership, idempotent purchase recording, consultation holds, cancellation races, attendance and legacy refunds. Real Supabase and Razorpay calls are replaced at the route boundaries; these tests never create live records or charges.
+- `npm run test:http`: non-destructive HTTP validation and authentication checks against the running app (`APP_TEST_URL`, default `http://127.0.0.1:3001`). Requires the app's configured backend and payment environment. It does not submit valid orders or subscriptions.
+- `npm run lint`: TypeScript; `npm run build`: production compilation.
+
+The December 4 QA pass additionally exercised browser navigation, cookbook filters, signed-out library/inquiry access, resource calculators/checklists, calendar/package selection, keyboard cart dismissal and responsive image layouts. Signed-in Google OAuth, actual Razorpay checkout, email delivery and privileged admin writes still require an authenticated acceptance run. Future consultation slots must be published by an admin before visitors can book.
+
+This pass fixed non-cookbook checkout column selection, premature newsletter success, delayed hold expiry, invalid booking dates, the confirmation/cancellation race, cart keyboard dismissal/focus, and hidden-menu keyboard focus. Results: 24 isolated tests and 12 local HTTP checks passed; the production build passed. Payment success paths use isolated service fixtures rather than a provider-hosted checkout session.

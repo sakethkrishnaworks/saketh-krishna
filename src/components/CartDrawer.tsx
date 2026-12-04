@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Trash2, Plus, Minus, Sparkles, BookOpen, CheckCircle, Loader2 } from 'lucide-react';
 import { CartItem, PurchasePayload } from '../types';
 import { kindLabel } from '../lib/products';
@@ -44,6 +44,32 @@ export default function CartDrawer({
   const [isCheckoutSuccess, setIsCheckoutSuccess] = useState<boolean>(false);
   const [downloadLinkCount, setDownloadLinkCount] = useState<number>(0);
   const [successItems, setSuccessItems] = useState<CartItem[]>([]);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.querySelector<HTMLElement>('button')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
+      if (event.key !== 'Tab') return;
+      const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]'
+      );
+      if (!controls?.length) return;
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -180,7 +206,7 @@ export default function CartDrawer({
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md bg-[#080808] border-l border-[#262626] h-dvh flex flex-col justify-between shadow-2xl z-10">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Shopping cart" className="relative w-full max-w-md bg-[#080808] border-l border-[#262626] h-dvh flex flex-col justify-between shadow-2xl z-10">
         {/* Header */}
         <div className="flex justify-between items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 border-b border-[#262626]">
           <div className="flex items-center gap-2">
@@ -189,6 +215,7 @@ export default function CartDrawer({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close cart"
             className="text-[#a3a3a3] hover:text-white transition-colors p-1 rounded-full"
           >
             <X className="w-5 h-5" />
