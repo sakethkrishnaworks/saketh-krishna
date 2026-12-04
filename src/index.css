@@ -403,3 +403,84 @@ button, a {
     display: none !important;
   }
 }
+
+/* Training partnership public pages */
+.coaching-public { --accent: #ff6b2c; background: #101010; color: #f7f7f5; }
+.coaching-public h1, .coaching-public h2, .coaching-public h3 { font-family: var(--font-inter), Arial, sans-serif; font-weight: 800; letter-spacing: -.045em; }
+.coaching-public h1 { font-size: clamp(4rem, 6.4vw, 6.5rem); line-height: .95; text-transform: uppercase; }
+.coaching-public h2 { font-size: clamp(2.2rem, 4vw, 4rem); line-height: 1.05; }
+.coaching-public h3 { font-size: 1.4rem; line-height: 1.25; letter-spacing: -.025em; }
+.coaching-public h1 span, .coaching-public h2 span, .coach-card h3 span { color: var(--accent); }
+.coaching-eyebrow { color: #ff996c; font-size: .875rem; line-height: 1.5; letter-spacing: .12em; text-transform: uppercase; font-weight: 650; margin-bottom: 1.25rem; }
+.coaching-copy { color: #b7b7b7; font-size: 1rem; line-height: 1.85; max-width: 38rem; }
+.coaching-hero { display: grid; grid-template-columns: 1.15fr 1fr; max-width: 1600px; margin: auto; min-height: 790px; }
+.coaching-hero-copy { padding: 10rem 2.5rem 4rem; align-self: center; }
+.coaching-hero-promise { font-size: clamp(1.25rem, 2vw, 1.8rem); font-weight: 650; letter-spacing: -.02em; margin: 1.8rem 0 1rem; }
+.coaching-hero-image { position: relative; min-height: 600px; overflow: hidden; }
+.coaching-hero-image > img { width: 100%; height: 100%; position: absolute; object-fit: cover; object-position: center 25%; }
+.coaching-hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg,#101010 0%,transparent 55%),linear-gradient(90deg,#101010,transparent 30%); }
+.coaching-photo-caption { position: absolute; bottom: 3rem; left: 3rem; z-index: 1; }
+.coaching-photo-caption span { font-size: .875rem; text-transform: uppercase; letter-spacing: .1em; color: #ff996c; }
+.coaching-photo-caption p { font-size: 1.75rem; font-weight: 750; line-height: 1.2; margin-top: .75rem; }
+.coaching-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.coaching-button { display: inline-flex; justify-content: center; align-items: center; background: var(--accent, #ff6b2c); color: #101010; min-height: 52px; padding: 1rem 1.5rem; font-size: .875rem; font-weight: 750; border: 1px solid transparent; transition: background .2s; }
+.coaching-button:hover { background: #ff8c59; }
+.coaching-button.secondary { border-color: #555; background: transparent; color: white; }
+.coaching-button.secondary:hover { border-color: #ff6b2c; background: #202020; }
+.coaching-pillars { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 3rem; border-top: 1px solid #333; padding-top: 1.5rem; }
+.coaching-pillars span { display: flex; gap: .5rem; align-items: center; font-size: .875rem; color: #b7b7b7; }
+.coaching-pillars svg { color: #ff6b2c; }
+.coaching-banner { border-top: 1px solid #383838; border-bottom: 1px solid #383838; text-align: center; padding: 1.4rem; font-weight: 750; font-size: clamp(.875rem,1.5vw,1.125rem); letter-spacing: .08em; background: #181818; }
+.coaching-banner span { color: #ff6b2c; }
+.coaching-section { max-width: 1440px; margin: auto; padding: 6rem 2.5rem; }
+.coaching-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 2.5rem; }
+.coaching-section-heading > p { max-width: 24rem; line-height: 1.8; color: #aaa; font-size: 1rem; }
+.coach-card { background: #191919; padding: clamp(1.5rem,3vw,3rem); border: 1px solid #333; border-top: 3px solid #ff6b2c; }
+.coach-card h3 { font-size: 3.5rem; text-transform: uppercase; }
+.coach-focus { font-weight: 650; margin: 1rem 0; font-size: 1.125rem; }
+.coach-card ul { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #333; display: grid; gap: .75rem; font-size: .875rem; color: #ccc; }
+.coach-card li::before { content: '+'; color: #ff6b2c; margin-right: .75rem; }
+.coaching-card-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.25rem; }
+.coaching-card-grid article { padding: 1.75rem; }
+.coaching-goal-card { border: 1px solid #333; background: #151515; }
+.coaching-card-grid p { color: #b7b7b7; font-size: 1rem; line-height: 1.75; margin-top: 1rem; }
+.coaching-goal-card button, .coaching-text-button { color: #ff996c; text-align: left; text-decoration: underline; text-underline-offset: 5px; margin-top: 1.5rem; font-size: .875rem; min-height: 44px; }
+.coaching-note { margin-top: 1.5rem; font-size: .875rem; line-height: 1.8; color: #aaa; max-width: 65rem; }
+.coaching-benefits { background: #1a1a1a; border-block: 1px solid #333; }
+.coaching-benefits article { border-top: 1px solid #444; padding-inline: 0; }
+.coaching-check { display: block; color: #ff6b2c; font-size: 1.5rem; margin-bottom: 1rem; }
+.coaching-library { background: #151515; border-block: 1px solid #333; }
+.coaching-book > button { display: block; width: 100%; overflow: hidden; }
+.coaching-book img { width: 100%; height: 310px; object-fit: cover; transition: transform .3s; }
+.coaching-book > button:hover img { transform: scale(1.03); }
+.coaching-book h3 { margin: 1.5rem 0 .75rem; }
+.coaching-book p { color: #aaa; font-size: 1rem; line-height: 1.7; }
+.coaching-book > div { margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.coaching-book > div button { padding: .75rem 1rem; border: 1px solid #555; font-size: .875rem; }
+.coaching-faq { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4rem; }
+.coaching-faq article { border-bottom: 1px solid #383838; }
+.coaching-faq h3 button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; text-align: left; padding-block: 1.5rem; font-size: 1rem; font-weight: 600; letter-spacing: normal; }
+.coaching-faq svg { flex-shrink: 0; color: #ff996c; }
+.coaching-faq article > p { padding-bottom: 1.5rem; color: #b7b7b7; line-height: 1.8; font-size: 1rem; }
+.coaching-final { padding: 6rem 1.5rem; text-align: center; border-top: 1px solid #383838; background: radial-gradient(ellipse at 50% 130%,#54230f,transparent 70%); }
+.coaching-final h2 { font-size: clamp(3rem,6vw,6rem); text-transform: uppercase; }
+.coaching-final > p:not(.coaching-eyebrow) { margin: 1.5rem 0; color: #bbb; }
+.coaching-page-hero { padding-top: 10rem; border-bottom: 1px solid #333; }
+.coaching-page-hero h1 { font-size: clamp(3rem,6vw,6rem); margin-bottom: 2rem; }
+.coaching-story-grid { display: grid; grid-template-columns: .8fr 1fr; gap: 4rem; align-items: center; }
+.coaching-story-grid img { width: 100%; max-height: 600px; object-fit: cover; }
+.coaching-story-grid .coaching-copy { margin-block: 1.5rem; }
+.coaching-public :focus-visible { outline: 2px solid #ff996c; outline-offset: 5px; }
+@media (min-width: 1600px) { .coaching-hero-copy { padding-left: 5rem; } }
+@media (max-width: 1000px) { .coaching-hero { grid-template-columns: 1fr 1fr; min-height: 740px; } .coaching-hero-copy { padding-inline: 1.5rem; } .coaching-public h1 { font-size: clamp(3.5rem,7vw,5rem); } .coaching-card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .coaching-section { padding: 4rem 1.5rem; } .coaching-faq { gap: 2rem; } }
+@media (max-width: 700px) { .coaching-hero { grid-template-columns: 1fr; } .coaching-hero-copy { padding: 8rem 1.25rem 2rem; } .coaching-public h1 { font-size: clamp(2.5rem,12.7vw,4.5rem); } .coaching-hero-image { min-height: 460px; } .coaching-hero-image > img { object-position: center 20%; } .coaching-photo-caption { left: 1.5rem; bottom: 2rem; } .coaching-section { padding: 3.5rem 1.25rem; } .coaching-section-heading { display: block; } .coaching-section-heading > p { margin-top: 1.5rem; } .coaching-card-grid, .coaching-faq, .coaching-story-grid { grid-template-columns: 1fr; } .coaching-story-grid { gap: 2rem; } .coaching-page-hero { padding-top: 8rem; } .coaching-actions { flex-direction: column; } .coaching-banner span { display: block; margin-top: .5rem; } }
+
+/* Keep every supplied portrait visible in full, with captions outside the photo. */
+.coaching-hero-image { display: flex; flex-direction: column; justify-content: center; padding: 6rem 1.5rem 2rem; }
+.coaching-hero-image > img { position: static; width: 100%; height: auto; max-height: 680px; object-fit: contain; object-position: center; }
+.coaching-hero-image::after { display: none; }
+.coaching-photo-caption { position: static; margin-top: 1.5rem; }
+.coaching-story-grid img { height: auto; object-fit: contain; }
+.coaching-book img { object-fit: contain; background: #101010; }
+.coaching-book > button:hover img { transform: none; }
+@media (max-width: 700px) { .coaching-hero-image { min-height: 0; padding: 1.5rem; } }

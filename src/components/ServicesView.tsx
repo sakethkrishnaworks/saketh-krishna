@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { Briefcase, CheckCircle, ChefHat, Loader2, Mail, MessageCircle } from 'lucide-react';
-import { CONTACT, RECIPE_DEVELOPMENT, RESTAURANT_CONSULTING } from '../data';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
+import { useSiteContent } from './SiteContentProvider';
 
 interface ServicesViewProps {
   isSignedIn: boolean;
@@ -47,6 +47,8 @@ function ServiceCard({ icon: Icon, title, priceLine, description, services }: {
 
 export default function ServicesView({ isSignedIn, onLogin, userId, userName, userEmail }: ServicesViewProps) {
   const { toast } = useToast();
+  const { content } = useSiteContent();
+  const services = content.services;
   const [service, setService] = useState('Restaurant Consulting');
   const [budget, setBudget] = useState('');
   const [message, setMessage] = useState('');
@@ -88,32 +90,32 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
     <div className="min-h-screen bg-[#080808] px-5 pb-16 pt-28 safe-bottom md:px-8 md:pt-36 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="mb-10 border-b border-white/10 pb-8">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">Services</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">{services.eyebrow}</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight text-white md:text-5xl">
-            For businesses and serious food projects.
+            {services.heading}
           </h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">Menu engineering, recipe development, and kitchen systems for brands that care about the plate.</p>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">{services.intro}</p>
         </div>
 
         <div className="mb-12 grid gap-3.5 md:grid-cols-2">
           <ServiceCard
             icon={Briefcase}
-            title={RESTAURANT_CONSULTING.title}
-            priceLine={`Starting ₹${RESTAURANT_CONSULTING.startingPrice.toLocaleString('en-IN')}+`}
-            description={RESTAURANT_CONSULTING.description}
-            services={RESTAURANT_CONSULTING.services}
+            title={services.restaurantTitle}
+            priceLine={`Starting ₹${services.restaurantStartingPrice.toLocaleString('en-IN')}+`}
+            description={services.restaurantDescription}
+            services={services.restaurantServices}
           />
           <ServiceCard
             icon={ChefHat}
-            title={RECIPE_DEVELOPMENT.title}
-            priceLine={`₹${RECIPE_DEVELOPMENT.priceMin.toLocaleString('en-IN')}–${RECIPE_DEVELOPMENT.priceMax.toLocaleString('en-IN')} per recipe`}
-            description={RECIPE_DEVELOPMENT.description}
-            services={RECIPE_DEVELOPMENT.services}
+            title={services.recipeTitle}
+            priceLine={`₹${services.recipePriceMin.toLocaleString('en-IN')}–${services.recipePriceMax.toLocaleString('en-IN')} per recipe`}
+            description={services.recipeDescription}
+            services={services.recipeServices}
           />
         </div>
 
         <div className="mb-10">
-          <h2 className="font-serif text-lg text-white font-semibold mb-4">Request a Quote</h2>
+          <h2 className="font-serif text-lg text-white font-semibold mb-4">{services.inquiryHeading}</h2>
           <div className="bg-[#111111] border border-[#262626] rounded-xl p-5 md:p-6">
             {!isSignedIn ? (
               <div className="text-center">
@@ -128,7 +130,7 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
                   <CheckCircle className="w-7 h-7 text-white" />
                 </div>
                 <h3 className="font-serif text-xl text-white font-semibold">Inquiry received</h3>
-                <p className="font-sans text-xs text-[#a3a3a3]">We reply within 48 hours on your registered email.</p>
+                <p className="font-sans text-xs text-[#a3a3a3]">{services.inquirySuccess}</p>
                 <button onClick={() => setIsSuccess(false)} className="bg-[#111111] border border-[#262626] text-white px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:border-[#ffffff]/40">
                   Send Another
                 </button>
@@ -139,8 +141,8 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
                   <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">Service</span>
                   <select value={service} onChange={(e) => setService(e.target.value)}
                     className="w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#ffffff]">
-                    <option>Restaurant Consulting</option>
-                    <option>Recipe Development</option>
+                    <option>{services.restaurantTitle}</option>
+                    <option>{services.recipeTitle}</option>
                     <option>Something else</option>
                   </select>
                 </label>
@@ -169,20 +171,20 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
         <div>
           <h2 className="font-serif text-lg text-white font-semibold mb-4">Contact</h2>
           <div className="flex flex-col gap-2.5">
-            <a href={CONTACT.instagram} target="_blank" rel="noreferrer"
+            <a href={content.contact.instagram} target="_blank" rel="noreferrer"
               className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
-              <span className="font-sans text-sm font-medium text-white">Instagram · {CONTACT.instagramHandle}</span>
+              <span className="font-sans text-sm font-medium text-white">Instagram · {content.contact.instagramHandle}</span>
               <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">Follow</span>
             </a>
-            <a href={`mailto:${CONTACT.email}`}
+            <a href={`mailto:${content.contact.email}`}
               className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
               <span className="font-sans text-sm font-medium text-white flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> {CONTACT.email}
+                <Mail className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> {content.contact.email}
               </span>
               <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">Email</span>
             </a>
-            {CONTACT.whatsapp ? (
-              <a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer"
+            {content.contact.whatsapp ? (
+              <a href={`https://wa.me/${content.contact.whatsapp}`} target="_blank" rel="noreferrer"
                 className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
                 <span className="font-sans text-sm font-medium text-white flex items-center gap-2">
                   <MessageCircle className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> WhatsApp

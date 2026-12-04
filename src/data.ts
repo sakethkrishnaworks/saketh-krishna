@@ -163,29 +163,8 @@ export const EVENTS_DATA: EventSession[] = [
   }
 ];
 
-export const TESTIMONIALS_DATA: Testimonial[] = [
-  {
-    id: 'test-1',
-    name: 'James Dalton',
-    role: 'Marathon Athlete',
-    initials: 'JD',
-    quote: "The distinction between 'eating healthy' and 'scientific nutrition' is what Saketh masters. It's a pure luxury experience for your body."
-  },
-  {
-    id: 'test-2',
-    name: 'Sarah Al-Fayed',
-    role: 'Culinary Critic',
-    initials: 'SA',
-    quote: "Diabetic-Friendly plans that actually taste like Michelin-star meals. I don't feel like a health patient anymore, I feel like an absolute foodie."
-  },
-  {
-    id: 'test-3',
-    name: 'Thomas Miller',
-    role: 'Founder, Nexus Tech',
-    initials: 'TM',
-    quote: "The accountability in the community is worth the price alone. You're not just buying a recipe book, you're buying a structured aesthetic lifestyle."
-  }
-];
+// Add only client-approved testimonials.
+export const TESTIMONIALS_DATA: Testimonial[] = [];
 
 export const DIET_PLANS: DietPlan[] = [
   {
@@ -423,34 +402,10 @@ export const COURSES: Course[] = [
 ];
 
 export const FAQ_DATA: FaqItem[] = [
-  {
-    id: 'faq-access',
-    question: 'How do I read my cookbook after buying it?',
-    answer: 'Open My Library after signing in and tap Read Book. Cookbooks open in a protected online reader tied to your account.'
-  },
-  {
-    id: 'faq-personalized',
-    question: 'Are the diet plans personalized?',
-    answer: 'The goal-specific plans are structured protocols. For a fully personalized build around your schedule and preferences, choose the Custom Diet Plan or 1:1 coaching.'
-  },
-  {
-    id: 'faq-coaching',
-    question: 'What does 1:1 coaching include?',
-    answer: 'Weekly check-ins, WhatsApp support, nutrition guidance, and progress tracking for the full duration of your plan.'
-  },
-  {
-    id: 'faq-veg',
-    question: 'Do you support vegetarian and vegan diets?',
-    answer: 'Yes. Dedicated Veg, Non-Veg, and Vegan variants exist for fat loss and muscle gain, plus a standalone vegetarian range.'
-  },
-  {
-    id: 'faq-consult',
-    question: 'How do consultations work?',
-    answer: 'Pick a consultation type, choose a date and time, and you will receive session details on your registered email after booking.'
-  },
-  {
-    id: 'faq-support',
-    question: 'I paid but my library is empty. What do I do?',
-    answer: 'Do not pay again. Sign in with the same Google account you used at checkout and refresh My Library. If it is still empty, contact support with your order ID.'
-  }
+  { id: 'faq-coaches', question: 'Who will I work with?', answer: 'Akash leads training and performance coaching. Saketh supports nutrition education, healthy recipes and meal preparation. Your consultation helps establish the right support for your goal.' },
+  { id: 'faq-start', question: 'Can I join as a beginner?', answer: 'Yes. Discuss your training history, available equipment and schedule during your consultation so the coaches can assess a suitable starting point.' },
+  { id: 'faq-food', question: 'Do I need to give up the food I enjoy?', answer: 'The focus is practical nutrition and habits you can maintain. Share your preferences and dietary needs with your coach so meal guidance fits your routine.' },
+  { id: 'faq-health', question: 'What if I have an injury or a medical condition?', answer: 'Share relevant limitations privately during your consultation. The coaches may request guidance or clearance from your treating clinician. Coaching does not replace medical treatment or physiotherapy.' },
+  { id: 'faq-consult', question: 'How do I book a consultation?', answer: 'Open Coaching, select a package and choose a published date and time. Review the current deposit and refund policy in the booking form before you pay.' },
+  { id: 'faq-access', question: 'Where are my purchased cookbooks?', answer: 'Sign in with the same account used at checkout and open My Library. If a paid purchase is missing, contact support with your order ID before trying again.' },
 ];

@@ -56,6 +56,7 @@ import { authedFetch, getAuthToken } from '../lib/api';
 import { useToast } from './ToastProvider';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
+import SiteContentAdmin from './SiteContentAdmin';
 import {
   TRAINING_UPDATED_EVENT,
   countUnseenDemoBookings,
@@ -69,6 +70,7 @@ import { User } from '@supabase/supabase-js';
 
 type AdminSection =
   | 'overview'
+  | 'content'
   | 'cookbooks'
   | 'training'
   | 'dietPlans'
@@ -86,6 +88,7 @@ interface AdminNavItem {
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
+  { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
   { id: 'training', label: 'Training', description: 'Consultations & ₹199 deposits', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching plans', description: 'Diet plan catalog', icon: Star },
@@ -99,6 +102,10 @@ const SECTION_META: Record<AdminSection, { title: string; description: string }>
   overview: {
     title: 'Control room',
     description: 'Revenue, orders, consultations and the signals that need attention.',
+  },
+  content: {
+    title: 'Site content',
+    description: 'Edit public copy, imagery, testimonials and FAQs with full publish control.',
   },
   cookbooks: {
     title: 'Cookbook catalog',
@@ -2114,6 +2121,9 @@ export default function AdminDashboard({
               {activeTab === 'training' && (
                 <TrainingAdmin isDemo={isDemo} onUnseenChange={setTrainingUnseen} />
               )}
+
+              {/* ------------------------------------------------ Site content */}
+              {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 
               {/* ------------------------------------------------- Diet plans */}
               {activeTab === 'dietPlans' && (

@@ -129,6 +129,8 @@ export interface TrainingPackage {
   features: string[];
   badge?: string;
   popular?: boolean;
+  image?: string;
+  sortOrder?: number;
 }
 
 export type TrainingSlotStatus = 'open' | 'held' | 'booked' | 'closed';

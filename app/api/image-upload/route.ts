@@ -17,7 +17,9 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file');
-    const cookbookId = formData.get('cookbookId')?.toString() || 'draft';
+    const cookbookId = formData.get('cookbookId')?.toString() || '';
+    const rawFolder = formData.get('folder')?.toString() || 'uploads';
+    const folder = rawFolder.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 48) || 'uploads';
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No image file was provided.' }, { status: 400 });
@@ -38,7 +40,11 @@ export async function POST(request: NextRequest) {
       file,
       fileName: file.name,
       mimeType: file.type,
-      appProperties: { cookbookId, kind: 'cover' },
+      appProperties: {
+        folder,
+        kind: 'image',
+        ...(cookbookId ? { cookbookId } : {}),
+      },
     });
 
     await makeDriveFilePublic(driveFile.id, await getDriveAccessToken());

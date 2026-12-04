@@ -14,8 +14,8 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'Saketh Krishna',
-  description: 'Healthy food, sustainable fat loss, and elevated living.',
+  title: 'Train Hard · Eat Smart | Saketh × Akash',
+  description: 'Personalised strength training, practical nutrition and consistent online coaching by Saketh and Akash.',
   manifest: '/manifest.json',
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Saketh Krishna',
+    title: 'Train Hard · Eat Smart | Saketh × Akash',
   },
   formatDetection: {
     telephone: false,

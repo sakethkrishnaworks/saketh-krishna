@@ -7,12 +7,14 @@ import {
   TrainingSlotStatus,
 } from '../types';
 
-/** Refundable deposit that holds a consultation slot. */
-export const TRAINING_DEPOSIT = 199;
-export const TRAINING_DEPOSIT_PAISE = TRAINING_DEPOSIT * 100;
+import { TRAINING_DEPOSIT } from './consultation';
+export { TRAINING_DEPOSIT, TRAINING_DEPOSIT_PAISE, LEGACY_TRAINING_DEPOSIT, CONSULTATION_POLICY } from './consultation';
 
-/** The two-week booking window shown on the Training page. */
+/** Kept for older callers; the calendar now books any published month. */
 export const TRAINING_WINDOW_DAYS = 14;
+
+/** How far ahead the public calendar and the server accept bookings. */
+export const TRAINING_BOOKING_HORIZON_DAYS = 180;
 
 /** Times an admin can publish for any day. */
 export const TRAINING_TIMES = ['09:00', '11:30', '14:00', '16:30'];
@@ -25,6 +27,7 @@ export const TRAINING_PACKAGES: TrainingPackage[] = [
     duration: '4 weeks',
     sessions: '2 sessions / week',
     format: '1:1 · online or in person',
+    image: '/images/coaching/athlete-portrait.jpg',
     description:
       'A four-week reset for anyone starting again or returning after a break. We fix technique, set a realistic weekly rhythm, and build the strength habit before adding intensity.',
     features: [
@@ -42,6 +45,7 @@ export const TRAINING_PACKAGES: TrainingPackage[] = [
     duration: '8 weeks',
     sessions: '3 sessions / week',
     format: '1:1 · online or in person',
+    image: '/images/coaching/competition.jpg',
     description:
       'Eight weeks of periodised training and chef-built nutrition for visible recomposition. Built for people who can commit three sessions a week and want the numbers to move.',
     features: [
@@ -62,13 +66,14 @@ export const TRAINING_PACKAGES: TrainingPackage[] = [
     duration: '12 weeks',
     sessions: '4 sessions / week',
     format: '1:1 · private',
+    image: '/images/coaching/stage-pose.jpg',
     description:
       'The full twelve-week transformation: private training, a bespoke nutrition protocol, recovery management, and direct access between sessions. Limited to a small number of clients.',
     features: [
       'Everything in Performance',
       'Four private sessions every week',
       'Custom nutrition and recovery protocol',
-      'Direct WhatsApp access to Saketh',
+      'Direct WhatsApp access to your coaches',
       'Travel, event and festival programming',
       'Priority scheduling for the full quarter',
     ],
@@ -84,12 +89,62 @@ export function getTrainingPackageTitle(id: string): string {
   return getTrainingPackage(id)?.title ?? 'Training consultation';
 }
 
+export function normalizeTrainingPackage(row: any): TrainingPackage {
+  const features = Array.isArray(row?.features)
+    ? row.features.map((feature: unknown) => String(feature)).filter(Boolean)
+    : [];
+  return {
+    id: String(row?.id ?? ''),
+    title: String(row?.title ?? 'Training package'),
+    tagline: String(row?.tagline ?? ''),
+    duration: String(row?.duration ?? ''),
+    sessions: String(row?.sessions ?? ''),
+    format: String(row?.format ?? ''),
+    description: String(row?.description ?? ''),
+    features,
+    badge: row?.badge ? String(row.badge) : undefined,
+    popular: Boolean(row?.popular ?? false),
+    image: row?.image ? String(row.image) : undefined,
+    sortOrder: row?.sort_order ?? row?.sortOrder ?? 0,
+  };
+}
+
 /** Local (not UTC) YYYY-MM-DD so date selection never shifts a day. */
 export function toLocalDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+/** The studio runs on IST; slot cut-offs must not depend on the viewer's clock. */
+export const TRAINING_TIME_ZONE_OFFSET_MINUTES = 330;
+
+/** YYYY-MM-DD in the business timezone (IST). */
+export function toTrainingDateString(date: Date = new Date()): string {
+  return new Date(date.getTime() + TRAINING_TIME_ZONE_OFFSET_MINUTES * 60_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Epoch milliseconds for a YYYY-MM-DD + HH:MM slot, interpreted as IST. */
+export function trainingSlotTime(date: string, time: string): number {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  return (
+    Date.UTC(year, month - 1, day, hour, minute) -
+    TRAINING_TIME_ZONE_OFFSET_MINUTES * 60_000
+  );
+}
+
+/** True once the slot's start time has passed in IST. */
+export function isTrainingSlotPast(date: string, time: string, now: Date = new Date()): boolean {
+  return trainingSlotTime(date, time) <= now.getTime();
+}
+
+/** True when the date is before today in IST. */
+export function isTrainingDatePast(date: string, now: Date = new Date()): boolean {
+  return date < toTrainingDateString(now);
 }
 
 export interface TrainingDay {
@@ -100,7 +155,13 @@ export interface TrainingDay {
   isWeekend: boolean;
 }
 
-/** The next 14 days, starting tomorrow. */
+export interface TrainingCalendarDay extends TrainingDay {
+  inMonth: boolean;
+  isToday: boolean;
+  isPast: boolean;
+}
+
+/** The next 14 days, starting tomorrow. Kept for backward compatibility. */
 export function trainingWindowDates(): TrainingDay[] {
   const days: TrainingDay[] = [];
   const base = new Date();
@@ -120,6 +181,63 @@ export function trainingWindowDates(): TrainingDay[] {
   }
 
   return days;
+}
+
+/** First day of the local month, at noon so DST cannot shift the date. */
+export function monthStart(value: Date = new Date()): Date {
+  return new Date(value.getFullYear(), value.getMonth(), 1, 12, 0, 0, 0);
+}
+
+export function shiftMonth(value: Date, delta: number): Date {
+  return new Date(value.getFullYear(), value.getMonth() + delta, 1, 12, 0, 0, 0);
+}
+
+export function monthLabel(value: Date): string {
+  return value.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+/** A stable 6 × 7 Sunday-first month grid, including adjacent-month days. */
+export function monthGridDates(month: Date): TrainingCalendarDay[] {
+  const first = monthStart(month);
+  const gridStart = new Date(first);
+  gridStart.setDate(first.getDate() - first.getDay());
+
+  const todayKey = toLocalDateString(new Date());
+  const days: TrainingCalendarDay[] = [];
+
+  for (let offset = 0; offset < 42; offset += 1) {
+    const candidate = new Date(gridStart);
+    candidate.setDate(gridStart.getDate() + offset);
+    const date = toLocalDateString(candidate);
+    const weekday = candidate.getDay();
+    days.push({
+      date,
+      weekday: candidate.toLocaleDateString('en-US', { weekday: 'short' }),
+      day: String(candidate.getDate()),
+      month: candidate.toLocaleDateString('en-US', { month: 'short' }),
+      isWeekend: weekday === 0 || weekday === 6,
+      inMonth: candidate.getMonth() === first.getMonth(),
+      isToday: date === todayKey,
+      isPast: date < todayKey,
+    });
+  }
+
+  return days;
+}
+
+/** Date bounds for the visible six-week grid. */
+export function monthGridRange(month: Date): { start: string; end: string } {
+  const days = monthGridDates(month);
+  return { start: days[0].date, end: days[days.length - 1].date };
+}
+
+/** True when the month sits inside the public booking horizon. */
+export function isMonthWithinHorizon(month: Date, from = new Date()): boolean {
+  const first = monthStart(month).getTime();
+  const min = monthStart(from).getTime();
+  const max = monthStart(from);
+  max.setMonth(max.getMonth() + Math.ceil(TRAINING_BOOKING_HORIZON_DAYS / 30));
+  return first >= min && first <= max.getTime();
 }
 
 export function formatTrainingDate(date: string, style: 'short' | 'long' = 'long'): string {
@@ -222,12 +340,17 @@ interface DemoSlotStore {
 
 function seedDemoSlots(): TrainingSlot[] {
   const slots: TrainingSlot[] = [];
-  for (const day of trainingWindowDates()) {
-    if (day.isWeekend) continue;
+  const base = new Date();
+  base.setHours(12, 0, 0, 0);
+
+  for (let offset = 1; offset <= TRAINING_BOOKING_HORIZON_DAYS; offset += 1) {
+    const candidate = new Date(base);
+    candidate.setDate(base.getDate() + offset);
+    if (candidate.getDay() === 0 || candidate.getDay() === 6) continue;
     for (const time of ['09:00', '11:30', '16:30']) {
       slots.push({
-        id: makeTrainingSlotId(day.date, time),
-        date: day.date,
+        id: makeTrainingSlotId(toLocalDateString(candidate), time),
+        date: toLocalDateString(candidate),
         time,
         status: 'open',
       });

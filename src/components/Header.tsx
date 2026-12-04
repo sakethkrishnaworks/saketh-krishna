@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
+import { useSiteContent } from './SiteContentProvider';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -27,8 +28,8 @@ interface HeaderProps {
 const NAV_ITEMS: Array<{ label: string; tab: ActiveTab }> = [
   { label: 'Home', tab: 'home' },
   { label: 'Cookbooks', tab: 'cookbooks' },
-  { label: 'Training', tab: 'training' },
-  { label: 'About', tab: 'about' },
+  { label: 'Coaching', tab: 'training' },
+  { label: 'Our coaches', tab: 'about' },
   { label: 'Clients', tab: 'clients' },
 ];
 
@@ -46,6 +47,7 @@ export default function Header({
   onLogout,
   isAdmin,
 }: HeaderProps) {
+  const { content } = useSiteContent();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -77,7 +79,7 @@ export default function Header({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const bookConsultation = () => navigate('coaching');
+  const bookConsultation = () => navigate('training');
 
   return (
     <>
@@ -93,17 +95,17 @@ export default function Header({
           <button
             onClick={() => navigate('home')}
             className="group flex min-w-0 items-center gap-3 text-left"
-            aria-label="Saketh Krishna — home"
+            aria-label={`${content.global.brandName} — home`}
           >
-            <span className="flex h-9 w-9 flex-none items-center justify-center border border-white/25 font-serif text-sm text-white transition-colors group-hover:border-white md:h-10 md:w-10">
-              SK
+            <span className="flex h-9 w-9 flex-none items-center justify-center border border-[#ff6b2c] font-sans font-bold text-sm text-white transition-colors group-hover:border-white md:h-10 md:w-10">
+              TH
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-serif text-base leading-none tracking-tight text-white md:text-lg">
-                Saketh Krishna
+              <span className="block truncate font-sans text-sm font-bold leading-none tracking-tight text-white md:text-base">
+                {content.global.brandName}
               </span>
               <span className="mt-1 hidden text-[8px] uppercase tracking-[0.32em] text-white/45 sm:block">
-                Chef &middot; Nutrition
+                {content.global.brandRole}
               </span>
             </span>
           </button>
@@ -129,10 +131,9 @@ export default function Header({
             ))}
             <button
               onClick={bookConsultation}
-              className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+              className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff6b2c] px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
             >
               Book Consultation
-              <ArrowUpRight className="h-3 w-3" />
             </button>
           </nav>
 
@@ -221,7 +222,6 @@ export default function Header({
                   {item.label}
                 </span>
               </span>
-              <ArrowUpRight className="h-4 w-4 text-white/30 transition-colors group-hover:text-white" />
             </button>
           ))}
         </nav>
@@ -229,10 +229,9 @@ export default function Header({
         <div className="mt-8 space-y-3">
           <button
             onClick={bookConsultation}
-            className="flex w-full items-center justify-between bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"
+            className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"
           >
             Book Consultation
-            <ArrowUpRight className="h-4 w-4" />
           </button>
 
           {user ? (
@@ -266,10 +265,10 @@ export default function Header({
 
         <div className="mt-auto flex items-end justify-between pt-10">
           <p className="max-w-[16rem] font-serif text-lg leading-snug text-white/55">
-            Real food. Precise nutrition. Lasting change.
+            Train with a plan. Eat with confidence.
           </p>
           <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-white/30">
-            Est. 2019
+            Saketh × Akash
           </span>
         </div>
       </div>

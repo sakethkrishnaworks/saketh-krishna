@@ -63,17 +63,19 @@ Flow is fully server-amount-verified — the client never decides the price:
 
 Test card: `4111 1111 1111 1112`, any future date, any CVV.
 
-## Training consultations (₹199 refundable deposit)
+## Coaching website and discovery calls
 
-`/api/training/*` mirrors the same server-fixed-amount rules. The deposit is always **₹199 / 19900 paise**, regardless of what the client sends.
+The public website follows the brand-website phase of the blueprint in `Inputs/`: Train Hard · Eat Smart by Saketh × Akash. It includes coach introductions, coaching goals, benefits, cookbook resources, an approved-client-story area, and consultation booking. `assets/sk.jpg` is Saketh; optimised competition photos are served from `public/images/coaching/`.
 
-1. Admin publishes two weeks of consultation slots in **Admin → Training**.
-2. `POST /api/training/create-order` atomically holds the chosen slot, creates a `pending_payment` booking, and returns a Razorpay order + `booking_id`.
-3. `POST /api/training/verify` checks the HMAC signature, order notes, captured payment, and ₹199 amount before confirming the booking and marking the slot `booked`.
-4. `POST /api/training/release` frees a held slot when checkout is dismissed or a payment fails.
-5. `POST /api/training/refund` is **admin-only**: it marks the consultation `attended` and issues the ₹199 Razorpay refund. No-shows are marked `no_show` and forfeit the deposit.
+New consultation orders cost **₹500 / 50000 paise**, fixed server-side. The fee is redeemable in full against the first coaching membership. The coach applies credit manually using the booking reference before collecting the membership payment; there is no automated credit ledger yet. Attendance does not issue a cash refund. Cancellations and no-shows are non-refundable. Existing **₹199** bookings retain their original attendance-refund policy, and verification uses the amount stored on each booking.
 
-Confirmed bookings appear in the admin sidebar badge and booking list in realtime. Guest checkout is supported; no account is required.
+The optional `scripts/consultation-fee-migration.sql` aligns the database default for manual inserts; the application explicitly writes ₹500 without needing this migration. It does not alter existing bookings.
+
+`normalizeSiteContent` upgrades CMS snapshots using the old solo brand while retaining contact information and removing the old sample transformation/testimonial records. Current-brand CMS customisations remain effective. Coach bios, goals and benefits live in `src/lib/coachingContent.ts`.
+
+Validation: `npm run build` and `node --import tsx --test scripts/consultation-policy.test.ts`.
+
+The blueprint's later phases remain separate work: private client workout/nutrition tracking, secure assessments, invitation onboarding, leaderboards, referral rewards, recurring subscriptions, notification providers and native mobile apps. No automatic enrolment, renewal or sensitive-photo storage is advertised as operational.
 
 ## Admin access
 

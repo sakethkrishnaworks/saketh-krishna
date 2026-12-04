@@ -27,19 +27,26 @@ import {
   formatTrainingTime,
   getDemoBookings,
   getDemoSlots,
+  isTrainingSlotPast,
   makeTrainingSlotId,
   markDemoBookingsSeen,
+  monthGridDates,
+  monthGridRange,
+  monthLabel,
+  monthStart,
   normalizeTrainingBooking,
   normalizeTrainingSlot,
   saveDemoSlots,
+  shiftMonth,
   toLocalDateString,
-  trainingWindowDates,
   updateDemoBooking,
   upsertDemoSlot,
 } from '../lib/training';
 import { supabase } from '../lib/supabase';
 import { authedFetch } from '../lib/api';
 import { useToast } from './ToastProvider';
+import TrainingCalendar from './TrainingCalendar';
+import TrainingPackagesAdmin from './TrainingPackagesAdmin';
 
 interface TrainingAdminProps {
   isDemo: boolean;
@@ -67,7 +74,10 @@ function statusClasses(status: TrainingBooking['status']): string {
 
 export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminProps) {
   const { toast, confirm } = useToast();
-  const days = useMemo(() => trainingWindowDates(), []);
+  const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
+  const calendarDays = useMemo(() => monthGridDates(visibleMonth), [visibleMonth]);
+  const firstMonth = useMemo(() => monthStart(new Date()), []);
+  const lastMonth = useMemo(() => shiftMonth(firstMonth, 12), [firstMonth]);
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [bookings, setBookings] = useState<TrainingBooking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,12 +130,13 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         }
         knownBookingIds.current = new Set(demoBookings.map((booking) => booking.id));
       } else {
+        const range = monthGridRange(visibleMonth);
         const [slotsResult, bookingsResult] = await Promise.all([
           supabase
             .from('training_slots')
             .select('*')
-            .gte('slot_date', days[0]?.date)
-            .lte('slot_date', days[days.length - 1]?.date)
+            .gte('slot_date', range.start)
+            .lte('slot_date', range.end)
             .order('slot_date', { ascending: true })
             .order('slot_time', { ascending: true }),
           supabase
@@ -185,7 +196,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       firstLoad.current = false;
       setLoading(false);
     }
-  }, [days, isDemo, onUnseenChange, toast]);
+  }, [isDemo, onUnseenChange, toast, visibleMonth]);
 
   useEffect(() => {
     void loadData();
@@ -223,7 +234,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const slotFor = (date: string, time: string): TrainingSlot | undefined =>
     slots.find((slot) => slot.date === date && slot.time === time);
 
-  const openSlotCount = slots.filter((slot) => slot.status === 'open').length;
+  const openSlotCount = slots.filter(
+    (slot) => slot.status === 'open' && !isTrainingSlotPast(slot.date, slot.time)
+  ).length;
 
   const persistSlot = async (slot: TrainingSlot) => {
     if (slot.status === 'booked' || slot.status === 'held') return;
@@ -273,14 +286,16 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
   const publishStandard = async () => {
     const ok = await confirm(
-      'Open the standard weekday slots (09:00, 11:30, 16:30) for the next two weeks? Booked and held slots are left untouched.'
+      `Open the standard weekday slots (09:00, 11:30, 16:30) for ${monthLabel(
+        visibleMonth
+      )}? Past days, booked and held slots are left untouched.`
     );
     if (!ok) return;
     setPublishing(true);
     try {
       const nextSlots = new Map(slots.map((slot) => [slot.id, slot]));
-      for (const day of days) {
-        if (day.isWeekend) continue;
+      for (const day of calendarDays) {
+        if (!day.inMonth || day.isWeekend || day.isPast) continue;
         for (const time of STANDARD_TIMES) {
           const id = makeTrainingSlotId(day.date, time);
           const existing = nextSlots.get(id);
@@ -312,7 +327,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         if (error) throw error;
         setSlots(merged);
       }
-      toast('Standard availability published for the next two weeks.', 'success');
+      toast(`Standard availability published for ${monthLabel(visibleMonth)}.`, 'success');
     } catch (err) {
       console.error('Publishing training availability failed:', err);
       toast('Could not publish availability.', 'error');
@@ -323,7 +338,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
   const handleRefund = async (booking: TrainingBooking) => {
     const ok = await confirm(
-      `Mark ${booking.clientName} as attended and refund ₹${booking.depositAmount}? This issues a real Razorpay refund in live mode.`
+      booking.refundStatus === 'due'
+        ? `Mark ${booking.clientName} as attended and refund the legacy ₹${booking.depositAmount} deposit? This issues a real Razorpay refund in live mode.`
+        : `Mark ${booking.clientName} as attended? The ₹${booking.depositAmount} fee remains available as credit toward their first membership.`
     );
     if (!ok) return;
     setActionId(booking.id);
@@ -331,21 +348,21 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       if (isDemo) {
         updateDemoBooking(booking.id, {
           status: 'attended',
-          refundStatus: 'refunded',
-          refundId: 'demo_refund',
+          refundStatus: booking.refundStatus === 'due' ? 'refunded' : 'not_due',
+          refundId: booking.refundStatus === 'due' ? 'demo_refund' : null,
           adminSeen: true,
         });
         setBookings(getDemoBookings());
-        toast('Demo booking marked attended and deposit refunded.', 'success');
+        toast('Demo booking marked attended.', 'success');
       } else {
         const response = await authedFetch('/api/training/refund', {
           method: 'POST',
           body: JSON.stringify({ bookingId: booking.id }),
         });
         const result = await response.json();
-        if (result.refunded) {
+        if (result.refunded || result.attended) {
           toast(
-            result.error || `₹${booking.depositAmount} refunded to ${booking.clientName}.`,
+            result.error || (result.refunded ? `₹${booking.depositAmount} refunded to ${booking.clientName}.` : 'Consultation marked attended; apply membership credit at enrolment.'),
             result.error ? 'warning' : 'success'
           );
           await loadData();
@@ -561,18 +578,17 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </div>
 
       {/* Availability */}
-      <section className="border border-white/10 bg-[#0b0b0b]">
-        <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-              Consultation availability
-            </p>
-            <h2 className="mt-2 font-serif text-2xl md:text-3xl">Next two weeks</h2>
-            <p className="mt-2 text-[11px] text-white/40">
-              Toggle the times you can take calls. Clients only see open slots.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <TrainingCalendar
+        month={visibleMonth}
+        onMonthChange={setVisibleMonth}
+        eyebrow="Consultation availability"
+        description="Tap any time box to open or close it. Booked and held slots stay locked."
+        isLoading={loading}
+        canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
+        canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
+        minWidthClass="min-w-[760px]"
+        toolbar={
+          <>
             <span className="border border-white/15 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
               {openSlotCount} open
             </span>
@@ -582,7 +598,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-              Publish standard slots
+              Publish standard
             </button>
             <button
               onClick={() => void loadData()}
@@ -591,51 +607,67 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-          </div>
-        </div>
+          </>
+        }
+        renderDay={(day) => {
+          if (!day.inMonth) {
+            return (
+              <button
+                type="button"
+                onClick={() => setVisibleMonth(monthStart(new Date(`${day.date}T12:00:00`)))}
+                className="flex h-full w-full flex-col p-0.5 text-left text-white/20 transition-colors hover:bg-white/[0.03] hover:text-white/45"
+                aria-label={`Open ${day.month} ${day.day}`}
+              >
+                <span className="flex w-full items-baseline justify-between gap-1">
+                  <span className="text-[7px] font-semibold uppercase tracking-[0.1em]">{day.weekday}</span>
+                  <span className="font-serif text-base leading-none">{day.day}</span>
+                </span>
+                <span className="mt-auto text-[7px] uppercase tracking-[0.1em]">{day.month}</span>
+              </button>
+            );
+          }
 
-        <div className="divide-y divide-white/10">
-          {days.map((day) => (
-            <div key={day.date} className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:px-6">
-              <div className="flex w-full items-baseline gap-3 md:w-44 md:flex-none">
-                <span className={`font-serif text-xl ${day.isWeekend ? 'text-white/35' : 'text-white'}`}>
+          return (
+            <div className="flex h-full w-full flex-col">
+              <div className="flex items-baseline justify-between gap-1 px-0.5">
+                <span
+                  className={`text-[7px] font-semibold uppercase tracking-[0.12em] ${
+                    day.isWeekend ? 'text-white/30' : 'text-white/45'
+                  }`}
+                >
+                  {day.weekday}
+                </span>
+                <span
+                  className={`font-serif text-lg leading-none ${
+                    day.isToday
+                      ? 'flex h-6 w-6 items-center justify-center bg-white text-[#080808]'
+                      : day.isWeekend
+                      ? 'text-white/40'
+                      : 'text-white'
+                  }`}
+                >
                   {day.day}
                 </span>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                    {day.weekday}
-                  </p>
-                  <p className="text-[9px] uppercase tracking-[0.14em] text-white/35">{day.month}</p>
-                </div>
-                {day.isWeekend && (
-                  <span className="ml-auto text-[8px] uppercase tracking-[0.14em] text-white/25 md:ml-0">
-                    Weekend
-                  </span>
-                )}
               </div>
 
-              <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-1.5 grid flex-1 grid-cols-2 gap-0.5">
                 {TRAINING_TIMES.map((time) => {
                   const slot = slotFor(day.date, time);
                   const status = slot?.status ?? 'closed';
-                  const disabled = status === 'booked' || status === 'held';
+                  const past = day.isPast || isTrainingSlotPast(day.date, time);
+                  const disabled = status === 'booked' || status === 'held' || past;
                   const saving = savingSlot === makeTrainingSlotId(day.date, time);
                   return (
                     <button
                       key={time}
+                      type="button"
                       onClick={() => toggleSlot(day.date, time)}
                       disabled={disabled || saving}
-                      className={`flex items-center justify-between gap-2 border px-3 py-2.5 text-[10px] font-semibold tracking-[0.06em] transition-colors ${
-                        status === 'open'
-                          ? 'border-white/50 bg-white/[0.06] text-white'
-                          : status === 'booked'
-                          ? 'cursor-not-allowed border-white bg-white text-[#080808]'
-                          : status === 'held'
-                          ? 'cursor-not-allowed border-dashed border-white/30 text-white/50'
-                          : 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70'
-                      }`}
+                      aria-label={`${formatTrainingTime(time)} ${past ? 'past' : status}`}
                       title={
-                        status === 'booked'
+                        past
+                          ? 'Past slot'
+                          : status === 'booked'
                           ? 'Booked and paid'
                           : status === 'held'
                           ? 'Held while the client pays'
@@ -643,27 +675,40 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           ? 'Open — click to close'
                           : 'Closed — click to open'
                       }
+                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${
+                        past
+                          ? 'cursor-not-allowed border-white/[0.06] text-white/15'
+                          : status === 'open'
+                          ? 'border-white/45 bg-white/[0.07] text-white'
+                          : status === 'booked'
+                          ? 'cursor-not-allowed border-white bg-white text-[#080808]'
+                          : status === 'held'
+                          ? 'cursor-not-allowed border-dashed border-white/30 text-white/50'
+                          : 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70'
+                      }`}
                     >
-                      <span>{formatTrainingTime(time)}</span>
+                      <span>{time.slice(0, 5)}</span>
                       {saving ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loader2 className="h-2 w-2 animate-spin" />
                       ) : status === 'open' ? (
-                        <Check className="h-3 w-3" />
+                        <Check className="h-2 w-2" />
                       ) : status === 'booked' ? (
-                        <CreditCard className="h-3 w-3" />
+                        <CreditCard className="h-2 w-2" />
                       ) : status === 'held' ? (
-                        <Clock3 className="h-3 w-3" />
+                        <Clock3 className="h-2 w-2" />
                       ) : (
-                        <Ban className="h-3 w-3" />
+                        <Ban className="h-2 w-2" />
                       )}
                     </button>
                   );
                 })}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+          );
+        }}
+      />
+
+      <TrainingPackagesAdmin isDemo={isDemo} />
 
       {/* Bookings */}
       <section className="border border-white/10 bg-[#0b0b0b]">
@@ -823,7 +868,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                             className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
                           >
                             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-                            Attended · refund ₹{booking.depositAmount}
+                            {booking.refundStatus === 'due' ? `Attended · refund ₹${booking.depositAmount}` : 'Mark attended'}
                           </button>
                           <button
                             onClick={() => void handleNoShow(booking)}
@@ -852,7 +897,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {booking.refundStatus === 'refunded'
                             ? `₹${booking.depositAmount} refunded`
-                            : 'Refund pending'}
+                            : booking.refundStatus === 'not_due' ? 'Attended · membership credit' : 'Refund pending'}
                         </span>
                       )}
 
@@ -878,8 +923,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </section>
 
       <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
-        Deposit rule: ₹{TRAINING_DEPOSIT} is refunded only after the client attends. Cancellations
-        and no-shows are non-refundable. Refunds in live mode are issued through Razorpay and
+        New consultations cost ₹{TRAINING_DEPOSIT}, redeemable against the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
         recorded against the original payment.
       </p>
     </div>

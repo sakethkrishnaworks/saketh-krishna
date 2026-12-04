@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Instagram } from 'lucide-react';
 import { ActiveTab } from '../types';
-import { CONTACT } from '../data';
+import { useSiteContent } from './SiteContentProvider';
 
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -13,21 +13,22 @@ interface FooterProps {
 const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
   { label: 'Home', tab: 'home' },
   { label: 'Cookbooks', tab: 'cookbooks' },
-  { label: 'Training', tab: 'training' },
-  { label: 'About', tab: 'about' },
+  { label: 'Coaching', tab: 'training' },
+  { label: 'Our coaches', tab: 'about' },
   { label: 'Clients', tab: 'clients' },
 ];
 
 const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
   { label: 'Training Programs', tab: 'training' },
-  { label: '1:1 Coaching', tab: 'coaching' },
-  { label: 'Consultations', tab: 'coaching' },
+  { label: '1:1 Coaching', tab: 'training' },
+  { label: 'Consultations', tab: 'training' },
   { label: 'Free Resources', tab: 'resources' },
   { label: 'Services', tab: 'services' },
   { label: 'My Library', tab: 'library' },
 ];
 
 export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
+  const { content } = useSiteContent();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -54,16 +55,15 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
           <div className="lg:col-span-5 lg:pr-12">
             <button onClick={() => go('home')} className="group text-left">
               <span className="font-serif text-2xl tracking-tight text-white md:text-3xl">
-                Saketh Krishna
+                {content.global.brandName}
               </span>
               <span className="mt-2 block text-[9px] uppercase tracking-[0.32em] text-white/40">
-                Chef &middot; Nutrition Coach
+                {content.global.brandRole}
               </span>
             </button>
 
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/55">
-              High-protein recipes, chef-level technique, and honest coaching for people
-              who want to look and feel their best without giving up real food.
+              {content.global.footerDescription}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 max-w-sm">
@@ -142,7 +142,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
               <ul className="mt-5 space-y-3">
                 <li>
                   <a
-                    href={CONTACT.instagram}
+                    href={content.contact.instagram}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 text-sm text-white/65 transition-colors hover:text-white"
@@ -151,32 +151,32 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                     Instagram
                   </a>
                 </li>
-                <li>
+                {content.contact.tiktok && content.contact.tiktok !== 'https://tiktok.com' && <li>
                   <a
-                    href="https://tiktok.com"
+                    href={content.contact.tiktok}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-white/65 transition-colors hover:text-white"
                   >
                     TikTok
                   </a>
-                </li>
-                <li>
+                </li>}
+                {content.contact.youtube && content.contact.youtube !== 'https://youtube.com' && <li>
                   <a
-                    href="https://youtube.com"
+                    href={content.contact.youtube}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-white/65 transition-colors hover:text-white"
                   >
                     YouTube
                   </a>
-                </li>
+                </li>}
                 <li>
                   <a
-                    href={`mailto:${CONTACT.email}`}
+                    href={`mailto:${content.contact.email}`}
                     className="break-all text-sm text-white/65 transition-colors hover:text-white"
                   >
-                    {CONTACT.email}
+                    {content.contact.email}
                   </a>
                 </li>
               </ul>
@@ -185,9 +185,9 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
         </div>
 
         <div className="flex flex-col gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/35 sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} Saketh Krishna. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {content.global.brandName}. All rights reserved.</p>
           <p className="font-serif text-xs normal-case tracking-normal text-white/40">
-            Cooked with intention.
+            {content.global.footerSignature}
           </p>
         </div>
       </div>

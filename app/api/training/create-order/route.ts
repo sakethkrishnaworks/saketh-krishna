@@ -2,11 +2,14 @@ import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import {
+  TRAINING_BOOKING_HORIZON_DAYS,
   TRAINING_DEPOSIT,
   TRAINING_DEPOSIT_PAISE,
   getTrainingPackage,
+  isTrainingSlotPast,
   isValidTrainingPhone,
   makeTrainingSlotId,
+  toTrainingDateString,
 } from '../../../../src/lib/training';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 
@@ -32,14 +35,14 @@ function fail(message: string, status = 400) {
   );
 }
 
-/** YYYY-MM-DD only, inside the public two-week booking window. */
+/** YYYY-MM-DD only, inside the public booking horizon (IST calendar days). */
 function isBookableDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
   const selected = Date.UTC(year, month - 1, day);
-  const today = new Date();
-  const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  return selected >= start && selected <= start + 15 * 86_400_000;
+  const [todayYear, todayMonth, todayDay] = toTrainingDateString().split('-').map(Number);
+  const start = Date.UTC(todayYear, todayMonth - 1, todayDay);
+  return selected >= start && selected <= start + TRAINING_BOOKING_HORIZON_DAYS * 86_400_000;
 }
 
 /** HH:MM, 24-hour. */
@@ -50,13 +53,13 @@ function isBookableTime(value: string): boolean {
 export async function POST(request: NextRequest) {
   const supabase = createServerClient(true);
   if (!supabase) {
-    return fail('Training deposits are temporarily unavailable.', 503);
+    return fail('Consultation payments are temporarily unavailable.', 503);
   }
 
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keyId || !keySecret) {
-    return fail('Training deposits are temporarily unavailable.', 503);
+    return fail('Consultation payments are temporarily unavailable.', 503);
   }
 
   const body = (await request.json().catch(() => null)) as CreateOrderBody | null;
@@ -68,14 +71,29 @@ export async function POST(request: NextRequest) {
   const date = typeof body.date === 'string' ? body.date.trim() : '';
   const time = typeof body.time === 'string' ? body.time.trim() : '';
 
-  const pkg = getTrainingPackage(packageId);
+  // Packages now live in `training_packages` so the admin can edit titles and
+  // images. Fall back to the bundled catalog on a fresh database.
+  let pkg: { id: string; title: string } | undefined;
+  const { data: packageRow, error: packageError } = await supabase
+    .from('training_packages')
+    .select('id, title')
+    .eq('id', packageId)
+    .maybeSingle();
+  if (packageError) {
+    console.info('Training package lookup fell back to bundled catalog:', packageError.message);
+  }
+  if (packageRow?.id) {
+    pkg = { id: String(packageRow.id), title: String(packageRow.title ?? 'Training consultation') };
+  } else {
+    pkg = getTrainingPackage(packageId);
+  }
   if (!pkg) return fail('Please choose a valid training package.');
   if (name.length < 2 || name.length > MAX_NAME) return fail('Please enter your full name.');
   if (!isValidTrainingPhone(phone) || phone.length > MAX_PHONE) {
     return fail('Please enter a valid phone number with 10–15 digits.');
   }
-  if (!isBookableDate(date) || !isBookableTime(time)) {
-    return fail('Please choose a published date and time inside the next two weeks.');
+  if (!isBookableDate(date) || !isBookableTime(time) || isTrainingSlotPast(date, time)) {
+    return fail('Please choose a published date and time inside the next six months.');
   }
 
   // Optional account link. Guest checkout is allowed by design.
@@ -188,6 +206,6 @@ export async function POST(request: NextRequest) {
     console.error('Training deposit order creation failed:', error);
     await supabase.from('training_slots').update({ status: 'open', hold_expires_at: null }).eq('id', slotId).eq('status', 'held');
     await supabase.from('training_bookings').update({ status: 'cancelled' }).eq('id', bookingId);
-    return fail('Could not start the deposit payment. Please try again.', 500);
+    return fail('Could not start the consultation payment. Please try again.', 500);
   }
 }

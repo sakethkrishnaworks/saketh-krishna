@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
   Check,
   CheckCircle2,
   Clock3,
@@ -17,25 +16,33 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
-import { ASSET_IMAGES, CONTACT } from '../data';
-import { ActiveTab, TrainingBooking, TrainingSlot } from '../types';
+import { ASSET_IMAGES } from '../data';
+import { ActiveTab, TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
 import {
   TRAINING_DEPOSIT,
+  CONSULTATION_POLICY,
   TRAINING_PACKAGES,
   TRAINING_UPDATED_EVENT,
   addDemoBooking,
   formatTrainingDate,
   formatTrainingTime,
   getDemoSlots,
-  getTrainingPackage,
+  isTrainingSlotPast,
   isValidTrainingPhone,
+  monthGridDates,
+  monthGridRange,
+  monthStart,
   normalizeTrainingBooking,
+  normalizeTrainingPackage,
   normalizeTrainingSlot,
-  trainingWindowDates,
+  shiftMonth,
   upsertDemoSlot,
 } from '../lib/training';
+import { fetchTrainingAvailability } from '../lib/trainingAvailability';
 import { authedFetch } from '../lib/api';
 import { supabase } from '../lib/supabase';
+import { useSiteContent } from './SiteContentProvider';
+import TrainingCalendar from './TrainingCalendar';
 
 interface TrainingViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -44,9 +51,9 @@ interface TrainingViewProps {
 }
 
 const PACKAGE_IMAGES: Record<string, string> = {
-  foundation: ASSET_IMAGES.athleticHero,
-  performance: ASSET_IMAGES.marcusAfter,
-  elite: ASSET_IMAGES.elenaAfter,
+  foundation: '/images/coaching/athlete-portrait.jpg',
+  performance: '/images/coaching/competition.jpg',
+  elite: '/images/coaching/stage-pose.jpg',
 };
 
 function scrollToId(id: string) {
@@ -56,10 +63,14 @@ function scrollToId(id: string) {
 }
 
 export default function TrainingView({ onNavigate, userName, isDemo }: TrainingViewProps) {
+  const { content } = useSiteContent();
+  const [packages, setPackages] = useState<TrainingPackage[]>(TRAINING_PACKAGES);
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState('');
+  const availabilityRequest = useRef<AbortController | null>(null);
+  const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [clientName, setClientName] = useState(userName ?? '');
@@ -70,39 +81,63 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
   const [error, setError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState<TrainingBooking | null>(null);
 
-  const days = useMemo(() => trainingWindowDates(), []);
-  const selectedPackage = selectedPackageId ? getTrainingPackage(selectedPackageId) : undefined;
+  const calendarDays = useMemo(() => monthGridDates(visibleMonth), [visibleMonth]);
+  const firstMonth = useMemo(() => monthStart(new Date()), []);
+  const lastMonth = useMemo(() => shiftMonth(firstMonth, 5), [firstMonth]);
+  const selectedPackage = packages.find((entry) => entry.id === selectedPackageId);
 
-  const loadSlots = async () => {
+  const loadPackages = useCallback(async () => {
+    if (isDemo) {
+      setPackages(TRAINING_PACKAGES);
+      return;
+    }
+    try {
+      const { data, error: packageError } = await supabase
+        .from('training_packages')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      if (!packageError && data?.length) {
+        setPackages(data.map(normalizeTrainingPackage));
+      } else {
+        setPackages(TRAINING_PACKAGES);
+      }
+    } catch (err) {
+      console.error('Training packages failed to load:', err);
+      setPackages(TRAINING_PACKAGES);
+    }
+  }, [isDemo]);
+
+  const loadSlots = useCallback(async () => {
+    availabilityRequest.current?.abort();
+    const controller = new AbortController();
+    availabilityRequest.current = controller;
     if (isDemo) {
       setSlots(getDemoSlots());
       setSlotsLoading(false);
+      setSlotsError('');
       return;
     }
 
     setSlotsLoading(true);
     setSlotsError('');
+    // A previous month's availability must never remain bookable while loading.
+    setSlots([]);
     try {
-      const first = days[0]?.date;
-      const last = days[days.length - 1]?.date;
-      const { data, error: slotsQueryError } = await supabase
-        .from('training_slots')
-        .select('*')
-        .gte('slot_date', first)
-        .lte('slot_date', last)
-        .order('slot_date', { ascending: true })
-        .order('slot_time', { ascending: true });
-
-      if (slotsQueryError) throw slotsQueryError;
-      setSlots((data ?? []).map(normalizeTrainingSlot));
-    } catch (err) {
-      console.error('Training availability failed to load:', err);
+      const range = monthGridRange(visibleMonth);
+      const available = await fetchTrainingAvailability(range.start, range.end, controller.signal);
+      if (!controller.signal.aborted) setSlots(available);
+    } catch (error) {
+      if (controller.signal.aborted) return;
       setSlots([]);
-      setSlotsError('Consultation availability could not be loaded. Please try again in a moment.');
+      setSlotsError(error instanceof Error ? error.message : 'Consultation availability could not be loaded. Please retry.');
     } finally {
-      setSlotsLoading(false);
+      if (!controller.signal.aborted) setSlotsLoading(false);
     }
-  };
+  }, [isDemo, visibleMonth]);
+
+  useEffect(() => {
+    void loadPackages();
+  }, [loadPackages]);
 
   useEffect(() => {
     void loadSlots();
@@ -118,9 +153,9 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
     return () => {
       window.removeEventListener(TRAINING_UPDATED_EVENT, handleUpdate);
       window.removeEventListener('focus', handleFocus);
+      availabilityRequest.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDemo]);
+  }, [isDemo, loadSlots]);
 
   // Keep the name prefilled if auth resolves after the first render.
   useEffect(() => {
@@ -128,8 +163,14 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
   }, [clientName, userName]);
 
   const openSlots = useMemo(
-    () => slots.filter((slot) => slot.status === 'open'),
-    [slots]
+    () =>
+      slots.filter(
+        (slot) =>
+          slot.status === 'open' &&
+          slot.date >= calendarDays[0].date &&
+          !isTrainingSlotPast(slot.date, slot.time)
+      ),
+    [calendarDays, slots]
   );
 
   const datesWithAvailability = useMemo(() => {
@@ -145,24 +186,29 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
     [openSlots, selectedDate]
   );
 
-  // Select the first published date automatically, and keep the time valid.
+  // Select the first published date in the visible month, and keep the time valid.
   useEffect(() => {
-    if (!openSlots.length) {
-      setSelectedDate('');
-      setSelectedTime('');
-      return;
-    }
-    if (!selectedDate || !datesWithAvailability.has(selectedDate)) {
-      const first = days.find((day) => datesWithAvailability.has(day.date));
-      setSelectedDate(first?.date ?? '');
-      setSelectedTime('');
-    }
-  }, [datesWithAvailability, days, openSlots.length, selectedDate]);
+    const selectedIsVisible = calendarDays.some(
+      (day) => day.inMonth && day.date === selectedDate
+    );
+    if (selectedDate && selectedIsVisible && datesWithAvailability.has(selectedDate)) return;
+    const first = calendarDays.find(
+      (day) => day.inMonth && datesWithAvailability.has(day.date) && !day.isPast
+    );
+    setSelectedDate(first?.date ?? '');
+    setSelectedTime('');
+  }, [calendarDays, datesWithAvailability, selectedDate]);
 
   useEffect(() => {
     if (!selectedTime) return;
     if (!timesForDate.some((slot) => slot.time === selectedTime)) setSelectedTime('');
   }, [selectedTime, timesForDate]);
+
+  const handleMonthChange = (next: Date) => {
+    setVisibleMonth(next);
+    setSelectedDate('');
+    setSelectedTime('');
+  };
 
   const handleSelectPackage = (id: string) => {
     setSelectedPackageId(id);
@@ -216,7 +262,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
       return;
     }
     if (!acceptedPolicy) {
-      setError('Please acknowledge the ₹199 deposit policy before continuing.');
+      setError('Please acknowledge the ₹500 consultation policy before continuing.');
       return;
     }
     if (isPaying) return;
@@ -247,7 +293,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
         razorpayPaymentId: 'demo_payment',
         status: 'confirmed',
         adminSeen: false,
-        refundStatus: 'due',
+        refundStatus: 'not_due',
         createdAt: new Date().toISOString(),
       };
       addDemoBooking(demoBooking);
@@ -278,7 +324,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
       });
       const order = await createResponse.json();
       if (!createResponse.ok || !order.order_id || !order.booking_id) {
-        throw new Error(order.error || 'Could not start the deposit payment. Please try again.');
+        throw new Error(order.error || 'Could not start the consultation payment. Please try again.');
       }
 
       await new Promise<void>((resolve, reject) => {
@@ -296,7 +342,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
           currency: order.currency,
           order_id: order.order_id,
           name: 'Saketh Krishna',
-          description: `${selectedPackage.title} consultation deposit`,
+          description: `${selectedPackage.title} consultation fee`,
           prefill: { name: clientName.trim(), contact: phone.trim() },
           theme: { color: '#080808' },
           handler: async (response: {
@@ -355,7 +401,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
         razorpay.open();
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The deposit payment could not be completed.');
+      setError(err instanceof Error ? err.message : 'The consultation payment could not be completed.');
     } finally {
       setIsPaying(false);
     }
@@ -370,20 +416,16 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-white/40" />
               <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
-                Training &middot; 1:1 only
+                {content.training.eyebrow}
               </p>
             </div>
 
             <h1 className="mt-7 max-w-4xl font-serif text-[clamp(2.9rem,6.6vw,5.9rem)] leading-[0.95] tracking-[-0.035em]">
-              Train with intent.
-              <br />
-              <span className="text-white/45">Build something that lasts.</span>
+              {content.training.heading}
             </h1>
 
             <p className="mt-7 max-w-xl text-sm leading-relaxed text-white/60 md:text-base">
-              Private strength training built around your body, your schedule, and the food
-              you actually eat. Every program begins with a consultation — a ₹199 deposit
-              holds your slot and is refunded in full once you attend.
+              {content.training.intro}
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -398,7 +440,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                 onClick={() => scrollToId('training-deposit-policy')}
                 className="group inline-flex items-center justify-center gap-3 border border-white/25 px-7 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
               >
-                How the deposit works
+                How the fee works
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
@@ -410,22 +452,21 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
               </div>
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Booking window</dt>
-                <dd className="mt-1 font-serif text-base md:text-2xl">2 weeks</dd>
+                <dd className="mt-1 font-serif text-base md:text-2xl">6 months</dd>
               </div>
               <div>
-                <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Deposit</dt>
-                <dd className="mt-1 font-serif text-base md:text-2xl">₹199 refundable</dd>
+                <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Consultation fee</dt>
+                <dd className="mt-1 font-serif text-base md:text-2xl">₹500 membership credit</dd>
               </div>
             </dl>
           </div>
 
           <div className="relative min-h-[400px] border-t border-white/10 sm:min-h-[520px] lg:col-span-5 lg:min-h-0 lg:border-l lg:border-t-0">
             <img
-              src={ASSET_IMAGES.athleticHero}
+              src={content.global.coachingImage}
               alt="Training session"
-              className="absolute inset-0 h-full w-full object-cover object-center"
+              className="h-auto max-h-[900px] w-full object-contain px-5 pb-44 pt-28"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/10 to-transparent" />
             <div className="absolute inset-x-0 top-20 flex items-center justify-between p-5 md:top-24 md:p-7">
               <span className="border border-white/25 bg-[#080808]/50 px-3 py-1.5 text-[8px] font-semibold uppercase tracking-[0.26em] text-white/80 backdrop-blur-sm">
                 The Training Standard
@@ -440,7 +481,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   &ldquo;The plan changes as you change. The standard does not.&rdquo;
                 </p>
                 <p className="mt-2 text-[9px] uppercase tracking-[0.24em] text-white/45">
-                  Saketh Krishna &middot; Coach
+                  Saketh × Akash &middot; Coaching team
                 </p>
               </div>
             </div>
@@ -454,20 +495,19 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
           <div className="flex flex-col gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
-                01 — The programs
+                {content.training.packagesEyebrow}
               </p>
               <h2 className="mt-4 max-w-2xl font-serif text-3xl leading-tight tracking-tight md:text-5xl">
-                Three ways to train. One standard.
+                {content.training.packagesHeading}
               </h2>
             </div>
             <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
-              Program fees are confirmed on your consultation. The ₹199 deposit is the only
-              payment taken today.
+              {content.training.packagesBody}
             </p>
           </div>
 
           <div className="mt-8 grid gap-4 lg:grid-cols-3">
-            {TRAINING_PACKAGES.map((pkg, index) => {
+            {packages.map((pkg, index) => {
               const selected = pkg.id === selectedPackageId;
               return (
                 <article
@@ -482,9 +522,9 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#111111]">
                     <img
-                      src={PACKAGE_IMAGES[pkg.id] ?? ASSET_IMAGES.athleticHero}
+                      src={pkg.image ?? PACKAGE_IMAGES[pkg.id] ?? ASSET_IMAGES.athleticHero}
                       alt={`${pkg.title} training`}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      className="h-full w-full object-contain"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/75 via-transparent to-transparent" />
                     <span className="absolute bottom-4 left-4 font-mono text-[9px] tracking-[0.2em] text-white/70">
@@ -571,8 +611,8 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
         <div className="mx-auto grid max-w-[1440px] gap-px bg-white/10 px-5 md:grid-cols-2 md:px-8 lg:grid-cols-4 lg:px-10">
           {[
             ['01', 'Pick a package', 'Choose the level of support that matches where you are right now.'],
-            ['02', 'Book a consultation', 'Pick a published slot in the next two weeks and tell us how to reach you.'],
-            ['03', 'Place the deposit', '₹199 holds the slot. It is refunded after you attend, not before.'],
+            ['02', 'Book a consultation', 'Pick a published slot in an open month and tell us how to reach you.'],
+            ['03', 'Book your discovery call', 'The ₹500 fee is redeemable against your first coaching membership.'],
             ['04', 'Train', 'Your program is built after the call — training, food, and a schedule that holds.'],
           ].map(([index, title, body]) => (
             <div key={index} className="bg-[#080808] px-0 py-7 md:px-7 md:py-9 first:md:pl-0 last:md:pr-0">
@@ -608,7 +648,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   {isDemo && (
                     <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
                       Demo mode: no payment was collected. Connect Supabase and Razorpay to
-                      accept live ₹199 deposits and admin notifications.
+                      accept live ₹500 consultation fees and admin notifications.
                     </p>
                   )}
                 </div>
@@ -638,9 +678,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   <div className="flex items-start gap-3 border border-white/15 bg-white/[0.03] p-4">
                     <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-white/70" />
                     <p className="text-[11px] leading-relaxed text-white/55">
-                      <span className="text-white">Refund policy:</span> your ₹199 deposit is
-                      refunded in full after you attend the consultation. Cancellations and
-                      no-shows are non-refundable because the slot is held exclusively for you.
+                      {CONSULTATION_POLICY}
                     </p>
                   </div>
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -750,13 +788,10 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                       <CreditCard className="mt-0.5 h-4 w-4 flex-none text-white/60" />
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                          Deposit due today
+                          Consultation fee due today
                         </p>
                         <p className="mt-1 font-serif text-3xl">₹{TRAINING_DEPOSIT}</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-white/45">
-                          Refunded after you attend. Non-refundable if you cancel or do not
-                          show up.
-                        </p>
+                        <p className="mt-1 text-sm leading-relaxed text-white/65">{CONSULTATION_POLICY}</p>
                       </div>
                     </div>
                   </div>
@@ -769,8 +804,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                       className="mt-0.5 h-4 w-4 flex-none accent-white"
                     />
                     <span className="text-[11px] leading-relaxed text-white/55">
-                      I understand the ₹199 deposit is refunded only after I attend the
-                      consultation. Cancelling or missing the call forfeits the deposit.
+                      I understand and accept the consultation policy above, including the membership credit and cancellation terms.
                     </span>
                   </label>
 
@@ -803,7 +837,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                       </>
                     ) : (
                       <>
-                        Pay ₹{TRAINING_DEPOSIT} deposit &amp; confirm
+                        Pay ₹{TRAINING_DEPOSIT} &amp; confirm
                         <ArrowUpRight className="h-4 w-4" />
                       </>
                     )}
@@ -816,140 +850,153 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                 </form>
               </div>
 
-              {/* Right: 2-week calendar */}
-              <div className="lg:col-span-6">
-                <div className="border border-white/10 bg-[#0b0b0b] p-5 md:p-7">
-                  <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
-                    <div>
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-                        Available dates
-                      </p>
-                      <h3 className="mt-2 font-serif text-2xl">Next two weeks</h3>
-                    </div>
-                    <CalendarDays className="h-5 w-5 text-white/40" />
-                  </div>
-
-                  {slotsLoading ? (
-                    <div className="flex items-center justify-center py-20 text-white/40">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    </div>
-                  ) : slotsError ? (
-                    <div className="py-14 text-center">
-                      <p className="text-sm text-white/60">{slotsError}</p>
+              {/* Right: box calendar */}
+              <div className="min-w-0 lg:col-span-6">
+                <TrainingCalendar
+                  month={visibleMonth}
+                  onMonthChange={handleMonthChange}
+                  eyebrow={content.training.calendar.eyebrow}
+                  title={content.training.calendar.heading}
+                  isLoading={slotsLoading}
+                  canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
+                  canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
+                  minWidthClass="min-w-[640px]"
+                  renderDay={(day) => {
+                    const available = datesWithAvailability.has(day.date) && !day.isPast;
+                    const active = selectedDate === day.date;
+                    const adjacent = !day.inMonth;
+                    const count = openSlots.filter((slot) => slot.date === day.date).length;
+                    return (
                       <button
-                        onClick={() => void loadSlots()}
-                        className="mt-4 border border-white/25 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                        type="button"
+                        disabled={!adjacent && !available}
+                        onClick={() => {
+                          if (adjacent) {
+                            handleMonthChange(monthStart(new Date(`${day.date}T12:00:00`)));
+                            return;
+                          }
+                          if (!available) return;
+                          setSelectedDate(day.date);
+                          setSelectedTime('');
+                        }}
+                        aria-pressed={active}
+                        aria-label={`${day.weekday} ${day.month} ${day.day}${
+                          available ? `, ${count} open` : ', unavailable'
+                        }`}
+                        className={`flex h-full min-h-[82px] w-full flex-col border p-1 text-left transition-colors md:min-h-[104px] md:p-1.5 ${
+                          active
+                            ? 'border-white bg-white text-[#080808]'
+                            : adjacent
+                            ? 'cursor-pointer border-transparent text-white/15 hover:border-white/20 hover:text-white/40'
+                            : available
+                            ? 'border-white/15 text-white hover:border-white/50 hover:bg-white/[0.04]'
+                            : 'cursor-not-allowed border-transparent text-white/25'
+                        }`}
                       >
-                        Retry
-                      </button>
-                    </div>
-                  ) : !openSlots.length ? (
-                    <div className="py-14 text-center">
-                      <CalendarDays className="mx-auto h-7 w-7 text-white/25" />
-                      <p className="mt-4 font-serif text-xl text-white/70">No dates published yet.</p>
-                      <p className="mx-auto mt-2 max-w-xs text-[11px] leading-relaxed text-white/40">
-                        The admin has not opened consultation slots for the next two weeks.
-                        Check back soon, or message{' '}
-                        <a
-                          href={CONTACT.instagram}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="border-b border-white/30 text-white/70 hover:text-white"
-                        >
-                          {CONTACT.instagramHandle}
-                        </a>
-                        .
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="mt-5 grid grid-cols-7 gap-1.5">
-                        {days.map((day) => {
-                          const available = datesWithAvailability.has(day.date);
-                          const active = selectedDate === day.date;
-                          return (
-                            <button
-                              key={day.date}
-                              type="button"
-                              disabled={!available}
-                              onClick={() => {
-                                setSelectedDate(day.date);
-                                setSelectedTime('');
-                              }}
-                              aria-pressed={active}
-                              aria-label={`${day.weekday} ${day.month} ${day.day}${available ? ', available' : ', unavailable'}`}
-                              className={`flex min-h-[64px] flex-col items-center justify-center border px-0.5 py-2 transition-colors ${
-                                active
-                                  ? 'border-white bg-white text-[#080808]'
-                                  : available
-                                  ? 'border-white/20 text-white hover:border-white/60'
-                                  : 'cursor-not-allowed border-white/[0.06] text-white/20'
+                        <span className="flex w-full items-center justify-between gap-1">
+                          <span
+                            className={`text-[7px] font-semibold uppercase tracking-[0.12em] ${
+                              active ? 'text-[#080808]/55' : 'opacity-70'
+                            }`}
+                          >
+                            {day.weekday}
+                          </span>
+                          {day.isToday && (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                active ? 'bg-[#080808]' : 'bg-white/60'
                               }`}
-                            >
-                              <span className="text-[8px] font-semibold uppercase tracking-[0.1em]">
-                                {day.weekday}
-                              </span>
-                              <span className="mt-1 font-serif text-lg leading-none">{day.day}</span>
-                              <span className="mt-1 text-[8px] uppercase tracking-[0.08em] opacity-60">
-                                {day.month}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="mt-6 border-t border-white/10 pt-5">
-                        <div className="flex items-center gap-2">
-                          <Clock3 className="h-4 w-4 text-white/45" />
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                            {selectedDate
-                              ? `Times on ${formatTrainingDate(selectedDate)}`
-                              : 'Select a date'}
-                          </p>
+                              aria-label="Today"
+                            />
+                          )}
+                        </span>
+                        <span className="mt-1 font-serif text-xl leading-none md:text-2xl">
+                          {day.day}
+                        </span>
+                        <span
+                          className={`mt-auto pt-2 text-[7px] uppercase tracking-[0.1em] ${
+                            active ? 'text-[#080808]/55' : 'opacity-55'
+                          }`}
+                        >
+                          {available ? `${count} open` : adjacent ? day.month : day.month}
+                        </span>
+                      </button>
+                    );
+                  }}
+                  footer={
+                    <div className="p-5 md:p-6">
+                      {slotsError ? (
+                        <div className="pb-2 text-center">
+                          <p className="text-sm text-white/60">{slotsError}</p>
+                          <button
+                            onClick={() => void loadSlots()}
+                            className="mt-4 border border-white/25 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                          >
+                            Retry
+                          </button>
                         </div>
-
-                        {selectedDate && timesForDate.length > 0 ? (
-                          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {timesForDate.map((slot) => {
-                              const active = selectedTime === slot.time;
-                              return (
-                                <button
-                                  key={slot.id}
-                                  type="button"
-                                  onClick={() => setSelectedTime(slot.time)}
-                                  aria-pressed={active}
-                                  className={`border px-2 py-3 text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors ${
-                                    active
-                                      ? 'border-white bg-white text-[#080808]'
-                                      : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
-                                  }`}
-                                >
-                                  {formatTrainingTime(slot.time)}
-                                </button>
-                              );
-                            })}
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <Clock3 className="h-4 w-4 text-white/45" />
+                            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                              {selectedDate
+                                ? `Times on ${formatTrainingDate(selectedDate)}`
+                                : 'Select an open date'}
+                            </p>
                           </div>
-                        ) : selectedDate ? (
-                          <p className="mt-3 text-[11px] text-white/40">
-                            No open times remain on this date. Choose another day.
-                          </p>
-                        ) : (
-                          <p className="mt-3 text-[11px] text-white/40">
-                            Published dates are highlighted above.
-                          </p>
-                        )}
-                      </div>
 
-                      <div className="mt-6 flex items-start gap-2.5 border border-white/10 bg-white/[0.02] p-3.5">
-                        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/50" />
-                        <p className="text-[10px] leading-relaxed text-white/40">
-                          Slots are published by the admin. A held slot expires if payment is
-                          not completed.
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </div>
+                          {selectedDate && timesForDate.length > 0 ? (
+                            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                              {timesForDate.map((slot) => {
+                                const active = selectedTime === slot.time;
+                                return (
+                                  <button
+                                    key={slot.id}
+                                    type="button"
+                                    onClick={() => setSelectedTime(slot.time)}
+                                    aria-pressed={active}
+                                    className={`border px-2 py-3 text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors ${
+                                      active
+                                        ? 'border-white bg-white text-[#080808]'
+                                        : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
+                                    }`}
+                                  >
+                                    {formatTrainingTime(slot.time)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : selectedDate ? (
+                            <p className="mt-3 text-[11px] text-white/40">
+                              No open times remain on this date. Choose another box.
+                            </p>
+                          ) : (
+                            <p className="mt-3 max-w-sm text-[11px] leading-relaxed text-white/40">
+                              {content.training.calendar.noSlotsBody}{' '}
+                              <a
+                                href={content.contact.instagram}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="border-b border-white/30 text-white/70 hover:text-white"
+                              >
+                                {content.contact.instagramHandle}
+                              </a>
+                              .
+                            </p>
+                          )}
+
+                          <div className="mt-6 flex items-start gap-2.5 border border-white/10 bg-white/[0.02] p-3.5">
+                            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/50" />
+                            <p className="text-[10px] leading-relaxed text-white/40">
+                              {content.training.calendar.policyNote}
+                            </p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  }
+                />
               </div>
             </div>
           )}
@@ -961,28 +1008,27 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
         <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-16 md:px-8 md:py-24 lg:grid-cols-12 lg:px-10">
           <div className="lg:col-span-5">
             <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
-              The ₹199 deposit
+              {content.training.depositTitle}
             </p>
             <h2 className="mt-4 max-w-md font-serif text-3xl leading-tight tracking-tight md:text-5xl">
-              A small hold. A serious commitment.
+              One call. A clear starting point.
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/50">
-              Deposits protect real consultation time from false calls. The rule is simple:
-              attend, and you get the ₹199 back. Do not attend, and it is non-refundable.
+              {content.training.depositNote}
             </p>
           </div>
 
           <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-3 lg:col-span-7">
             {[
-              ['Attend', 'Refunded in full', 'Your ₹199 is returned after the consultation takes place.'],
-              ['Cancel', 'Non-refundable', 'Cancelling releases the slot but the deposit is not returned.'],
+              ['Attend', 'Membership credit', 'Apply the ₹500 fee to your first coaching membership through your coach.'],
+              ['Cancel', 'Non-refundable', 'Cancelling releases the slot but the fee is not returned.'],
               ['No-show', 'Non-refundable', 'A missed call is treated the same as a cancellation.'],
             ].map(([title, status, body], index) => (
               <div key={title} className="bg-[#080808] p-6 md:p-7">
                 <span className="font-mono text-[9px] tracking-[0.2em] text-white/30">0{index + 1}</span>
                 <h3 className="mt-6 font-serif text-2xl">{title}</h3>
                 <p className={`mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${
-                  status === 'Refunded in full' ? 'text-white' : 'text-white/45'
+                  status === 'Membership credit' ? 'text-white' : 'text-white/45'
                 }`}>
                   {status}
                 </p>

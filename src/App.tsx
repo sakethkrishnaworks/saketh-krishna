@@ -15,6 +15,7 @@ import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import PurchaseLibraryView from './components/PurchaseLibraryView';
 import { ToastProvider, useToast } from './components/ToastProvider';
+import { SiteContentProvider } from './components/SiteContentProvider';
 import { ActiveTab, CartItem, CoachingPlan, Consultation, Cookbook, Course, EventSession, Subscriber, DietPlan, PurchaseRecord, PurchasePayload, PurchasableProduct } from './types';
 import { supabase, probeSupabase } from './lib/supabase';
 import {
@@ -678,7 +679,9 @@ function AppContent() {
 export default function App() {
   return (
     <ToastProvider>
-      <AppContent />
+      <SiteContentProvider>
+        <AppContent />
+      </SiteContentProvider>
     </ToastProvider>
   );
 }

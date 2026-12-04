@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { TRAINING_DEPOSIT, TRAINING_DEPOSIT_PAISE } from '../../../../src/lib/training';
+import { TRAINING_DEPOSIT, LEGACY_TRAINING_DEPOSIT } from '../../../../src/lib/training';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
 
@@ -52,14 +52,23 @@ export async function POST(request: NextRequest) {
   // Idempotent: a repeated click returns the existing refund instead of charging twice.
   if (booking.refund_status === 'refunded' || booking.status === 'attended') {
     return NextResponse.json(
-      { refunded: true, refund_id: booking.refund_id ?? null, booking },
+      { attended: true, refunded: booking.refund_status === 'refunded', refund_id: booking.refund_id ?? null, booking },
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   }
   if (booking.status !== 'confirmed') {
     return fail('Only confirmed consultations can be marked attended.', 409);
   }
-  if (Number(booking.deposit_amount) !== TRAINING_DEPOSIT) {
+  // New discovery calls earn membership credit and never trigger an attendance refund.
+  if (Number(booking.deposit_amount) === TRAINING_DEPOSIT && booking.refund_status === 'not_due') {
+    const { data: attended, error } = await supabase.from('training_bookings')
+      .update({ status: 'attended', admin_seen: true, updated_at: new Date().toISOString() })
+      .eq('id', bookingId).eq('status', 'confirmed').select('*').maybeSingle();
+    if (error || !attended) return fail('Could not mark this consultation attended.', 409);
+    return NextResponse.json({ attended: true, refunded: false, booking: attended },
+      { headers: { 'Cache-Control': 'private, no-store' } });
+  }
+  if (Number(booking.deposit_amount) !== LEGACY_TRAINING_DEPOSIT) {
     return fail('The deposit amount on this booking is not the standard ₹199.', 409);
   }
   if (typeof booking.razorpay_payment_id !== 'string' || !booking.razorpay_payment_id.trim()) {
@@ -72,7 +81,7 @@ export async function POST(request: NextRequest) {
   try {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const refund = await razorpay.payments.refund(booking.razorpay_payment_id, {
-      amount: TRAINING_DEPOSIT_PAISE,
+      amount: LEGACY_TRAINING_DEPOSIT * 100,
       speed: 'normal',
       notes: {
         training_booking_id: bookingId,

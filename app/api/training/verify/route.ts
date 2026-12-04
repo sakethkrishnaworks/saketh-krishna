@@ -2,9 +2,9 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import {
-  TRAINING_DEPOSIT_PAISE,
   makeTrainingSlotId,
 } from '../../../../src/lib/training';
+import { consultationPaymentTerms } from '../../../../src/lib/consultation';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 
 export const runtime = 'nodejs';
@@ -72,6 +72,12 @@ export async function POST(request: NextRequest) {
     return fail('This booking has already been processed with a different payment.', 409);
   }
 
+  const terms = consultationPaymentTerms(Number(booking.deposit_amount));
+  if (!terms) {
+    return fail('Invalid consultation fee on this booking.', 409);
+  }
+  const expectedAmount = terms.amountPaise;
+
   try {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
@@ -84,10 +90,10 @@ export async function POST(request: NextRequest) {
       return fail('Order details do not match this booking. Please contact support.', 409);
     }
     if (
-      processingOrderAmount(order.amount) !== TRAINING_DEPOSIT_PAISE ||
+      processingOrderAmount(order.amount) !== expectedAmount ||
       order.currency !== 'INR' ||
       order.status !== 'paid' ||
-      processingOrderAmount(order.amount_paid) !== TRAINING_DEPOSIT_PAISE ||
+      processingOrderAmount(order.amount_paid) !== expectedAmount ||
       processingOrderAmount(order.amount_due) !== 0
     ) {
       return fail('Order amount could not be verified. Please contact support.', 409);
@@ -95,7 +101,7 @@ export async function POST(request: NextRequest) {
     if (
       payment.id !== paymentId ||
       payment.order_id !== orderId ||
-      processingOrderAmount(payment.amount) !== TRAINING_DEPOSIT_PAISE ||
+      processingOrderAmount(payment.amount) !== expectedAmount ||
       payment.currency !== 'INR'
     ) {
       return fail('Payment does not match this booking. Please contact support.', 409);
@@ -110,7 +116,7 @@ export async function POST(request: NextRequest) {
       .update({
         status: 'confirmed',
         razorpay_payment_id: paymentId,
-        refund_status: 'due',
+        refund_status: terms.refundAfterAttendance ? 'due' : 'not_due',
         admin_seen: false,
         updated_at: now,
       })
