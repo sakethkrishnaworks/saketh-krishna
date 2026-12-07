@@ -39,7 +39,7 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
         </div>
         <div className="coaching-hero-image">
           <img src={content.global.heroImage} alt="Saketh Krishna, founder and nutrition coach" fetchPriority="high" />
-          <div className="coaching-photo-caption"><span>Saketh Krishna · Founder</span><p>Train with a plan.<br />Eat with confidence.</p></div>
+          <div className="coaching-photo-caption"><span>Saketh Krishna · Founder</span><p>Fit Kaizen</p></div>
         </div>
       </section>
       <div className="coaching-banner">YOUR GOALS. YOUR LIFESTYLE. <span>ONE CONNECTED PLAN.</span></div>
@@ -76,7 +76,7 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
         <div><p className="coaching-eyebrow">Before you start</p><h2>Your questions, answered.</h2></div>
         <div>{content.faqs.map((faq) => <article key={faq.id}><h3><button aria-expanded={openFaq === faq.id} aria-controls={`answer-${faq.id}`} onClick={() => setOpenFaq(openFaq === faq.id ? null : faq.id)}>{faq.question}{openFaq === faq.id ? <Minus size={20} /> : <Plus size={20} />}</button></h3><p id={`answer-${faq.id}`} hidden={openFaq !== faq.id}>{faq.answer}</p></article>)}</div>
       </section>
-      <section className="coaching-final"><p className="coaching-eyebrow">By Saketh × Akash</p><h2>Show up for the<br /><span>stronger you.</span></h2><p>Start with a conversation. Build with a plan.</p><button className="coaching-button" onClick={() => go('training')}>Book a consultation</button></section>
+      <section className="coaching-final"><p className="coaching-eyebrow">Fit Kaizen</p><h2>Show up for the<br /><span>stronger you.</span></h2><p>Unlock your potential. Start with a conversation.</p><button className="coaching-button" onClick={() => go('training')}>Book a consultation</button></section>
     </div>
   );
 }

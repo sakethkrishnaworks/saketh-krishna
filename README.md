@@ -1,4 +1,4 @@
-# Saketh Krishna — Healthy Food, Sustainable Fat Loss, Elevated Living
+# Fit Kaizen — Unlock Your Potential
 
 Mobile-first storefront for premium digital cookbooks and 1:1 nutrition coaching. Built with **Next.js 16**, **Supabase** (Postgres + RLS + realtime), and **Razorpay** payments.
 
@@ -65,11 +65,11 @@ Test card: `4111 1111 1111 1112`, any future date, any CVV.
 
 ## Coaching website and discovery calls
 
-The public website follows the brand-website phase of the blueprint in `Inputs/`: Train Hard · Eat Smart by Saketh × Akash. It includes coach introductions, coaching goals, benefits, cookbook resources, an approved-client-story area, and consultation booking. `assets/sk.jpg` is Saketh; optimised competition photos are served from `public/images/coaching/`.
+The public website follows the brand-website phase of the blueprint in `Inputs/`: **Fit Kaizen** by Saketh × Akash. It includes coach introductions, coaching goals, benefits, cookbook resources, an approved-client-story area, and consultation booking. `assets/sk.jpg` is Saketh; optimised competition photos are served from `public/images/coaching/`.
 
-New consultation orders cost **₹500 / 50000 paise**, fixed server-side. The fee is redeemable in full against the first coaching membership. The coach applies credit manually using the booking reference before collecting the membership payment; there is no automated credit ledger yet. Attendance does not issue a cash refund. Cancellations and no-shows are non-refundable. Existing **₹199** bookings retain their original attendance-refund policy, and verification uses the amount stored on each booking.
+New consultation orders cost **₹299 / 29900 paise**, fixed server-side. The fee is redeemable in full against the first coaching membership. The coach applies credit manually using the booking reference before collecting the membership payment; there is no automated credit ledger yet. Attendance does not issue a cash refund. Cancellations and no-shows are non-refundable. Existing **₹199** bookings retain their original attendance-refund policy, and verification uses the amount stored on each booking.
 
-The optional `scripts/consultation-fee-migration.sql` aligns the database default for manual inserts; the application explicitly writes ₹500 without needing this migration. It does not alter existing bookings.
+The optional `scripts/consultation-fee-migration.sql` aligns the database default for manual inserts; the application explicitly writes ₹299 without needing this migration. It does not alter existing bookings.
 
 `normalizeSiteContent` upgrades CMS snapshots using the old solo brand while retaining contact information and removing the old sample transformation/testimonial records. Current-brand CMS customisations remain effective. Coach bios, goals and benefits live in `src/lib/coachingContent.ts`.
 

@@ -552,7 +552,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         {[
           ['Confirmed', summary.confirmed, 'Confirmed bookings'],
           ['Awaiting payment', summary.pending, 'Held slots'],
-          ['Attended', summary.attended, 'Deposits refunded'],
+          ['Attended', summary.attended, 'Attendance recorded'],
           ['No-shows', summary.noShow, 'Deposits forfeited'],
         ].map(([label, value, hint]) => (
           <div key={String(label)} className="bg-[#080808] p-5">
@@ -566,7 +566,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-3">
         {[
           ['Deposits held', `₹${summary.held.toLocaleString('en-IN')}`, 'Awaiting attendance'],
-          ['Refunded', `₹${summary.refunded.toLocaleString('en-IN')}`, 'Returned after attendance'],
+          ['Refunded', `₹${summary.refunded.toLocaleString('en-IN')}`, 'Legacy ₹199 refunds'],
           ['Forfeited', `₹${summary.forfeited.toLocaleString('en-IN')}`, 'Cancellations & no-shows'],
         ].map(([label, value, hint]) => (
           <div key={label} className="bg-[#080808] px-5 py-4">
@@ -721,8 +721,8 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               <h2 className="mt-2 font-serif text-2xl md:text-3xl">Training bookings</h2>
               <p className="mt-2 text-[11px] text-white/40">
                 {summary.held > 0
-                  ? `₹${summary.held.toLocaleString('en-IN')} in refundable deposits currently held.`
-                  : 'No refundable deposits are currently held.'}
+                  ? `₹${summary.held.toLocaleString('en-IN')} in consultation fees currently held.`
+                  : 'No consultation fees are currently held.'}
                 {lastUpdated
                   ? ` Last synced ${lastUpdated.toLocaleTimeString('en-US', {
                       hour: 'numeric',

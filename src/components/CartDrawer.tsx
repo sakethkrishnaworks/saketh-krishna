@@ -129,7 +129,7 @@ export default function CartDrawer({
           amount: order.amount,
           currency: order.currency,
           order_id: order.order_id,
-          name: 'Saketh Krishna',
+          name: 'Fit Kaizen',
           description: `${cartItems.length} item${cartItems.length > 1 ? 's' : ''}`,
           prefill: { name: userName, email: userEmail },
           theme: { color: '#080808' },

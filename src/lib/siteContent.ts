@@ -158,11 +158,11 @@ export interface SiteContent {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   global: {
-    brandName: 'Train Hard · Eat Smart',
-    brandRole: 'Founded by Saketh · With Akash',
+    brandName: 'Fit Kaizen',
+    brandRole: 'Unlock your potential',
     footerDescription:
-      'Personalised training, practical nutrition and consistent coaching by Saketh and Akash. Built around your goals and your lifestyle.',
-    footerSignature: 'Train with a plan. Eat with confidence.',
+      'Unlock your potential with personalised training, practical nutrition and consistent coaching. Built around your goals and your lifestyle.',
+    footerSignature: 'Unlock your potential.',
     heroImage: SK.src,
     storyImage: SK.src,
     coachingImage: SK.src,
@@ -179,9 +179,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     youtube: 'https://youtube.com',
   },
   home: {
-    eyebrow: 'Online coaching · By Saketh × Akash',
-    titleLine1: 'Train hard.',
-    titleLine2: 'Eat smart.',
+    eyebrow: 'Online coaching · Fit Kaizen',
+    titleLine1: 'Unlock your',
+    titleLine2: 'potential.',
     intro:
       'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.',
     primaryCta: 'Start your transformation',
@@ -197,7 +197,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     methodEyebrow: '02 — The Method',
     methodHeading: 'Precision without the punishment.',
     methodBody:
-      'The Bare Kitchen Method takes the discipline of a professional kitchen and turns it into something you can run from a normal home.',
+      'The Fit Kaizen Method takes the discipline of a professional kitchen and turns it into something you can run from a normal home.',
     methodCta: 'Read the full story',
     methodSteps: [
       {
@@ -259,7 +259,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     ],
     quote:
       'I could make a croissant blindfolded, but I could not fuel my own body through a day without crashing.',
-    quoteAttribution: 'Saketh Krishna\nFounder, Bare Kitchen',
+    quoteAttribution: 'Saketh Krishna\nFounder, Fit Kaizen',
     body:
       'Saketh was a pastry chef. He spent years in professional kitchens where butter, sugar, and cream were the foundation of everything beautiful. He could plate a dessert that looked like art. But behind the counter, his own health was falling apart.',
     bodyHeading: 'From his kitchen to yours',
@@ -341,7 +341,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     eyebrow: 'Training & consultations',
     heading: 'Your goals. A connected coaching plan.',
     intro:
-      'Explore training and nutrition coaching with Saketh and Akash. Start with a consultation about your goals, experience and routine. The ₹500 discovery call fee is redeemable against your first coaching membership.',
+      'Explore training and nutrition coaching with Saketh and Akash. Start with a consultation about your goals, experience and routine. The ₹299 discovery call fee is redeemable against your first coaching membership.',
     calendar: {
       eyebrow: 'Available dates',
       heading: 'Consultation calendar',
@@ -353,10 +353,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     packagesEyebrow: 'Training programs',
     packagesHeading: 'Choose the level of support.',
     packagesBody:
-      'Every program starts with a consultation. The ₹500 fee is redeemable in full against your first coaching membership.',
+      'Every program starts with a consultation. The ₹299 fee is redeemable in full against your first coaching membership.',
     depositTitle: 'Consultation & membership credit',
     depositNote:
-      'Your ₹500 discovery call fee is redeemable in full against your first coaching membership. Share your booking reference with your coach before enrolment. Cancellations and no-shows are non-refundable.',
+      'Your ₹299 discovery call fee is redeemable in full against your first coaching membership. Share your booking reference with your coach before enrolment. Cancellations and no-shows are non-refundable.',
   },
   services: {
     eyebrow: 'Services',
@@ -424,7 +424,11 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
   const merged = mergeValue(DEFAULT_SITE_CONTENT, raw) as SiteContent;
   // Older CMS documents contain a full snapshot of the former solo brand.
   // Upgrade its public identity once; current-brand customisations still win.
-  if (isObject(raw) && isObject(raw.global) && raw.global.brandName === 'Saketh Krishna') {
+  if (
+    isObject(raw) &&
+    isObject(raw.global) &&
+    ['Saketh Krishna', 'Train Hard · Eat Smart'].includes(String(raw.global.brandName))
+  ) {
     merged.global = {
       ...merged.global,
       brandName: DEFAULT_SITE_CONTENT.global.brandName,

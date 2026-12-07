@@ -262,7 +262,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
       return;
     }
     if (!acceptedPolicy) {
-      setError('Please acknowledge the ₹500 consultation policy before continuing.');
+      setError('Please acknowledge the ₹299 consultation policy before continuing.');
       return;
     }
     if (isPaying) return;
@@ -341,7 +341,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
           amount: order.amount,
           currency: order.currency,
           order_id: order.order_id,
-          name: 'Saketh Krishna',
+          name: 'Fit Kaizen',
           description: `${selectedPackage.title} consultation fee`,
           prefill: { name: clientName.trim(), contact: phone.trim() },
           theme: { color: '#080808' },
@@ -456,7 +456,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
               </div>
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.22em] text-white/40">Consultation fee</dt>
-                <dd className="mt-1 font-serif text-base md:text-2xl">₹500 membership credit</dd>
+                <dd className="mt-1 font-serif text-base md:text-2xl">₹299 membership credit</dd>
               </div>
             </dl>
           </div>
@@ -472,7 +472,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                 The Training Standard
               </span>
               <span className="border border-white/20 bg-[#080808]/45 px-2 py-1 font-mono text-[9px] tracking-[0.18em] text-white/70 backdrop-blur-sm">
-                SK / TR
+                FK / TR
               </span>
             </div>
             <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
@@ -481,7 +481,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   &ldquo;The plan changes as you change. The standard does not.&rdquo;
                 </p>
                 <p className="mt-2 text-[9px] uppercase tracking-[0.24em] text-white/45">
-                  Saketh × Akash &middot; Coaching team
+                  Fit Kaizen &middot; Coaching team
                 </p>
               </div>
             </div>
@@ -612,7 +612,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
           {[
             ['01', 'Pick a package', 'Choose the level of support that matches where you are right now.'],
             ['02', 'Book a consultation', 'Pick a published slot in an open month and tell us how to reach you.'],
-            ['03', 'Book your discovery call', 'The ₹500 fee is redeemable against your first coaching membership.'],
+            ['03', 'Confirm your consultation', 'The ₹299 fee is redeemable against your first coaching membership.'],
             ['04', 'Train', 'Your program is built after the call — training, food, and a schedule that holds.'],
           ].map(([index, title, body]) => (
             <div key={index} className="bg-[#080808] px-0 py-7 md:px-7 md:py-9 first:md:pl-0 last:md:pr-0">
@@ -648,7 +648,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   {isDemo && (
                     <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
                       Demo mode: no payment was collected. Connect Supabase and Razorpay to
-                      accept live ₹500 consultation fees and admin notifications.
+                      accept live ₹299 consultation fees and admin notifications.
                     </p>
                   )}
                 </div>
@@ -1020,7 +1020,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
 
           <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-3 lg:col-span-7">
             {[
-              ['Attend', 'Membership credit', 'Apply the ₹500 fee to your first coaching membership through your coach.'],
+              ['Attend', 'Membership credit', 'Apply the ₹299 fee to your first coaching membership through your coach.'],
               ['Cancel', 'Non-refundable', 'Cancelling releases the slot but the fee is not returned.'],
               ['No-show', 'Non-refundable', 'A missed call is treated the same as a cancellation.'],
             ].map(([title, status, body], index) => (

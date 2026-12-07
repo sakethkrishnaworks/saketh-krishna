@@ -1,7 +1,7 @@
 {
-  "name": "Train Hard · Eat Smart",
-  "short_name": "Train Hard · Eat Smart",
-  "description": "Training and nutrition coaching by Saketh and Akash.",
+  "name": "Fit Kaizen",
+  "short_name": "Fit Kaizen",
+  "description": "Unlock your potential with personalised training and nutrition coaching.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0c0b",

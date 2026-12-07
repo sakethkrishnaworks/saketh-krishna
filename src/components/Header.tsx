@@ -99,10 +99,10 @@ export default function Header({
             aria-label={`${content.global.brandName} — home`}
           >
             <span className="flex h-9 w-9 flex-none items-center justify-center border border-[#ff6b2c] font-sans font-bold text-sm text-white transition-colors group-hover:border-white md:h-10 md:w-10">
-              TH
+              FK
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-sans text-sm font-bold leading-none tracking-tight text-white md:text-base">
+              <span className="block truncate font-serif text-base font-semibold leading-none tracking-tight text-white md:text-lg">
                 {content.global.brandName}
               </span>
               <span className="mt-1 hidden text-[8px] uppercase tracking-[0.32em] text-white/45 sm:block">
@@ -269,10 +269,10 @@ export default function Header({
 
         <div className="mt-auto flex items-end justify-between pt-10">
           <p className="max-w-[16rem] font-serif text-lg leading-snug text-white/55">
-            Train with a plan. Eat with confidence.
+            Unlock your potential.
           </p>
-          <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-white/30">
-            Saketh × Akash
+          <span className="font-serif text-sm tracking-wide text-white/35">
+            Fit Kaizen
           </span>
         </div>
       </div>

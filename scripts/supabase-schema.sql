@@ -362,7 +362,7 @@ create table if not exists training_bookings (
   phone text not null,
   session_date date not null,
   session_time text not null,
-  deposit_amount integer not null default 500,
+  deposit_amount integer not null default 299,
   currency text not null default 'INR',
   razorpay_order_id text unique,
   razorpay_payment_id text,

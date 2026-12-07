@@ -18,7 +18,8 @@ function fail(message: string, status = 400) {
 }
 
 /**
- * Marks a confirmed consultation as attended and refunds the ₹199 deposit.
+ * Marks a confirmed consultation as attended. Legacy ₹199 deposits are
+ * refunded; current ₹299 fees remain membership credit.
  * Admin-only: the client never receives a refund without this action, so
  * cancellations and no-shows remain non-refundable by construction.
  */
@@ -31,7 +32,6 @@ export async function POST(request: NextRequest) {
 
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) return fail('Refunds are temporarily unavailable.', 503);
 
   const body = (await request.json().catch(() => null)) as RefundBody | null;
   const bookingId = typeof body?.bookingId === 'string' ? body.bookingId.trim() : '';
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       { headers: { 'Cache-Control': 'private, no-store' } });
   }
   if (Number(booking.deposit_amount) !== LEGACY_TRAINING_DEPOSIT) {
-    return fail('The deposit amount on this booking is not the standard ₹199.', 409);
+    return fail('Only legacy ₹199 deposits are eligible for an attendance refund.', 409);
   }
   if (typeof booking.razorpay_payment_id !== 'string' || !booking.razorpay_payment_id.trim()) {
     return fail('This booking has no captured payment to refund.', 409);
@@ -77,6 +77,9 @@ export async function POST(request: NextRequest) {
   if (booking.refund_status === 'forfeited' || booking.refund_status === 'not_due') {
     return fail('This booking is not eligible for a deposit refund.', 409);
   }
+  // Attendance for current ₹299 consultations is recorded above without any
+  // payment-provider call. Only legacy refunds require Razorpay credentials.
+  if (!keyId || !keySecret) return fail('Refunds are temporarily unavailable.', 503);
 
   try {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });

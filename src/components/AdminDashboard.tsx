@@ -93,7 +93,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
-  { id: 'training', label: 'Training', description: 'Consultations & ₹500 discovery calls', icon: Dumbbell },
+  { id: 'training', label: 'Training', description: 'Consultations & ₹299 discovery calls', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching plans', description: 'Diet plan catalog', icon: Star },
   { id: 'schedules', label: 'Service catalog', description: 'Workshops & events', icon: CalendarDays },
   { id: 'services', label: 'Services', description: 'Tiers, sessions & inquiries', icon: Briefcase },
@@ -1421,7 +1421,7 @@ export default function AdminDashboard({
                     <MetricCard
                       label="Deposits held"
                       value={money(trainingSummary.depositsHeld)}
-                      hint="Refundable ₹199 holds awaiting attendance"
+                      hint="₹299 consultation credits awaiting attendance"
                       icon={ShieldCheck}
                     />
                     <MetricCard
@@ -2980,9 +2980,9 @@ export default function AdminDashboard({
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Data & exports</h2>
                         <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/40">
-                          Purchases and training refunds are recorded server-side. Refunds are only
-                          issued after attendance; no-shows and cancellations forfeit the ₹199
-                          deposit.
+                          Purchases and training refunds are recorded server-side. Legacy ₹199
+                          deposits are refunded after attendance; the current ₹299 consultation fee
+                          becomes membership credit. No-shows and cancellations forfeit the fee.
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">

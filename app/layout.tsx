@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Playfair_Display } from 'next/font/google';
+import { Cormorant_Garamond, Inter, Lora } from 'next/font/google';
 import Script from 'next/script';
 import '../src/index.css';
 
@@ -8,14 +8,21 @@ const inter = Inter({
   variable: '--font-inter',
 });
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  variable: '--font-playfair',
+  weight: ['400', '500', '600'],
+  variable: '--font-cormorant',
+});
+
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-lora',
 });
 
 export const metadata: Metadata = {
-  title: 'Train Hard · Eat Smart | Saketh × Akash',
-  description: 'Personalised strength training, practical nutrition and consistent online coaching by Saketh and Akash.',
+  title: 'Fit Kaizen — Unlock your potential',
+  description: 'Fit Kaizen — unlock your potential with personalised strength training, practical nutrition and consistent online coaching.',
+  applicationName: 'Fit Kaizen',
   manifest: '/manifest.json',
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
@@ -23,7 +30,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Train Hard · Eat Smart | Saketh × Akash',
+    title: 'Fit Kaizen',
   },
   formatDetection: {
     telephone: false,
@@ -48,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="en" className={`${inter.variable} ${cormorant.variable} ${lora.variable}`}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

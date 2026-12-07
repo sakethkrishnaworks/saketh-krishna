@@ -33,10 +33,10 @@ async function confirm(ctx: Awaited<ReturnType<typeof setup>>) {
   return { order, body };
 }
 
-test('discovery call: published slot → fixed ₹500 hold → capture → confirmation → attendance without cash refund', async () => {
+test('discovery call: published slot → fixed ₹299 hold → capture → confirmation → attendance without cash refund', async () => {
   const ctx = await setup();
   const { order, body } = await confirm(ctx);
-  assert.equal(order.amount, 50000);
+  assert.equal(order.amount, 29900);
   assert.equal(ctx.db.tables.training_slots[0].status, 'booked');
   assert.equal(ctx.db.tables.training_bookings[0].status, 'confirmed');
   assert.equal((await ctx.verify.POST(request(body))).status, 200);
@@ -45,6 +45,25 @@ test('discovery call: published slot → fixed ₹500 hold → capture → confi
     const result = await ctx.attendance.POST(request({ bookingId: order.booking_id }));
     assert.equal(result.status, 200);
     assert.equal((await result.json()).refunded, false);
+  }
+  assert.equal(ctx.db.tables.training_bookings[0].status, 'attended');
+  assert.equal(ctx.gateway.refunds.length, 0);
+});
+
+test('₹299 attendance is recorded even when Razorpay credentials are unset', async () => {
+  const ctx = await setup();
+  const { order } = await confirm(ctx);
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+  try {
+    const result = await ctx.attendance.POST(request({ bookingId: order.booking_id }));
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).refunded, false);
+  } finally {
+    process.env.RAZORPAY_KEY_ID = keyId;
+    process.env.RAZORPAY_KEY_SECRET = keySecret;
   }
   assert.equal(ctx.db.tables.training_bookings[0].status, 'attended');
   assert.equal(ctx.gateway.refunds.length, 0);

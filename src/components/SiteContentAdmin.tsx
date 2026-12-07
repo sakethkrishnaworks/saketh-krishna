@@ -874,7 +874,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     </div>
                   </div>
 
-                  <SectionHeader eyebrow="03 — Deposit" title="₹199 policy copy" />
+                  <SectionHeader eyebrow="03 — Deposit" title="₹299 policy copy" />
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Deposit section label" value={draft.training.depositTitle} onChange={(value) => update((next) => { next.training.depositTitle = value; })} disabled={isDemo} />
                     <div className="md:col-span-2">
@@ -882,7 +882,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     </div>
                   </div>
                   <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
-                    The deposit amount itself is fixed at ₹199 by the server. Only the explanatory copy is editable.
+                    The consultation fee itself is fixed at ₹299 by the server. Only the explanatory copy is editable.
                   </p>
                 </div>
               )}
