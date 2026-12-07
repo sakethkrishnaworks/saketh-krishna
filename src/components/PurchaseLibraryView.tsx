@@ -5,11 +5,14 @@ import { BookOpen, ArrowRight } from 'lucide-react';
 import { Cookbook, PurchaseRecord } from '../types';
 import { BUNDLE_CONTENTS, kindLabel } from '../lib/products';
 import ReaderModal from './ReaderModal';
+import SmartImage from './SmartImage';
+import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface PurchaseLibraryViewProps {
   purchases: PurchaseRecord[];
   cookbooks: Cookbook[];
   isSignedIn: boolean;
+  isLoading?: boolean;
   onLogin: () => void;
   onBrowseCookbooks: () => void;
 }
@@ -18,6 +21,7 @@ export default function PurchaseLibraryView({
   purchases,
   cookbooks,
   isSignedIn,
+  isLoading = false,
   onLogin,
   onBrowseCookbooks,
 }: PurchaseLibraryViewProps) {
@@ -68,7 +72,28 @@ export default function PurchaseLibraryView({
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">Every cookbook and program you own, in one place.</p>
         </div>
 
-        {purchases.length === 0 ? (
+        {isLoading ? (
+          <div className="grid gap-3.5 md:grid-cols-2" aria-busy="true">
+            <LoadingLabel label="Loading your library" />
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={`library-loading-${index}`}
+                className="overflow-hidden rounded-xl border border-[#262626] bg-[#111111]"
+                aria-hidden="true"
+              >
+                <div className="flex items-stretch">
+                  <Skeleton className="h-24 w-24 flex-none md:h-28 md:w-28" />
+                  <div className="flex-1 space-y-3 p-4">
+                    <Skeleton className="h-2.5 w-16" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <SkeletonText lines={2} lineClassName="h-2.5" />
+                    <Skeleton className="h-8 w-28" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : purchases.length === 0 ? (
           <div className="bg-[#111111] border border-[#262626] rounded-xl p-8 text-center">
             <BookOpen className="w-12 h-12 text-[#ffffff] mx-auto mb-4 opacity-50" />
             <h3 className="font-serif text-lg text-white font-semibold mb-2">Your library is empty</h3>
@@ -102,7 +127,7 @@ export default function PurchaseLibraryView({
                 >
                   <div className="flex items-stretch">
                     <div className="w-24 h-24 md:w-28 md:h-28 flex-shrink-0 bg-[#262626] overflow-hidden">
-                      <img
+                      <SmartImage
                         src={latestCookbook?.image ?? purchase.image ?? ''}
                         alt={purchase.title}
                         className="w-full h-full object-cover"

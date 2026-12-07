@@ -3,6 +3,7 @@
 import { ReactNode, useMemo } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { TrainingCalendarDay, monthGridDates, monthLabel } from '../lib/training';
+import { LoadingLabel, Skeleton } from './Skeleton';
 
 interface TrainingCalendarProps {
   month: Date;
@@ -43,7 +44,7 @@ export default function TrainingCalendar({
   const days = useMemo(() => monthGridDates(month), [month]);
 
   return (
-    <section className="border border-white/10 bg-[#0b0b0b]">
+    <section className="border border-white/10 bg-[#0b0b0b]" aria-busy={isLoading}>
       <div className="flex flex-col gap-5 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-6">
         <div>
           <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
@@ -96,18 +97,33 @@ export default function TrainingCalendar({
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-px bg-white/10">
-            {days.map((day) => (
-              <div
-                key={day.date}
-                className={`min-h-[96px] bg-[#080808] p-1.5 md:min-h-[118px] md:p-2 ${
-                  day.inMonth ? '' : 'bg-[#050505]'
-                }`}
-              >
-                {renderDay(day)}
-              </div>
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="grid grid-cols-7 gap-px bg-white/10" aria-busy="true">
+              <LoadingLabel label="Loading availability" />
+              {Array.from({ length: 35 }).map((_, index) => (
+                <div
+                  key={`calendar-skeleton-${index}`}
+                  className="min-h-[96px] bg-[#080808] p-1.5 md:min-h-[118px] md:p-2"
+                  aria-hidden="true"
+                >
+                  <Skeleton className="h-16 w-full md:h-20" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-7 gap-px bg-white/10">
+              {days.map((day) => (
+                <div
+                  key={day.date}
+                  className={`min-h-[96px] bg-[#080808] p-1.5 md:min-h-[118px] md:p-2 ${
+                    day.inMonth ? '' : 'bg-[#050505]'
+                  }`}
+                >
+                  {renderDay(day)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

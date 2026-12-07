@@ -17,6 +17,7 @@ import CartDrawer from './components/CartDrawer';
 import PurchaseLibraryView from './components/PurchaseLibraryView';
 import { ToastProvider, useToast } from './components/ToastProvider';
 import { SiteContentProvider } from './components/SiteContentProvider';
+import BrandMark from './components/BrandMark';
 import { ActiveTab, CartItem, CoachingPlan, Consultation, Cookbook, Course, EventSession, Subscriber, DietPlan, PurchaseRecord, PurchasePayload, PurchasableProduct } from './types';
 import { supabase, probeSupabase } from './lib/supabase';
 import {
@@ -73,6 +74,7 @@ function AppContent() {
   const [consultations, setConsultations] = useState<Consultation[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [isPurchasesLoading, setIsPurchasesLoading] = useState<boolean>(true);
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
@@ -353,9 +355,15 @@ function AppContent() {
 
   useEffect(() => {
     setPurchases([]);
-    void refreshPurchases().catch(() => toast('Could not load your library. Please refresh or contact support.', 'error'));
+    if (!user?.id) {
+      setIsPurchasesLoading(false);
+      return;
+    }
 
-    if (!user?.id) return;
+    setIsPurchasesLoading(true);
+    void refreshPurchases()
+      .catch(() => toast('Could not load your library. Please refresh or contact support.', 'error'))
+      .finally(() => setIsPurchasesLoading(false));
 
     const purchasesChannel = supabase
       .channel('realtime-purchases')
@@ -542,6 +550,10 @@ function AppContent() {
           : 'mobile-viewport min-h-dvh bg-[#080808] flex flex-col justify-between selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]'
       }
     >
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -559,7 +571,7 @@ function AppContent() {
         </div>
       )}
 
-      <main className="flex-grow">
+      <main id="main-content" className="flex-grow scroll-mt-24">
         {activeTab === 'home' && (
           <HomeView
             onNavigate={setActiveTab}
@@ -617,6 +629,7 @@ function AppContent() {
             purchases={purchases}
             cookbooks={cookbooks}
             isSignedIn={Boolean(user)}
+            isLoading={isPurchasesLoading}
             onLogin={handleLogin}
             onBrowseCookbooks={() => setActiveTab('cookbooks')}
           />
@@ -650,9 +663,14 @@ function AppContent() {
           ) : (
             <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#080808]">
               <div className="space-y-6 max-w-md animate-in fade-in slide-in-from-bottom-4 duration-1000">
-                <div className="w-16 h-16 bg-[#ffffff]/10 border border-[#ffffff]/20 rounded-full flex items-center justify-center mx-auto mb-8">
-                  <div className="w-8 h-8 border-2 border-t-transparent border-[#ffffff] rounded-full animate-spin" style={{ display: loading ? 'block' : 'none' }}></div>
-                  {!loading && <span className="text-[#ffffff] font-serif text-2xl">S</span>}
+                <div className="relative mx-auto mb-8 h-24 w-24">
+                  <BrandMark size={96} priority />
+                  {loading && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full border-2 border-white/15 border-t-white animate-spin"
+                    />
+                  )}
                 </div>
                 <h2 className="font-serif text-3xl tracking-tight text-white">Privileged Access</h2>
                 <p className="font-sans text-xs text-[#d4d4d4]/60 leading-relaxed tracking-wider uppercase">

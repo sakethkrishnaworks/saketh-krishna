@@ -6,6 +6,8 @@ import { CartItem, PurchasePayload } from '../types';
 import { kindLabel } from '../lib/products';
 import { authedFetch } from '../lib/api';
 import { evaluatePromo, paiseToRupees } from '../lib/promo';
+import SmartImage from './SmartImage';
+import BrandMark from './BrandMark';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -209,7 +211,8 @@ export default function CartDrawer({
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Shopping cart" className="relative w-full max-w-md bg-[#080808] border-l border-[#262626] h-dvh flex flex-col justify-between shadow-2xl z-10">
         {/* Header */}
         <div className="flex justify-between items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 border-b border-[#262626]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={28} alt="" />
             <span className="font-serif text-base text-white font-semibold">Cart</span>
             <span className="font-sans text-xs text-[#a3a3a3]">({cartItems.length})</span>
           </div>
@@ -270,7 +273,7 @@ export default function CartDrawer({
                 <div key={`${item.product.kind}:${item.product.id}`}
                   className="flex items-center gap-3 bg-[#111111] border border-[#262626] rounded-xl p-3 hover:border-[#ffffff]/20 transition-all">
                   <div className="w-16 h-16 rounded-lg bg-[#262626] overflow-hidden flex-shrink-0">
-                    <img src={item.product.image} alt={item.product.title} className="w-full h-full object-cover" />
+                    <SmartImage src={item.product.image} alt={item.product.title} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-grow min-w-0 space-y-2">
                     <div className="flex justify-between items-start gap-2">
@@ -354,7 +357,7 @@ export default function CartDrawer({
                 <span className="text-[#ffffff]">₹{total.toLocaleString('en-IN')}</span>
               </div>
             </div>
-            <button onClick={handleCheckout} disabled={isProcessingCheckout}
+            <button onClick={handleCheckout} disabled={isProcessingCheckout} aria-busy={isProcessingCheckout}
               className="w-full py-3.5 bg-[#ffffff] hover:bg-[#d4d4d4] disabled:opacity-40 text-[#080808] font-sans font-bold text-xs tracking-wider rounded-lg transition-all uppercase flex items-center justify-center gap-2">
               {isProcessingCheckout ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>

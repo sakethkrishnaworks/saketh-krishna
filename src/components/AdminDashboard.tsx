@@ -54,6 +54,9 @@ import {
 import { supabase } from '../lib/supabase';
 import { authedFetch, getAuthToken } from '../lib/api';
 import { useToast } from './ToastProvider';
+import BrandMark from './BrandMark';
+import SmartImage from './SmartImage';
+import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -1157,13 +1160,16 @@ export default function AdminDashboard({
             <div className="sticky top-28 border border-white/10 bg-[#0b0b0b]">
               <div className="border-b border-white/10 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-                    Admin console
-                  </p>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <BrandMark size={30} />
+                    <p className="truncate text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                      Admin console
+                    </p>
+                  </div>
                   {isDemo ? (
-                    <WifiOff className="h-3.5 w-3.5 text-white/30" />
+                    <WifiOff className="h-3.5 w-3.5 flex-none text-white/30" />
                   ) : (
-                    <Wifi className="h-3.5 w-3.5 text-white/60" />
+                    <Wifi className="h-3.5 w-3.5 flex-none text-white/60" />
                   )}
                 </div>
                 <p className="mt-2 font-serif text-2xl">{isDemo ? 'Sample' : 'Live'}</p>
@@ -1238,9 +1244,12 @@ export default function AdminDashboard({
             {!mobileSection && (
               <div className="lg:hidden">
                 <div className="mb-8">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                    Admin console
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <BrandMark size={44} priority />
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
+                      Admin console
+                    </p>
+                  </div>
                   <h1 className="mt-3 font-serif text-4xl leading-none">Management</h1>
                   <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/45">
                     Choose a section. The rail returns whenever you need to switch.
@@ -1611,8 +1620,9 @@ export default function AdminDashboard({
                         </button>
                       </div>
                       {trainingLoading ? (
-                        <div className="flex items-center justify-center py-14 text-white/35">
-                          <Loader2 className="h-5 w-5 animate-spin" />
+                        <div className="p-4" aria-busy="true">
+                          <LoadingLabel label="Loading upcoming consultations" />
+                          <SkeletonRows rows={4} rowClassName="h-16" />
                         </div>
                       ) : trainingSummary.upcoming.length === 0 ? (
                         <div className="px-5 py-14 text-center">
@@ -1845,7 +1855,7 @@ export default function AdminDashboard({
                           )}
                           {cookbookImageUrl && (
                             <div className="mt-3 flex items-center gap-3 border border-white/10 bg-[#080808] p-2.5">
-                              <img src={cookbookImageUrl} alt="" className="h-14 w-20 object-cover" />
+                              <SmartImage src={cookbookImageUrl} alt="" className="h-14 w-20 object-cover" />
                               <a
                                 href={cookbookImageUrl}
                                 target="_blank"
@@ -1984,7 +1994,7 @@ export default function AdminDashboard({
                             return (
                               <article key={book.id} className="p-4">
                                 <div className="flex items-start gap-3">
-                                  <img
+                                  <SmartImage
                                     src={book.image}
                                     alt=""
                                     className="h-16 w-12 flex-none object-cover"
@@ -2055,7 +2065,7 @@ export default function AdminDashboard({
                                   <tr key={book.id} className="group transition-colors hover:bg-white/[0.02]">
                                     <td className="px-6 py-4">
                                       <div className="flex items-center gap-3">
-                                        <img
+                                        <SmartImage
                                           src={book.image}
                                           alt=""
                                           className="h-14 w-10 flex-none object-cover"
@@ -2254,7 +2264,7 @@ export default function AdminDashboard({
                       {dietPlans.map((plan) => (
                         <article key={plan.id} className="group border border-white/10 bg-[#0b0b0b]">
                           <div className="relative h-40 overflow-hidden">
-                            <img src={plan.image} alt="" className="h-full w-full object-cover" />
+                            <SmartImage src={plan.image} alt="" className="h-full w-full object-cover" />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/20 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
                               <div>
@@ -2429,7 +2439,7 @@ export default function AdminDashboard({
                       {events.map((event) => (
                         <article key={event.id} className="group border border-white/10 bg-[#0b0b0b]">
                           <div className="relative h-40 overflow-hidden">
-                            <img src={event.image} alt="" className="h-full w-full object-cover" />
+                            <SmartImage src={event.image} alt="" className="h-full w-full object-cover" />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/20 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
                               <div>
@@ -2684,8 +2694,10 @@ export default function AdminDashboard({
                     </div>
 
                     {statusLoading ? (
-                      <div className="flex items-center justify-center py-16 text-white/35">
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                      <div className="space-y-3 p-5 md:p-7" aria-busy="true">
+                        <LoadingLabel label="Loading service health" />
+                        <Skeleton className="h-4 w-1/3" />
+                        <SkeletonRows rows={5} rowClassName="h-12" />
                       </div>
                     ) : statusError ? (
                       <div className="p-5 md:p-7">
@@ -2807,8 +2819,13 @@ export default function AdminDashboard({
                     </div>
 
                     {statusLoading ? (
-                      <div className="flex items-center justify-center py-12 text-white/35">
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                      <div className="space-y-3 p-5 md:p-7" aria-busy="true">
+                        <LoadingLabel label="Loading schema readiness" />
+                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                          {Array.from({ length: 6 }).map((_, index) => (
+                            <Skeleton key={index} className="h-12 w-full" />
+                          ))}
+                        </div>
                       </div>
                     ) : statusError ? (
                       <div className="px-5 py-6 md:px-7">

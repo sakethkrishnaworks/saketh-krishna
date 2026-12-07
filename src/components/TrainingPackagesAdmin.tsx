@@ -20,7 +20,9 @@ import {
 } from '../lib/training';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
+import { LoadingLabel, SkeletonRows } from './Skeleton';
 import ImageUploadField from './ImageUploadField';
+import SmartImage from './SmartImage';
 
 interface TrainingPackagesAdminProps {
   isDemo: boolean;
@@ -424,8 +426,9 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-14 text-white/40">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div className="p-4" aria-busy="true">
+          <LoadingLabel label="Loading training packages" />
+          <SkeletonRows rows={4} rowClassName="h-20" />
         </div>
       ) : rows.length === 0 ? (
         <div className="py-14 text-center">
@@ -443,7 +446,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="h-16 w-20 flex-none overflow-hidden border border-white/10 bg-[#080808]">
                   {row.image ? (
-                    <img src={row.image} alt="" className="h-full w-full object-cover" />
+                    <SmartImage src={row.image} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-[8px] uppercase tracking-[0.14em] text-white/20">
                       No image

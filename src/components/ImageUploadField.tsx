@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { authedFetch } from '../lib/api';
+import SmartImage from './SmartImage';
 
 interface ImageUploadFieldProps {
   label: string;
@@ -96,7 +97,7 @@ export default function ImageUploadField({
       {error && <p className="mt-1.5 text-[10px] leading-relaxed text-white/70">{error}</p>}
       {value ? (
         <div className="mt-3 flex items-center gap-3 border border-white/10 bg-[#080808] p-2.5">
-          <img src={value} alt="" className="h-14 w-20 flex-none object-cover" />
+          <SmartImage src={value} alt="" className="h-14 w-20 flex-none object-cover" />
           <span className="min-w-0 flex-1 truncate font-mono text-[9px] text-white/30">{value}</span>
           <button
             type="button"

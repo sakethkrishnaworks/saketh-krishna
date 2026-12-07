@@ -7,6 +7,8 @@ import { cookbookToProduct } from '../lib/products';
 import { useSiteContent } from './SiteContentProvider';
 import { COACHING_BENEFITS, COACHING_GOALS } from '../lib/coachingContent';
 import CoachesSection from './CoachesSection';
+import SmartImage from './SmartImage';
+import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface HomeViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -38,7 +40,11 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
           </div>
         </div>
         <div className="coaching-hero-image">
-          <img src={content.global.heroImage} alt="Saketh Krishna, founder and nutrition coach" fetchPriority="high" />
+          <SmartImage
+            src={content.global.heroImage}
+            alt="Saketh Krishna, founder and nutrition coach"
+            eager
+          />
           <div className="coaching-photo-caption"><span>Saketh Krishna · Founder</span><p>Fit Kaizen</p></div>
         </div>
       </section>
@@ -67,8 +73,37 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
       <section className="coaching-library">
         <div className="coaching-section">
           <div className="coaching-section-heading"><div><p className="coaching-eyebrow">Eat smart, every day</p><h2>Good food is part of the plan.</h2></div><button className="coaching-text-button" onClick={() => go('cookbooks')}>Explore the cookbook library</button></div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {isLoading ? <p role="status">Loading the library…</p> : cookbooks.slice(0, 3).map((book) => <article className="coaching-book" key={book.id}><button onClick={() => go('cookbooks')} aria-label={`View ${book.title}`}><img loading="lazy" src={book.image} alt={book.title} /></button><h3>{book.title}</h3><p>{book.description}</p><div><span>₹{book.price.toLocaleString('en-IN')}</span><button onClick={() => onAddToCart(cookbookToProduct(book))}>Add to cart</button></div></article>)}
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={isLoading}>
+            {isLoading ? (
+              <>
+                <LoadingLabel label="Loading the cookbook library" />
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div className="coaching-book" key={`library-skeleton-${index}`} aria-hidden="true">
+                    <Skeleton className="h-[310px] w-full" />
+                    <Skeleton className="mt-6 h-6 w-3/4" />
+                    <SkeletonText lines={2} className="mt-3" />
+                    <div>
+                      <Skeleton className="h-5 w-16" />
+                      <Skeleton className="h-9 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </>
+            ) : (
+              cookbooks.slice(0, 3).map((book) => (
+                <article className="coaching-book" key={book.id}>
+                  <button onClick={() => go('cookbooks')} aria-label={`View ${book.title}`}>
+                    <SmartImage src={book.image} alt={book.title} />
+                  </button>
+                  <h3>{book.title}</h3>
+                  <p>{book.description}</p>
+                  <div>
+                    <span>₹{book.price.toLocaleString('en-IN')}</span>
+                    <button onClick={() => onAddToCart(cookbookToProduct(book))}>Add to cart</button>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </div>
       </section>

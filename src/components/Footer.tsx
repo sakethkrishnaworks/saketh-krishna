@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, Instagram } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { useSiteContent } from './SiteContentProvider';
+import BrandMark from './BrandMark';
 
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -59,12 +60,19 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
         <div className="grid gap-12 border-b border-white/10 pb-14 lg:grid-cols-12 lg:gap-8">
           {/* Brand + newsletter */}
           <div className="lg:col-span-5 lg:pr-12">
-            <button onClick={() => go('home')} className="group text-left">
-              <span className="font-serif text-2xl tracking-tight text-white md:text-3xl">
-                {content.global.brandName}
-              </span>
-              <span className="mt-2 block text-[9px] uppercase tracking-[0.32em] text-white/40">
-                {content.global.brandRole}
+            <button onClick={() => go('home')} className="group flex items-center gap-4 text-left">
+              <BrandMark
+                size={56}
+                alt=""
+                className="transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="min-w-0">
+                <span className="block font-serif text-2xl tracking-tight text-white md:text-3xl">
+                  {content.global.brandName}
+                </span>
+                <span className="mt-2 block text-[9px] uppercase tracking-[0.32em] text-white/55">
+                  {content.global.brandRole}
+                </span>
               </span>
             </button>
 
@@ -75,7 +83,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
             <form onSubmit={handleSubmit} className="mt-8 max-w-sm">
               <label
                 htmlFor="footer-email"
-                className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/45"
+                className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55"
               >
                 Sunday newsletter
               </label>
@@ -98,7 +106,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                   {subscribed ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-2 min-h-4 text-[10px] text-white/40">
+              <p className="mt-2 min-h-4 text-[10px] text-white/55">
                 {subscribed ? 'You are on the list. Welcome in.' : 'One email a week. No noise.'}
               </p>
             </form>
@@ -107,7 +115,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
           {/* Link columns */}
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div>
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
                 Explore
               </h3>
               <ul className="mt-5 space-y-3">
@@ -125,7 +133,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
             </div>
 
             <div>
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
                 Programs
               </h3>
               <ul className="mt-5 space-y-3">
@@ -143,7 +151,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
                 Connect
               </h3>
               <ul className="mt-5 space-y-3">
@@ -191,9 +199,9 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/35 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} {content.global.brandName}. All rights reserved.</p>
-          <p className="font-serif text-xs normal-case tracking-normal text-white/40">
+          <p className="font-serif text-xs normal-case tracking-normal text-white/55">
             {content.global.footerSignature}
           </p>
         </div>

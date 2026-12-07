@@ -22,6 +22,7 @@ import {
 } from '../lib/siteContent';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
+import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
 import ImageUploadField from './ImageUploadField';
 
 interface SiteContentAdminProps {
@@ -483,8 +484,11 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
         <div className="p-5 md:p-7">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-white/40">
-              <Loader2 className="h-5 w-5 animate-spin" />
+            <div className="space-y-5" aria-busy="true">
+              <LoadingLabel label="Loading site content" />
+              <Skeleton className="h-4 w-1/3" />
+              <SkeletonRows rows={3} rowClassName="h-12" />
+              <Skeleton className="h-24 w-full" />
             </div>
           ) : (
             <>

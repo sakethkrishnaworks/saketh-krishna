@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { CoachingMember, MemberDashboardData, memberToday } from '../lib/memberProgress';
 import { memberRequest } from '../lib/memberApi';
 import MemberProgress from './MemberProgress';
+import { LoadingLabel, SkeletonRows } from './Skeleton';
 
 type AttendedConsultation = { id: string; client_name: string; package_title: string; session_date: string; user_id: string | null };
 export default function MembersAdmin() {
@@ -61,7 +62,7 @@ export default function MembersAdmin() {
       {!loading && !eligible.length && <p className="member-muted mt-4">No eligible consultations. Mark the client’s consultation attended under Training first, then refresh this page.</p>}
     </section>
     <section className="member-panel"><div className="member-panel-heading"><h2>Coaching members</h2><button className="member-link" onClick={() => void refresh()} disabled={loading}>Refresh</button></div>
-      {loading ? <p role="status">Loading members…</p> : members.length === 0 ? <p className="member-empty">No client dashboards activated yet.</p> : <div className="member-table-wrap"><table className="member-table"><thead><tr><th>Client</th><th>Program</th><th>Start</th><th>Access</th><th>Actions</th></tr></thead><tbody>{members.map(member => <tr key={member.user_id}><td>{member.display_name}<span className="block member-muted">{member.email}</span></td><td>{member.program_title}</td><td>{member.starts_on}</td><td>{member.status}</td><td><div className="flex flex-wrap gap-3"><button disabled={busy} onClick={() => void viewProgress(member)}>View progress</button><button disabled={busy} onClick={() => void setStatus(member)}>{member.status === 'active' ? 'Pause logging' : 'Resume logging'}</button></div></td></tr>)}</tbody></table></div>}
+      {loading ? <div aria-busy="true"><LoadingLabel label="Loading members" /><SkeletonRows rows={4} rowClassName="h-14" /></div> : members.length === 0 ? <p className="member-empty">No client dashboards activated yet.</p> : <div className="member-table-wrap"><table className="member-table"><thead><tr><th>Client</th><th>Program</th><th>Start</th><th>Access</th><th>Actions</th></tr></thead><tbody>{members.map(member => <tr key={member.user_id}><td>{member.display_name}<span className="block member-muted">{member.email}</span></td><td>{member.program_title}</td><td>{member.starts_on}</td><td>{member.status}</td><td><div className="flex flex-wrap gap-3"><button disabled={busy} onClick={() => void viewProgress(member)}>View progress</button><button disabled={busy} onClick={() => void setStatus(member)}>{member.status === 'active' ? 'Pause logging' : 'Resume logging'}</button></div></td></tr>)}</tbody></table></div>}
     </section>
     {progress?.member && <section aria-label="Selected client progress"><div className="member-panel-heading"><h2 className="text-2xl">{progress.member.display_name} · Progress</h2><button onClick={() => setProgress(null)} className="member-link">Close progress</button></div><MemberProgress weights={progress.weights} photos={progress.photos} /></section>}
   </div>;

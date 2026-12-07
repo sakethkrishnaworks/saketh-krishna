@@ -17,6 +17,8 @@ import {
 import { supabase } from '../lib/supabase';
 import { ServiceInquiry } from '../types';
 import { useToast } from './ToastProvider';
+import { LoadingLabel, SkeletonRows } from './Skeleton';
+import SmartImage from './SmartImage';
 
 type FieldType = 'text' | 'number' | 'textarea';
 
@@ -285,7 +287,7 @@ function CatalogManager({ config, isDemo }: { config: CatalogConfig; isDemo: boo
           </div>
           {form.image && (
             <div className="mt-4 flex items-center gap-3 border border-white/10 bg-[#080808] p-3">
-              <img src={form.image} alt="" className="h-12 w-16 object-cover" />
+              <SmartImage src={form.image} alt="" className="h-12 w-16 object-cover" />
               <span className="text-[10px] uppercase tracking-[0.14em] text-white/35">Image preview</span>
             </div>
           )}
@@ -309,8 +311,9 @@ function CatalogManager({ config, isDemo }: { config: CatalogConfig; isDemo: boo
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-white/35">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div className="p-4" aria-busy="true">
+          <LoadingLabel label="Loading service catalog" />
+          <SkeletonRows rows={4} rowClassName="h-16" />
         </div>
       ) : filteredRows.length === 0 ? (
         <div className="px-6 py-16 text-center">
@@ -332,7 +335,7 @@ function CatalogManager({ config, isDemo }: { config: CatalogConfig; isDemo: boo
             return (
               <div key={String(row.id)} className="flex items-center gap-3 p-4 md:px-7">
                 {image ? (
-                  <img src={image} alt="" className="h-12 w-14 flex-none object-cover" />
+                  <SmartImage src={image} alt="" className="h-12 w-14 flex-none object-cover" />
                 ) : (
                   <div className="flex h-12 w-14 flex-none items-center justify-center border border-white/10 text-[9px] uppercase tracking-[0.12em] text-white/25">
                     No image
@@ -511,8 +514,9 @@ export default function ServicesAdmin({ isDemo = false }: { isDemo?: boolean }) 
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-white/35">
-            <Loader2 className="h-5 w-5 animate-spin" />
+          <div className="p-4" aria-busy="true">
+            <LoadingLabel label="Loading inquiries" />
+            <SkeletonRows rows={4} rowClassName="h-16" />
           </div>
         ) : filteredInquiries.length === 0 ? (
           <div className="px-6 py-16 text-center">

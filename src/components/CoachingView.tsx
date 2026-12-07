@@ -28,6 +28,7 @@ import {
 } from '../lib/products';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
+import SmartImage from './SmartImage';
 
 interface CoachingViewProps {
   events: EventSession[];
@@ -247,7 +248,7 @@ export default function CoachingView({
             {dietPlans.map((plan) => (
               <article key={plan.id} className="group flex flex-col bg-[#0b0b0b]">
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#111111]">
-                  <img
+                  <SmartImage
                     src={plan.image}
                     alt={plan.title}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -385,7 +386,7 @@ export default function CoachingView({
               {consultations.map((item) => (
                 <article key={item.id} className="flex items-stretch bg-[#0b0b0b]">
                   <div className="relative w-24 flex-none overflow-hidden bg-[#111111] sm:w-32">
-                    <img
+                    <SmartImage
                       src={item.image}
                       alt={item.title}
                       className="absolute inset-0 h-full w-full object-cover"
@@ -431,7 +432,7 @@ export default function CoachingView({
           <section className="mb-16 md:mb-20">
             <div className="grid overflow-hidden border border-white/10 lg:grid-cols-2">
               <div className="relative min-h-[260px] bg-[#111111]">
-                <img
+                <SmartImage
                   src={courses[0].image}
                   alt={courses[0].title}
                   className="absolute inset-0 h-full w-full object-cover"
@@ -524,7 +525,7 @@ export default function CoachingView({
             </div>
 
             <div className="relative mt-5 aspect-video w-full overflow-hidden border border-white/10">
-              <img
+              <SmartImage
                 src={
                   transformationUser === 'marcus'
                     ? ASSET_IMAGES.marcusBefore
@@ -539,7 +540,7 @@ export default function CoachingView({
                   clipPath: `polygon(0 0, ${transformationSlider}% 0, ${transformationSlider}% 100%, 0 100%)`,
                 }}
               >
-                <img
+                <SmartImage
                   src={
                     transformationUser === 'marcus'
                       ? ASSET_IMAGES.marcusAfter
@@ -592,7 +593,7 @@ export default function CoachingView({
               {events.map((event) => (
                 <article key={event.id} className="flex border border-white/10 bg-[#0b0b0b]">
                   <div className="relative w-24 flex-none overflow-hidden bg-[#111111] sm:w-32">
-                    <img
+                    <SmartImage
                       src={event.image}
                       alt={event.title}
                       className="absolute inset-0 h-full w-full object-cover"

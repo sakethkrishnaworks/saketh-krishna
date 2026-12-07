@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
 import { ActiveTab } from '../types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { useSiteContent } from './SiteContentProvider';
+import BrandMark from './BrandMark';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -51,6 +52,9 @@ export default function Header({
   const { content } = useSiteContent();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const wasMenuOpen = useRef(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -72,6 +76,27 @@ export default function Header({
     return () => {
       document.body.style.overflow = previous;
     };
+  }, [menuOpen]);
+
+  // Escape closes the menu, and focus returns to the toggle that opened it.
+  useEffect(() => {
+    if (!menuOpen) {
+      if (wasMenuOpen.current) {
+        wasMenuOpen.current = false;
+        menuButtonRef.current?.focus();
+      }
+      return;
+    }
+
+    wasMenuOpen.current = true;
+    const firstLink = mobileMenuRef.current?.querySelector<HTMLButtonElement>('button');
+    firstLink?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
   const navigate = (tab: ActiveTab) => {
@@ -96,16 +121,19 @@ export default function Header({
           <button
             onClick={() => navigate('home')}
             className="group flex min-w-0 items-center gap-3 text-left"
-            aria-label={`${content.global.brandName} — home`}
+            title={`${content.global.brandName} — home`}
           >
-            <span className="flex h-9 w-9 flex-none items-center justify-center border border-[#ff6b2c] font-sans font-bold text-sm text-white transition-colors group-hover:border-white md:h-10 md:w-10">
-              FK
-            </span>
+            <BrandMark
+              size={44}
+              priority
+              alt=""
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
             <span className="min-w-0">
               <span className="block truncate font-serif text-base font-semibold leading-none tracking-tight text-white md:text-lg">
                 {content.global.brandName}
               </span>
-              <span className="mt-1 hidden text-[8px] uppercase tracking-[0.32em] text-white/45 sm:block">
+              <span className="mt-1 hidden text-[8px] uppercase tracking-[0.32em] text-white/55 sm:block">
                 {content.global.brandRole}
               </span>
             </span>
@@ -114,7 +142,7 @@ export default function Header({
           {/* Desktop navigation — centered floating bar */}
           <nav
             aria-label="Primary"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl 2xl:flex"
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl xl:flex"
           >
             {NAV_ITEMS.map((item) => (
               <button
@@ -185,8 +213,9 @@ export default function Header({
             </button>
 
             <button
+              ref={menuButtonRef}
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 2xl:hidden"
+              className="flex h-10 w-10 items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -199,8 +228,9 @@ export default function Header({
 
       {/* Mobile full-screen menu */}
       <div
+        ref={mobileMenuRef}
         id="mobile-menu"
-        className={`fixed inset-0 z-[95] flex flex-col bg-[#080808] px-6 pb-8 pt-24 transition-all duration-300 2xl:hidden ${
+        className={`fixed inset-0 z-[95] flex flex-col overflow-y-auto bg-[#080808] px-6 pb-8 pt-24 transition-opacity duration-300 xl:hidden ${
           menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         aria-hidden={!menuOpen}
@@ -211,6 +241,7 @@ export default function Header({
             <button
               key={item.tab}
               onClick={() => navigate(item.tab)}
+              aria-current={isActive(activeTab, item.tab) ? 'page' : undefined}
               className="group flex items-baseline justify-between border-b border-white/10 py-5 text-left"
             >
               <span className="flex items-baseline gap-4">

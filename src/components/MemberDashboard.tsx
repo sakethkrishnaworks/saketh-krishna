@@ -5,6 +5,7 @@ import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MemberDashboardData, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
 import MemberProgress from './MemberProgress';
+import { LoadingLabel, Skeleton } from './Skeleton';
 
 export default function MemberDashboard({ userId, onLogin, onNavigate }: { userId?: string; onLogin: () => void; onNavigate: (tab: ActiveTab) => void }) {
   const [data, setData] = useState<MemberDashboardData | null>(null);
@@ -71,7 +72,22 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
     {error && <div role="alert" className="member-alert">{error}<button onClick={() => void refresh()} disabled={loading || !userId}>Retry</button></div>}
     {notice && <p role="status" className="member-success"><Check size={18} />{notice}</p>}
     {!userId ? <section className="member-panel member-welcome"><LockKeyhole size={30} /><h2>Sign in to your personal dashboard.</h2><p>Use the Google account shared with your coach. After your consultation, your coach activates access to daily weight logging and private monthly photos.</p><button className="coaching-button" onClick={onLogin}>Sign in with Google</button></section>
-      : loading && !data ? <p role="status" className="member-empty">Loading your coaching space…</p>
+      : loading && !data ? <div className="space-y-4" aria-busy="true">
+        <LoadingLabel label="Loading your coaching space" />
+        <Skeleton className="h-28 w-full" />
+        <div className="member-stats">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index}>
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="mt-4 h-6 w-24" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
+        </div>
+      </div>
       : data && !member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Your next chapter starts with your coach.</h2><p>You’re signed in. After you attend a consultation and agree on your program, your coach will activate this dashboard for your registered account.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
       : member && member.user_id === userId ? <>
         <div className="member-program"><div><span className="coaching-eyebrow">{member.status === 'active' ? 'Your program' : 'Program paused'}</span><h2>{member.program_title}</h2><p>{member.display_name} · Started {member.starts_on}</p></div><Activity size={30} /></div>

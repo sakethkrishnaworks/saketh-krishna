@@ -3,6 +3,7 @@
 import { ArrowRight, ArrowUpRight, Quote } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { useSiteContent } from './SiteContentProvider';
+import SmartImage from './SmartImage';
 
 interface ClientsViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -81,7 +82,7 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
             <article key={item.name} className="border border-white/10 bg-[#0b0b0b]">
               <div className="grid grid-cols-2 gap-px bg-white/10">
                 <figure className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
-                  <img
+                  <SmartImage
                     src={item.before}
                     alt={`${item.name} before`}
                     className="h-full w-full object-contain"
@@ -91,7 +92,7 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
                   </figcaption>
                 </figure>
                 <figure className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
-                  <img
+                  <SmartImage
                     src={item.after}
                     alt={`${item.name} after`}
                     className="h-full w-full object-contain"

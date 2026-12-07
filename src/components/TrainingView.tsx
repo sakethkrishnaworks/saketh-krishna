@@ -43,6 +43,8 @@ import { authedFetch } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { useSiteContent } from './SiteContentProvider';
 import TrainingCalendar from './TrainingCalendar';
+import SmartImage from './SmartImage';
+import { LoadingLabel, Skeleton } from './Skeleton';
 
 interface TrainingViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -462,9 +464,10 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
           </div>
 
           <div className="relative min-h-[400px] border-t border-white/10 sm:min-h-[520px] lg:col-span-5 lg:min-h-0 lg:border-l lg:border-t-0">
-            <img
+            <SmartImage
               src={content.global.coachingImage}
               alt="Training session"
+              eager
               className="h-auto max-h-[900px] w-full object-contain px-5 pb-44 pt-28"
             />
             <div className="absolute inset-x-0 top-20 flex items-center justify-between p-5 md:top-24 md:p-7">
@@ -521,7 +524,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   }`}
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#111111]">
-                    <img
+                    <SmartImage
                       src={pkg.image ?? PACKAGE_IMAGES[pkg.id] ?? ASSET_IMAGES.athleticHero}
                       alt={`${pkg.title} training`}
                       className="h-full w-full object-contain"
@@ -824,6 +827,7 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                   <button
                     type="submit"
                     disabled={!selectedPackage || isPaying || !selectedDate || !selectedTime}
+                    aria-busy={isPaying}
                     className="flex w-full items-center justify-center gap-2 bg-white px-6 py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     {isPaying ? (
@@ -946,7 +950,17 @@ export default function TrainingView({ onNavigate, userName, isDemo }: TrainingV
                             </p>
                           </div>
 
-                          {selectedDate && timesForDate.length > 0 ? (
+                          {selectedDate && slotsLoading ? (
+                            <div
+                              className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                              aria-busy="true"
+                            >
+                              <LoadingLabel label="Loading available times" />
+                              {Array.from({ length: 4 }).map((_, index) => (
+                                <Skeleton key={index} className="h-11 w-full" />
+                              ))}
+                            </div>
+                          ) : selectedDate && timesForDate.length > 0 ? (
                             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                               {timesForDate.map((slot) => {
                                 const active = selectedTime === slot.time;

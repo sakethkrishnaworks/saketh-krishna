@@ -77,6 +77,91 @@ html {
   }
 }
 
+/* Brand mark */
+.brand-mark {
+  display: block;
+  object-fit: contain;
+  flex: none;
+  user-select: none;
+}
+
+/* Skeleton + lazy-image loading */
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.skeleton,
+.img-skeleton {
+  background-color: rgba(255, 255, 255, 0.045);
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.04) 20%,
+    rgba(255, 255, 255, 0.12) 38%,
+    rgba(255, 255, 255, 0.04) 56%
+  );
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton {
+  border-radius: 2px;
+}
+
+.img-skeleton {
+  color: transparent;
+}
+
+.img-failed {
+  opacity: 0.35;
+}
+
+.is-loaded {
+  animation: image-fade-in 0.45s ease-out both;
+}
+
+@keyframes image-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .img-skeleton,
+  .is-loaded {
+    animation: none;
+  }
+}
+
+/* Keyboard-first navigation */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 400;
+  background: #ff6b2c;
+  color: #080808;
+  padding: 0.75rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 ::selection {
   background: #ffffff;
   color: #080808;

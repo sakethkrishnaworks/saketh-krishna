@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { ArrowUpRight, Check, Mail, Plus, ShoppingBag } from 'lucide-react';
 import { Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
+import SmartImage from './SmartImage';
+import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface CookbooksViewProps {
   cookbooks: Cookbook[];
@@ -120,19 +122,28 @@ export default function CookbooksView({
           </div>
         )}
 
-        <div className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4"
+          aria-busy={isLoading}
+        >
           {isLoading
-            ? Array.from({ length: 4 }).map((_, index) => (
-                <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4">
-                  <div className="aspect-[4/5] animate-pulse bg-white/[0.06]" />
-                  <div className="mt-5 h-3 w-2/3 animate-pulse bg-white/[0.06]" />
-                  <div className="mt-3 h-3 w-1/3 animate-pulse bg-white/[0.06]" />
-                </div>
-              ))
+            ? (
+              <>
+                <LoadingLabel label="Loading the cookbook catalogue" />
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4" aria-hidden="true">
+                    <Skeleton className="aspect-[4/5] w-full" />
+                    <Skeleton className="mt-5 h-3 w-2/3" />
+                    <SkeletonText lines={2} className="mt-4" lineClassName="h-2.5" />
+                    <Skeleton className="mt-5 h-9 w-full" />
+                  </div>
+                ))}
+              </>
+            )
             : filteredCookbooks.map((book, index) => (
                 <article key={book.id} className="group flex flex-col bg-[#0b0b0b]">
                   <div className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
-                    <img
+                    <SmartImage
                       src={book.image}
                       alt={book.title}
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"

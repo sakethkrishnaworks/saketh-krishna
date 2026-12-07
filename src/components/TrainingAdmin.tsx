@@ -45,6 +45,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { authedFetch } from '../lib/api';
 import { useToast } from './ToastProvider';
+import { LoadingLabel, SkeletonRows } from './Skeleton';
 import TrainingCalendar from './TrainingCalendar';
 import TrainingPackagesAdmin from './TrainingPackagesAdmin';
 
@@ -798,8 +799,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-white/40">
-            <Loader2 className="h-5 w-5 animate-spin" />
+          <div className="p-4" aria-busy="true">
+            <LoadingLabel label="Loading training bookings" />
+            <SkeletonRows rows={5} rowClassName="h-16" />
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="py-16 text-center">
