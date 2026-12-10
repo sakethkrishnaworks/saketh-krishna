@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Ban,
   CalendarDays,
+  CalendarPlus,
   Check,
   CheckCircle2,
   Clock3,
@@ -16,9 +17,11 @@ import {
   RotateCcw,
   Search,
   UserX,
+  X,
 } from 'lucide-react';
 import { TrainingBooking, TrainingSlot } from '../types';
 import {
+  TRAINING_BOOKING_HORIZON_DAYS,
   TRAINING_DEPOSIT,
   TRAINING_TIMES,
   TRAINING_UPDATED_EVENT,
@@ -39,6 +42,8 @@ import {
   saveDemoSlots,
   shiftMonth,
   toLocalDateString,
+  toTrainingDateString,
+  trainingSlotTime,
   updateDemoBooking,
   upsertDemoSlot,
 } from '../lib/training';
@@ -57,6 +62,10 @@ interface TrainingAdminProps {
 type BookingFilter = 'all' | 'confirmed' | 'attended' | 'no_show' | 'pending';
 
 const STANDARD_TIMES = ['09:00', '11:30', '16:30'];
+const CUSTOM_INPUT_CLASS =
+  'w-full border border-white/15 bg-[#080808] px-3.5 py-2.5 font-sans text-sm text-white [color-scheme:dark] placeholder:text-white/25 focus:border-white focus:outline-none';
+const CUSTOM_LABEL_CLASS =
+  'mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45';
 
 const STATUS_LABELS: Record<TrainingBooking['status'], string> = {
   pending_payment: 'Awaiting payment',
@@ -73,6 +82,22 @@ function statusClasses(status: TrainingBooking['status']): string {
   return 'border-dashed border-white/25 text-white/60';
 }
 
+function slotTone(status: TrainingSlot['status'], past: boolean): string {
+  if (past) return 'cursor-not-allowed border-white/[0.06] text-white/15';
+  if (status === 'open') return 'border-white/45 bg-white/[0.07] text-white';
+  if (status === 'booked') return 'cursor-not-allowed border-white bg-white text-[#080808]';
+  if (status === 'held') return 'cursor-not-allowed border-dashed border-white/30 text-white/50';
+  return 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70';
+}
+
+function SlotStateIcon({ status, saving }: { status: TrainingSlot['status']; saving: boolean }) {
+  if (saving) return <Loader2 className="h-2 w-2 animate-spin" />;
+  if (status === 'open') return <Check className="h-2 w-2" />;
+  if (status === 'booked') return <CreditCard className="h-2 w-2" />;
+  if (status === 'held') return <Clock3 className="h-2 w-2" />;
+  return <Ban className="h-2 w-2" />;
+}
+
 export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminProps) {
   const { toast, confirm } = useToast();
   const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
@@ -84,6 +109,14 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [loading, setLoading] = useState(true);
   const [savingSlot, setSavingSlot] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customDate, setCustomDate] = useState(() => toTrainingDateString());
+  const [customTime, setCustomTime] = useState('');
+  const [addingCustom, setAddingCustom] = useState(false);
+  const customMaxDate = useMemo(
+    () => toTrainingDateString(new Date(Date.now() + TRAINING_BOOKING_HORIZON_DAYS * 86_400_000)),
+    []
+  );
   const [filter, setFilter] = useState<BookingFilter>('all');
   const [query, setQuery] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
@@ -239,8 +272,8 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     (slot) => slot.status === 'open' && !isTrainingSlotPast(slot.date, slot.time)
   ).length;
 
-  const persistSlot = async (slot: TrainingSlot) => {
-    if (slot.status === 'booked' || slot.status === 'held') return;
+  const persistSlot = async (slot: TrainingSlot): Promise<boolean> => {
+    if (slot.status === 'booked' || slot.status === 'held') return false;
     setSavingSlot(slot.id);
     try {
       if (isDemo) {
@@ -265,9 +298,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             : [...current, slot];
         });
       }
+      return true;
     } catch (err) {
       console.error('Training slot save failed:', err);
       toast('Could not update this slot.', 'error');
+      return false;
     } finally {
       setSavingSlot(null);
     }
@@ -283,6 +318,114 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       time,
       status: nextStatus,
     });
+  };
+
+  const extraSlotsFor = (date: string): TrainingSlot[] =>
+    slots
+      .filter((slot) => slot.date === date && !TRAINING_TIMES.includes(slot.time))
+      .sort((a, b) => a.time.localeCompare(b.time));
+
+  const removeSlot = async (slot: TrainingSlot) => {
+    if (slot.status === 'booked' || slot.status === 'held') return;
+    if (slot.status === 'open') {
+      const ok = await confirm(
+        `Remove the open ${formatTrainingTime(slot.time)} slot on ${formatTrainingDate(slot.date)}?`
+      );
+      if (!ok) return;
+    }
+    setSavingSlot(slot.id);
+    try {
+      if (isDemo) {
+        const next = getDemoSlots().filter((entry) => entry.id !== slot.id);
+        saveDemoSlots(next);
+        setSlots(next);
+      } else {
+        const { error } = await supabase.from('training_slots').delete().eq('id', slot.id);
+        if (error) throw error;
+        setSlots((current) => current.filter((entry) => entry.id !== slot.id));
+      }
+      toast(
+        `${formatTrainingTime(slot.time)} removed from ${formatTrainingDate(slot.date)}.`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Training slot removal failed:', err);
+      toast('Could not remove this slot.', 'error');
+    } finally {
+      setSavingSlot(null);
+    }
+  };
+
+  const openCustomFor = (date: string) => {
+    setCustomDate(date);
+    setCustomOpen(true);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('custom-slot-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  };
+
+  const addCustomSlot = async (event: FormEvent) => {
+    event.preventDefault();
+    if (addingCustom) return;
+    const time = customTime.slice(0, 5);
+    const today = toTrainingDateString();
+
+    if (!customDate || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+      toast('Choose a valid date and start time.', 'warning');
+      return;
+    }
+    if (customDate < today) {
+      toast('Choose today or a future date.', 'warning');
+      return;
+    }
+    if (customDate > customMaxDate) {
+      toast(`Choose a date within the next ${TRAINING_BOOKING_HORIZON_DAYS} days.`, 'warning');
+      return;
+    }
+    if (trainingSlotTime(customDate, time) <= Date.now()) {
+      toast('Choose a time later today or a future date.', 'warning');
+      return;
+    }
+    if (TRAINING_TIMES.includes(time)) {
+      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
+      setCustomOpen(false);
+      toast(
+        `${formatTrainingTime(time)} is already a standard slot. Tap it on the calendar to open it.`,
+        'info'
+      );
+      return;
+    }
+
+    const id = makeTrainingSlotId(customDate, time);
+    const existing = slots.find((slot) => slot.id === id);
+    if (existing?.status === 'booked' || existing?.status === 'held') {
+      toast('That time is already booked or on hold. Choose another time.', 'error');
+      return;
+    }
+    if (existing?.status === 'open') {
+      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
+      setCustomOpen(false);
+      toast(`${formatTrainingTime(time)} is already open on ${formatTrainingDate(customDate)}.`, 'info');
+      return;
+    }
+
+    setAddingCustom(true);
+    const saved = await persistSlot({
+      id,
+      date: customDate,
+      time,
+      status: 'open',
+    });
+    setAddingCustom(false);
+
+    if (saved) {
+      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
+      setCustomTime('');
+      setCustomOpen(false);
+      toast(`${formatTrainingTime(time)} opened on ${formatTrainingDate(customDate)}.`, 'success');
+    }
   };
 
   const publishStandard = async () => {
@@ -579,11 +722,85 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </div>
 
       {/* Availability */}
+      {customOpen && (
+        <section
+          id="custom-slot-form"
+          className="border border-white/10 bg-[#0b0b0b] p-5 md:p-6"
+          aria-label="Add a custom consultation time"
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-md">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                Custom time
+              </p>
+              <h3 className="mt-1 font-serif text-2xl text-white">Open any time that fits</h3>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">
+                The calendar always shows 09:00, 11:30, 14:00 and 16:30. Add any other start time
+                here and it shows up in the public booking calendar.
+              </p>
+            </div>
+
+            <form onSubmit={addCustomSlot} className="grid flex-1 gap-3 sm:grid-cols-[1fr_1fr_auto] lg:max-w-xl">
+              <div>
+                <label htmlFor="custom-slot-date" className={CUSTOM_LABEL_CLASS}>
+                  Date
+                </label>
+                <input
+                  id="custom-slot-date"
+                  type="date"
+                  required
+                  value={customDate}
+                  min={toTrainingDateString()}
+                  max={customMaxDate}
+                  onChange={(event) => setCustomDate(event.target.value)}
+                  className={CUSTOM_INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="custom-slot-time" className={CUSTOM_LABEL_CLASS}>
+                  Start time
+                </label>
+                <input
+                  id="custom-slot-time"
+                  type="time"
+                  required
+                  step={300}
+                  value={customTime}
+                  onChange={(event) => setCustomTime(event.target.value)}
+                  className={CUSTOM_INPUT_CLASS}
+                />
+              </div>
+              <div className="flex items-end gap-2">
+                <button
+                  type="submit"
+                  disabled={addingCustom}
+                  className="inline-flex h-[42px] items-center gap-2 bg-white px-4 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                >
+                  {addingCustom ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  Open slot
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomOpen(false)}
+                  className="inline-flex h-[42px] items-center border border-white/15 px-4 text-[9px] font-bold uppercase tracking-[0.16em] text-white/50 transition-colors hover:border-white/40 hover:text-white"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      )}
+
       <TrainingCalendar
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         eyebrow="Consultation availability"
-        description="Tap any time box to open or close it. Booked and held slots stay locked."
+        description="Tap any time box to open or close it, or use + to add a custom time. Booked and held slots stay locked."
         isLoading={loading}
         canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
         canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
@@ -593,6 +810,19 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             <span className="border border-white/15 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
               {openSlotCount} open
             </span>
+            <button
+              onClick={() => setCustomOpen((open) => !open)}
+              className={`inline-flex items-center gap-2 border px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                customOpen
+                  ? 'border-white text-white'
+                  : 'border-white/20 text-white/70 hover:border-white/50 hover:text-white'
+              }`}
+              aria-expanded={customOpen}
+              aria-controls="custom-slot-form"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              Custom time
+            </button>
             <button
               onClick={() => void publishStandard()}
               disabled={publishing}
@@ -676,34 +906,73 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           ? 'Open — click to close'
                           : 'Closed — click to open'
                       }
-                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${
+                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${slotTone(
+                        status,
                         past
-                          ? 'cursor-not-allowed border-white/[0.06] text-white/15'
-                          : status === 'open'
-                          ? 'border-white/45 bg-white/[0.07] text-white'
-                          : status === 'booked'
-                          ? 'cursor-not-allowed border-white bg-white text-[#080808]'
-                          : status === 'held'
-                          ? 'cursor-not-allowed border-dashed border-white/30 text-white/50'
-                          : 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70'
-                      }`}
+                      )}`}
                     >
                       <span>{time.slice(0, 5)}</span>
-                      {saving ? (
-                        <Loader2 className="h-2 w-2 animate-spin" />
-                      ) : status === 'open' ? (
-                        <Check className="h-2 w-2" />
-                      ) : status === 'booked' ? (
-                        <CreditCard className="h-2 w-2" />
-                      ) : status === 'held' ? (
-                        <Clock3 className="h-2 w-2" />
-                      ) : (
-                        <Ban className="h-2 w-2" />
-                      )}
+                      <SlotStateIcon status={status} saving={saving} />
                     </button>
                   );
                 })}
+
+                {extraSlotsFor(day.date).map((slot) => {
+                  const past = day.isPast || isTrainingSlotPast(slot.date, slot.time);
+                  const locked = slot.status === 'booked' || slot.status === 'held';
+                  const saving = savingSlot === slot.id;
+                  return (
+                    <div key={slot.id} className="flex min-h-[18px] items-stretch gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleSlot(slot.date, slot.time)}
+                        disabled={locked || past || saving}
+                        aria-label={`${formatTrainingTime(slot.time)} ${past ? 'past' : slot.status}`}
+                        title={
+                          past
+                            ? 'Past slot'
+                            : locked
+                            ? 'Booked or held — cannot change'
+                            : slot.status === 'open'
+                            ? 'Open — click to close'
+                            : 'Closed — click to open'
+                        }
+                        className={`flex min-w-0 flex-1 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${slotTone(
+                          slot.status,
+                          past
+                        )}`}
+                      >
+                        <span>{slot.time.slice(0, 5)}</span>
+                        <SlotStateIcon status={slot.status} saving={saving} />
+                      </button>
+                      {!locked && !past && (
+                        <button
+                          type="button"
+                          onClick={() => void removeSlot(slot)}
+                          disabled={saving}
+                          aria-label={`Remove custom time ${formatTrainingTime(slot.time)} on ${formatTrainingDate(slot.date)}`}
+                          title="Remove custom time"
+                          className="flex w-3.5 shrink-0 items-center justify-center border border-white/10 text-white/25 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
+                        >
+                          <X className="h-2 w-2" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+
+              {!day.isPast && (
+                <button
+                  type="button"
+                  onClick={() => openCustomFor(day.date)}
+                  className="mt-0.5 flex w-full items-center justify-center border border-dashed border-white/10 py-0.5 text-white/25 transition-colors hover:border-white/35 hover:text-white/70"
+                  aria-label={`Add a custom time on ${day.month} ${day.day}`}
+                  title="Add a custom time"
+                >
+                  <Plus className="h-2.5 w-2.5" />
+                </button>
+              )}
             </div>
           );
         }}
