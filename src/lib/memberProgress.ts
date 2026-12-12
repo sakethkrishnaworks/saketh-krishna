@@ -10,14 +10,58 @@ export interface CoachingMember {
 }
 export interface WeightEntry { id: string; logged_on: string; weight_kg: number; }
 export interface ProgressPhoto { id: string; month: string; created_at: string; }
+export type MemberMood = 'motivated' | 'steady' | 'unmotivated';
+export interface MemberCheckin {
+  id: string;
+  user_id: string;
+  checkin_on: string;
+  mood: MemberMood;
+  note: string | null;
+  quote: string;
+  quote_source: 'curated' | 'ai';
+  created_at: string;
+}
 export interface MemberDashboardData {
   member: CoachingMember | null;
   weights: WeightEntry[];
   photos: ProgressPhoto[];
+  checkins: MemberCheckin[];
+  checkinsReady: boolean;
   today: string;
 }
+export interface MemberCheckinStatus {
+  eligible: boolean;
+  today: string;
+  checkin: MemberCheckin | null;
+}
+export const MEMBER_MOODS: ReadonlyArray<{ id: MemberMood; label: string; hint: string }> = [
+  { id: 'motivated', label: 'Motivated', hint: 'Ready to push' },
+  { id: 'steady', label: 'Steady', hint: 'Keeping the routine' },
+  { id: 'unmotivated', label: 'Unmotivated', hint: 'Running low' },
+];
+export const MEMBER_CHECKIN_MAX_NOTE = 280;
+export const MEMBER_CHECKIN_EVENT = 'fitkaizen:member-checkin';
+export const MEMBER_CHECKIN_SAVED_EVENT = 'fitkaizen:member-checkin-saved';
 export const MAX_PROGRESS_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PROGRESS_BUCKET = 'member-progress';
+
+export function isMemberMood(value: unknown): value is MemberMood {
+  return value === 'motivated' || value === 'steady' || value === 'unmotivated';
+}
+export function moodLabel(mood: MemberMood): string {
+  return MEMBER_MOODS.find((entry) => entry.id === mood)?.label ?? 'Steady';
+}
+/** Validates an optional free-text note and returns the cleaned value or an error. */
+export function validateCheckinNote(value: unknown): { note: string | null; error?: string } {
+  if (value === undefined || value === null) return { note: null };
+  if (typeof value !== 'string') return { note: null, error: 'Your note must be text.' };
+  const note = value.replace(/\s+/g, ' ').trim();
+  if (!note) return { note: null };
+  if (note.length > MEMBER_CHECKIN_MAX_NOTE) {
+    return { note: null, error: `Keep your note under ${MEMBER_CHECKIN_MAX_NOTE} characters.` };
+  }
+  return { note };
+}
 
 export function memberToday(now = new Date()): string {
   return new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10);

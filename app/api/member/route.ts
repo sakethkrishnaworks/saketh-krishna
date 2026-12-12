@@ -14,11 +14,14 @@ export async function GET(request: NextRequest) {
   }
   const { data: member, error } = await auth.db.from('coaching_members').select('*').eq('user_id', userId).maybeSingle();
   if (error) return memberError('Your dashboard is being prepared. Please contact your coach.', 503);
-  if (!member) return NextResponse.json({ member: null, weights: [], photos: [], today: memberToday() }, { headers: MEMBER_PRIVATE_HEADERS });
-  const [weights, photos] = await Promise.all([
+  if (!member) return NextResponse.json({ member: null, weights: [], photos: [], checkins: [], checkinsReady: false, today: memberToday() }, { headers: MEMBER_PRIVATE_HEADERS });
+  const [weights, photos, checkins] = await Promise.all([
     auth.db.from('member_weights').select('id, logged_on, weight_kg').eq('user_id', userId).order('logged_on', { ascending: false }).limit(366),
     auth.db.from('member_photos').select('id, month, created_at').eq('user_id', userId).order('month', { ascending: false }).limit(60),
+    auth.db.from('member_checkins').select('id, user_id, checkin_on, mood, note, quote, quote_source, created_at').eq('user_id', userId).order('checkin_on', { ascending: false }).limit(30),
   ]);
   if (weights.error || photos.error) return memberError('Progress could not be loaded. Please try again.', 503);
-  return NextResponse.json({ member, weights: (weights.data ?? []).map(row => ({ ...row, weight_kg: Number(row.weight_kg) })).reverse(), photos: photos.data ?? [], today: memberToday() }, { headers: MEMBER_PRIVATE_HEADERS });
+  // Check-ins are additive: if that migration has not been run yet, the rest of
+  // the dashboard must keep working instead of returning an error.
+  return NextResponse.json({ member, weights: (weights.data ?? []).map(row => ({ ...row, weight_kg: Number(row.weight_kg) })).reverse(), photos: photos.data ?? [], checkins: checkins.error ? [] : checkins.data ?? [], checkinsReady: !checkins.error, today: memberToday() }, { headers: MEMBER_PRIVATE_HEADERS });
 }

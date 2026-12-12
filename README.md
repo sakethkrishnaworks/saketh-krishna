@@ -116,4 +116,12 @@ Member flow: **My dashboard → Sign in with Google**. An activated member can l
 
 The member dashboard does not automatically activate after payment or send email invitations. Coaching enrolment is a manual decision after the consultation. Personal photos are never copied to public transformation stories.
 
-`npm test` includes member isolation, coach-only activation, attended-consultation checks, weight validation and upserts, paused access, monthly photo limits, consent, image sanitisation, private photo reads and owner-only deletion.
+### Daily check-ins and intentions
+
+Run `scripts/member-checkin-migration.sql` in the Supabase SQL editor after the member dashboard migration. It adds `member_checkins` with owner/admin read access and no browser write access.
+
+After an active member signs in, the site asks **How was your day?** once per India Standard Time day. The member chooses Motivated, Steady or Unmotivated, can add an optional note up to 280 characters, and receives one short intention. The same check-in and quote are reused for the rest of the day, including on another device, and the dashboard keeps a small recent-check-in history. Coaches can read the mood, note and quote from **Admin → Members → View progress**.
+
+Quotes use a curated, mood-aware Fit Kaizen library by default. Set `OPENAI_API_KEY` (plus optional `OPENAI_MODEL` and `OPENAI_BASE_URL` for an OpenAI-compatible provider) to generate a personalised line instead; if the provider is missing, slow or returns an unusable answer, the curated line is saved automatically. When AI is enabled, the member's first name, mood, date and optional note are sent to that provider. Check-ins are in-app only: there are no browser notification permissions or background push schedules.
+
+`npm test` includes member isolation, coach-only activation, attended-consultation checks, weight validation and upserts, paused access, monthly photo limits, consent, image sanitisation, private photo reads, owner-only deletion, daily check-in limits, mood/note validation, quote sanitisation and the AI-to-curated fallback.

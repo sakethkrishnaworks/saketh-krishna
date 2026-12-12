@@ -3,9 +3,17 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, CalendarDays, Camera, Check, LockKeyhole, Scale } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
-import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MemberDashboardData, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
+import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MEMBER_CHECKIN_EVENT, MEMBER_CHECKIN_SAVED_EVENT, MemberDashboardData, moodLabel, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
 import MemberProgress from './MemberProgress';
 import { LoadingLabel, Skeleton } from './Skeleton';
+
+function checkinDayLabel(value: string, long = false): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return value;
+  return date.toLocaleDateString('en-IN', long
+    ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }
+    : { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
 
 export default function MemberDashboard({ userId, onLogin, onNavigate }: { userId?: string; onLogin: () => void; onNavigate: (tab: ActiveTab) => void }) {
   const [data, setData] = useState<MemberDashboardData | null>(null);
@@ -35,9 +43,16 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
     void refresh();
     return () => { generation.current++; };
   }, [userId, refresh]);
+  useEffect(() => {
+    const onCheckinSaved = () => { void refresh(); };
+    window.addEventListener(MEMBER_CHECKIN_SAVED_EVENT, onCheckinSaved);
+    return () => window.removeEventListener(MEMBER_CHECKIN_SAVED_EVENT, onCheckinSaved);
+  }, [refresh]);
   const member = data?.member;
   const writable = Boolean(member && canLogProgress(member, data.today));
   const currentPhoto = data?.photos.find(photo => photo.month === photoMonth(data.today));
+  const todayCheckin = data ? data.checkins.find(entry => entry.checkin_on === data.today) ?? null : null;
+  const recentCheckins = data?.checkins.slice(0, 7) ?? [];
   const saveWeight = async (event: FormEvent) => {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError(''); setNotice('');
@@ -92,6 +107,33 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
       : member && member.user_id === userId ? <>
         <div className="member-program"><div><span className="coaching-eyebrow">{member.status === 'active' ? 'Your program' : 'Program paused'}</span><h2>{member.program_title}</h2><p>{member.display_name} · Started {member.starts_on}</p></div><Activity size={30} /></div>
         {!writable && <p className="member-alert">{member.status === 'paused' ? 'Your program is paused. Your history remains available; ask your coach to resume logging.' : 'Your program starts soon. Logging opens on your start date.'}</p>}
+        {data.checkinsReady && writable && <section className="member-panel member-intention" aria-labelledby="member-intention-title">
+          <div className="member-intention-head">
+            <div>
+              <p className="coaching-eyebrow">Daily check-in · {checkinDayLabel(data.today, true)}</p>
+              <h2 id="member-intention-title">{todayCheckin ? 'Today’s intention' : 'How was your day?'}</h2>
+            </div>
+            {todayCheckin && <span className={`member-mood-pill mood-${todayCheckin.mood}`}>{moodLabel(todayCheckin.mood)}</span>}
+          </div>
+          {todayCheckin ? <>
+            <blockquote className="member-intention-quote">“{todayCheckin.quote}”</blockquote>
+            {todayCheckin.note && <p className="member-intention-note"><span>Your note</span>{todayCheckin.note}</p>}
+            <div className="member-intention-foot">
+              <span>Saved privately. A new check-in opens tomorrow.</span>
+              <span className="member-intention-saved"><Check size={16} /> Shared with your coach</span>
+            </div>
+          </> : <>
+            <p className="member-muted">A ten-second pause before the day. Tell us how you’re arriving, and you’ll get a short intention for today. Your coach can see the pattern over time.</p>
+            <div className="member-intention-foot">
+              <span>One check-in per day, in India Standard Time.</span>
+              <button onClick={() => window.dispatchEvent(new Event(MEMBER_CHECKIN_EVENT))}>Check in now</button>
+            </div>
+          </>}
+          {recentCheckins.length > 0 && <div className="member-intention-history">
+            <p>Recent check-ins</p>
+            <ol>{recentCheckins.map(entry => <li key={entry.id}><span className={`member-mood-dot mood-${entry.mood}`} aria-hidden="true" /><span>{checkinDayLabel(entry.checkin_on)}</span><span>{moodLabel(entry.mood)}</span></li>)}</ol>
+          </div>}
+        </section>}
         <div className="member-stats">{[
           ['Latest weight', data.weights.length ? `${data.weights.at(-1)!.weight_kg.toFixed(2)} kg` : 'Not logged yet'],
           ['First shown weight', data.weights.length ? `${data.weights[0].weight_kg.toFixed(2)} kg` : 'Your first entry'],

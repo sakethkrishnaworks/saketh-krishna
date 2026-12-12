@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import MemberDashboard from './components/MemberDashboard';
+import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
 import HomeView from './components/HomeView';
 import CookbooksView from './components/CookbooksView';
@@ -570,6 +571,8 @@ function AppContent() {
           {authError}
         </div>
       )}
+
+      <DailyCheckin userId={user?.id} />
 
       <main id="main-content" className="flex-grow scroll-mt-24">
         {activeTab === 'home' && (
