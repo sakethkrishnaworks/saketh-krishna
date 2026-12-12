@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Minus, Dumbbell, Utensils, Activity } from 'lucide-react';
 import { ActiveTab, Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
@@ -17,9 +17,30 @@ interface HomeViewProps {
   isLoading?: boolean;
 }
 
+const ATHLETE_PORTRAIT = '/images/coaching/athlete-portrait.jpg';
+const HERO_ROTATION_MS = 6000;
+
 export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading }: HomeViewProps) {
   const { content } = useSiteContent();
   const [openFaq, setOpenFaq] = useState<string | null>(null);
+  const primaryHero = content.global.heroImage || ATHLETE_PORTRAIT;
+  const heroImages = primaryHero === ATHLETE_PORTRAIT ? [primaryHero] : [primaryHero, ATHLETE_PORTRAIT];
+  const heroSlideCount = heroImages.length;
+  const [activeHero, setActiveHero] = useState(0);
+
+  useEffect(() => {
+    setActiveHero(0);
+  }, [primaryHero]);
+
+  useEffect(() => {
+    if (heroSlideCount < 2) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActiveHero((index) => (index + 1) % heroSlideCount);
+    }, HERO_ROTATION_MS);
+    return () => window.clearInterval(timer);
+  }, [heroSlideCount]);
+
   const go = (tab: ActiveTab) => { onNavigate(tab); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   return (
     <div className="coaching-public">
@@ -40,11 +61,26 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
           </div>
         </div>
         <div className="coaching-hero-image">
-          <SmartImage
-            src={content.global.heroImage}
-            alt="Saketh Krishna, founder and nutrition coach"
-            eager
-          />
+          <div className="coaching-hero-media">
+            <div
+              className="coaching-hero-track"
+              style={{ transform: `translateX(-${activeHero * 100}%)` }}
+            >
+              {heroImages.map((src, index) => (
+                <div
+                  key={src}
+                  className="coaching-hero-slide"
+                  aria-hidden={index !== activeHero}
+                >
+                  <SmartImage
+                    src={src}
+                    alt="Saketh Krishna, founder and nutrition coach"
+                    eager
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
           <div className="coaching-photo-caption"><span>Saketh Krishna · Founder</span><p>Fit Kaizen</p></div>
         </div>
       </section>

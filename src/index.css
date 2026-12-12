@@ -566,10 +566,15 @@ button, a {
 .coaching-hero-image { display: flex; flex-direction: column; justify-content: center; padding: 6rem 1.5rem 2rem; }
 .coaching-hero-image > img { position: static; width: 100%; height: auto; max-height: 680px; object-fit: contain; object-position: center; }
 .coaching-hero-image::after { display: none; }
+.coaching-hero-media { position: relative; width: 100%; aspect-ratio: 896 / 1195; max-height: 680px; overflow: hidden; }
+.coaching-hero-track { display: flex; height: 100%; transition: transform 1s cubic-bezier(.22,.61,.36,1); }
+.coaching-hero-slide { flex: 0 0 100%; height: 100%; }
+.coaching-hero-slide img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .coaching-photo-caption { position: static; margin-top: 1.5rem; }
 .coaching-story-grid img { height: auto; object-fit: contain; }
 .coaching-book img { object-fit: contain; background: #101010; }
 .coaching-book > button:hover img { transform: none; }
+@media (prefers-reduced-motion: reduce) { .coaching-hero-track { transition: none; } }
 @media (max-width: 700px) { .coaching-hero-image { min-height: 0; padding: 1.5rem; } }
 
 /* Private member journal and coach enrolment workspace */
