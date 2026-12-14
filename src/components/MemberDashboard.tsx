@@ -1,11 +1,126 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, CalendarDays, Camera, Check, LockKeyhole, Scale } from 'lucide-react';
+import { Activity, CalendarDays, Camera, Check, Clock3, LockKeyhole, Scale, Video } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
-import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MEMBER_CHECKIN_EVENT, MEMBER_CHECKIN_SAVED_EVENT, MemberDashboardData, moodLabel, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
+import { formatTrainingDate, formatTrainingTime } from '../lib/training';
+import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MEMBER_CHECKIN_EVENT, MEMBER_CHECKIN_SAVED_EVENT, MemberConsultation, MemberDashboardData, moodLabel, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
 import MemberProgress from './MemberProgress';
 import { LoadingLabel, Skeleton } from './Skeleton';
+
+const CONSULTATION_STATUS_LABELS: Record<MemberConsultation['status'], string> = {
+  confirmed: 'Confirmed',
+  attended: 'Attended',
+  no_show: 'No-show',
+  cancelled: 'Cancelled',
+};
+
+function consultationDateParts(date: string): { day: string; month: string } {
+  const parsed = new Date(`${date}T12:00:00+05:30`);
+  if (!Number.isFinite(parsed.getTime())) return { day: '—', month: '' };
+  return {
+    day: parsed.toLocaleDateString('en-IN', { day: 'numeric', timeZone: 'Asia/Kolkata' }),
+    month: parsed.toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }),
+  };
+}
+
+function consultationNote(entry: MemberConsultation): string {
+  if (entry.status === 'attended') {
+    return entry.refundStatus === 'refunded'
+      ? 'Attended · deposit refunded'
+      : 'Attended · fee held as membership credit';
+  }
+  if (entry.status === 'no_show') return 'Marked as a no-show. The deposit was forfeited.';
+  if (entry.status === 'cancelled') return 'This consultation was cancelled.';
+  return 'This session date has passed. Ask your coach if you need a record.';
+}
+
+function ConsultationCard({ entry, today }: { entry: MemberConsultation; today: string }) {
+  const { day, month } = consultationDateParts(entry.date);
+  const upcoming = entry.status === 'confirmed' && entry.date >= today;
+  const canJoin = Boolean(entry.meetingLink) && upcoming;
+  return (
+    <article className="member-consultation">
+      <div className="member-consultation-date" aria-hidden="true">
+        <strong>{day}</strong>
+        <span>{month}</span>
+      </div>
+      <div className="member-consultation-body">
+        <div className="member-consultation-title">
+          <h3>{entry.packageTitle}</h3>
+          <span className={`member-consultation-status status-${entry.status}`}>
+            {CONSULTATION_STATUS_LABELS[entry.status]}
+          </span>
+        </div>
+        <p className="member-consultation-when">
+          <Clock3 size={14} />
+          {formatTrainingTime(entry.time)} IST · {formatTrainingDate(entry.date)}
+        </p>
+        {canJoin ? (
+          <a
+            className="coaching-button member-consultation-join"
+            href={entry.meetingLink ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Video size={15} />
+            Join meeting
+          </a>
+        ) : upcoming ? (
+          <p className="member-consultation-note">
+            Your meeting link will appear here once your coach sends it. You will also receive it
+            by email.
+          </p>
+        ) : (
+          <p className="member-consultation-note">{consultationNote(entry)}</p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function MemberConsultations({ consultations, today }: { consultations: MemberConsultation[]; today: string }) {
+  if (!consultations.length) return null;
+  const sortByTime = (a: MemberConsultation, b: MemberConsultation) =>
+    a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
+  const upcoming = consultations
+    .filter((entry) => entry.status === 'confirmed' && entry.date >= today)
+    .sort(sortByTime);
+  const past = consultations.filter(
+    (entry) => !(entry.status === 'confirmed' && entry.date >= today)
+  );
+
+  return (
+    <section className="member-panel member-consultations" aria-labelledby="member-consultations-title">
+      <div className="member-panel-heading">
+        <div>
+          <p className="coaching-eyebrow">Consultations</p>
+          <h2 id="member-consultations-title">Your sessions<span>.</span></h2>
+        </div>
+        <span className="member-private"><CalendarDays size={16} /> Times in IST</span>
+      </div>
+      {upcoming.length > 0 ? (
+        <div className="member-consultation-list">
+          {upcoming.map((entry) => (
+            <ConsultationCard key={entry.id} entry={entry} today={today} />
+          ))}
+        </div>
+      ) : (
+        <p className="member-muted">No upcoming consultation.</p>
+      )}
+      {past.length > 0 && (
+        <details className="member-consultation-history">
+          <summary>Past consultations ({past.length})</summary>
+          <div className="member-consultation-list">
+            {past.map((entry) => (
+              <ConsultationCard key={entry.id} entry={entry} today={today} />
+            ))}
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
 
 function checkinDayLabel(value: string, long = false): string {
   const date = new Date(`${value}T00:00:00Z`);
@@ -103,8 +218,10 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
           <Skeleton className="h-72 w-full" />
         </div>
       </div>
-      : data && !member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Your next chapter starts with your coach.</h2><p>You’re signed in. After you attend a consultation and agree on your program, your coach will activate this dashboard for your registered account.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
-      : member && member.user_id === userId ? <>
+      : data ? <>
+        <MemberConsultations consultations={data.consultations ?? []} today={data.today} />
+        {!member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Your next chapter starts with your coach.</h2><p>You’re signed in. After you attend a consultation and agree on your program, your coach will activate this dashboard for your registered account.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
+      : member.user_id === userId ? <>
         <div className="member-program"><div><span className="coaching-eyebrow">{member.status === 'active' ? 'Your program' : 'Program paused'}</span><h2>{member.program_title}</h2><p>{member.display_name} · Started {member.starts_on}</p></div><Activity size={30} /></div>
         {!writable && <p className="member-alert">{member.status === 'paused' ? 'Your program is paused. Your history remains available; ask your coach to resume logging.' : 'Your program starts soon. Logging opens on your start date.'}</p>}
         {data.checkinsReady && writable && <section className="member-panel member-intention" aria-labelledby="member-intention-title">
@@ -146,6 +263,7 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
         </div>
         {removePhoto && <div className="member-alert" role="alert"><span>Remove the photo for {removePhoto.month.slice(0, 7)} from your private journal?</span><button onClick={() => void deletePhoto()} disabled={busy}>Remove photo</button><button onClick={() => setRemovePhoto(null)} disabled={busy}>Keep photo</button></div>}
         <MemberProgress weights={data.weights} photos={data.photos} onEdit={writable ? editWeight : undefined} onDelete={setRemovePhoto} busy={busy} />
+      </> : null}
       </> : null}
   </div></div>;
 }

@@ -11,12 +11,15 @@ import {
   CreditCard,
   Download,
   Loader2,
+  Mail,
   Phone,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   UserX,
+  Video,
   X,
 } from 'lucide-react';
 import { TrainingBooking, TrainingSlot } from '../types';
@@ -31,6 +34,7 @@ import {
   getDemoBookings,
   getDemoSlots,
   isTrainingSlotPast,
+  isValidEmail,
   makeTrainingSlotId,
   markDemoBookingsSeen,
   monthGridDates,
@@ -121,6 +125,10 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [query, setQuery] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
   const [actionId, setActionId] = useState<string | null>(null);
+  const [meetingFor, setMeetingFor] = useState<string | null>(null);
+  const [meetingLink, setMeetingLink] = useState('');
+  const [meetingEmail, setMeetingEmail] = useState('');
+  const [sendingMeeting, setSendingMeeting] = useState(false);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const knownBookingIds = useRef<Set<string>>(new Set());
@@ -553,6 +561,59 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     }
   };
 
+  const openMeetingForm = (booking: TrainingBooking) => {
+    setMeetingFor(booking.id);
+    setMeetingLink(booking.meetingLink ?? '');
+    setMeetingEmail(booking.clientEmail ?? '');
+  };
+
+  const handleSendMeeting = async (event: FormEvent, booking: TrainingBooking) => {
+    event.preventDefault();
+    if (sendingMeeting) return;
+    const link = meetingLink.trim();
+    const email = meetingEmail.trim().toLowerCase();
+
+    if (!/^https:\/\/\S+$/i.test(link)) {
+      toast('Enter a valid https:// Zoom or Google Meet link.', 'warning');
+      return;
+    }
+    if (email && !isValidEmail(email)) {
+      toast('Enter a valid client email address.', 'warning');
+      return;
+    }
+
+    setSendingMeeting(true);
+    try {
+      if (isDemo) {
+        updateDemoBooking(booking.id, {
+          meetingLink: link,
+          clientEmail: email || booking.clientEmail,
+          meetingSentAt: new Date().toISOString(),
+        });
+        setBookings(getDemoBookings());
+        toast('Demo meeting link saved to this booking.', 'success');
+      } else {
+        const response = await authedFetch('/api/admin/training/meeting', {
+          method: 'POST',
+          body: JSON.stringify({ bookingId: booking.id, meetingLink: link, clientEmail: email }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not send the meeting link.');
+        toast(
+          result.message || 'Meeting link saved.',
+          result.emailed ? 'success' : 'warning'
+        );
+        await loadData();
+      }
+      setMeetingFor(null);
+    } catch (err) {
+      console.error('Sending the consultation meeting link failed:', err);
+      toast(err instanceof Error ? err.message : 'Could not send the meeting link.', 'error');
+    } finally {
+      setSendingMeeting(false);
+    }
+  };
+
   const handleRelease = async (booking: TrainingBooking) => {
     const ok = await confirm(
       `Release the held slot for ${booking.clientName}? They have not paid the deposit.`
@@ -603,6 +664,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       return [
         booking.clientName,
         booking.phone,
+        booking.clientEmail ?? '',
         booking.packageTitle,
         booking.id,
         booking.razorpayPaymentId,
@@ -1110,6 +1172,15 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           <Phone className="h-3.5 w-3.5 text-white/35" />
                           {booking.phone}
                         </a>
+                        {booking.clientEmail && (
+                          <a
+                            href={`mailto:${booking.clientEmail}`}
+                            className="inline-flex items-center gap-2 break-all hover:text-white"
+                          >
+                            <Mail className="h-3.5 w-3.5 text-white/35" />
+                            {booking.clientEmail}
+                          </a>
+                        )}
                         <span className="inline-flex items-center gap-2">
                           <CreditCard className="h-3.5 w-3.5 text-white/35" />
                           {booking.packageTitle} &middot; ₹{booking.depositAmount} deposit
@@ -1122,6 +1193,17 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           <Clock3 className="h-3.5 w-3.5 text-white/35" />
                           {formatTrainingTime(booking.time)}
                         </span>
+                        {booking.meetingLink && (
+                          <a
+                            href={booking.meetingLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 text-white/70 hover:text-white"
+                          >
+                            <Video className="h-3.5 w-3.5 text-white/35" />
+                            {booking.meetingSentAt ? 'Meeting link emailed' : 'Meeting link saved'}
+                          </a>
+                        )}
                       </div>
 
                       <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
@@ -1131,6 +1213,22 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                     </div>
 
                     <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+                      {(booking.status === 'confirmed' || booking.status === 'attended') && (
+                        <button
+                          onClick={() =>
+                            meetingFor === booking.id ? setMeetingFor(null) : openMeetingForm(booking)
+                          }
+                          disabled={busy}
+                          className="inline-flex items-center gap-2 border border-white/30 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white/[0.06] disabled:opacity-40"
+                        >
+                          <Video className="h-3.5 w-3.5" />
+                          {booking.meetingSentAt
+                            ? 'Resend meeting link'
+                            : booking.meetingLink
+                            ? 'Send meeting link'
+                            : 'Add meeting link'}
+                        </button>
+                      )}
                       {booking.status === 'confirmed' && (
                         <>
                           <button
@@ -1186,6 +1284,70 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                       )}
                     </div>
                   </div>
+
+                  {meetingFor === booking.id && (
+                    <form
+                      onSubmit={(event) => void handleSendMeeting(event, booking)}
+                      className="mt-4 border border-white/15 bg-white/[0.03] p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                            <Video className="h-3.5 w-3.5" />
+                            Consultation meeting link
+                          </p>
+                          <p className="mt-1.5 text-[10px] leading-relaxed text-white/40">
+                            Saved to this booking, shown on the client dashboard, and emailed when
+                            Resend is configured.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setMeetingFor(null)}
+                          aria-label="Close meeting link form"
+                          className="text-white/45 transition-colors hover:text-white"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] lg:items-end">
+                        <label className="block">
+                          <span className={CUSTOM_LABEL_CLASS}>Zoom or Google Meet URL</span>
+                          <input
+                            type="url"
+                            required
+                            value={meetingLink}
+                            onChange={(event) => setMeetingLink(event.target.value)}
+                            placeholder="https://meet.google.com/..."
+                            className={CUSTOM_INPUT_CLASS}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className={CUSTOM_LABEL_CLASS}>Client email</span>
+                          <input
+                            type="email"
+                            value={meetingEmail}
+                            onChange={(event) => setMeetingEmail(event.target.value)}
+                            placeholder="client@example.com"
+                            className={CUSTOM_INPUT_CLASS}
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          disabled={sendingMeeting}
+                          className="inline-flex h-[42px] items-center justify-center gap-2 bg-white px-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                        >
+                          {sendingMeeting ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Send className="h-3.5 w-3.5" />
+                          )}
+                          {sendingMeeting ? 'Sending…' : 'Send to client'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </article>
               );
             })}

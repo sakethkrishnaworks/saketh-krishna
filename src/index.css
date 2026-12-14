@@ -650,5 +650,25 @@ button, a {
 .member-checkin-log h3 { font-family: var(--font-sans); font-size: 1.25rem; font-weight: 700; }
 .member-checkin-log .member-panel-heading { margin-bottom: .75rem; }
 .member-checkin-log td:last-child { min-width: 16rem; }
+.member-consultation-list { display: grid; gap: .75rem; }
+.member-consultation { display: flex; gap: 1.25rem; border: 1px solid #353535; background: #111; padding: 1rem; }
+.member-consultation-date { flex: none; width: 3.5rem; text-align: center; border-right: 1px solid #333; padding-right: 1rem; }
+.member-consultation-date strong { display: block; font-family: var(--font-serif); font-size: 2rem; line-height: 1; font-weight: 500; }
+.member-consultation-date span { display: block; margin-top: .25rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #aaa; }
+.member-consultation-body { flex: 1; min-width: 0; }
+.member-consultation-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.member-consultation-title h3 { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500; line-height: 1.3; }
+.member-consultation-when { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; color: #b4b4b4; font-size: .85rem; line-height: 1.6; }
+.member-consultation-status { border: 1px solid #444; padding: .25rem .5rem; font-size: .65rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.member-consultation-status.status-confirmed { border-color: #ff8c59; background: rgba(255, 107, 44, .1); color: #ffc2a5; }
+.member-consultation-status.status-attended { border-color: #3c6e52; color: #b7ddc5; }
+.member-consultation-status.status-no_show, .member-consultation-status.status-cancelled { border-color: #3a3a3a; color: #888; }
+.member-consultation-join { margin-top: .85rem; min-height: 44px; padding: .65rem 1rem; font-size: .8rem; gap: .5rem; }
+.member-consultation-note { margin-top: .7rem; color: #a9a9a9; font-size: .82rem; line-height: 1.7; }
+.member-consultation-history { border-top: 1px solid #2d2d2d; margin-top: 1.25rem; padding-top: 1rem; }
+.member-consultation-history summary { cursor: pointer; color: #bbb; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.member-consultation-history summary:hover { color: #fff; }
+.member-consultation-history .member-consultation-list { margin-top: 1rem; }
+@media (max-width: 650px) { .member-consultation { gap: .85rem; } .member-consultation-date { width: 2.75rem; padding-right: .75rem; } .member-consultation-date strong { font-size: 1.5rem; } .member-consultation-title h3 { font-size: 1.05rem; } }
 @media (max-width: 850px) { .member-stats { grid-template-columns: 1fr 1fr; } .member-photo-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 650px) { .member-heading, .member-panel-heading, .member-intention-head { flex-direction: column; align-items: start; } .member-entry-grid, .member-admin-form, .member-photo-grid { grid-template-columns: 1fr; } .member-welcome { padding: 1.5rem; } .member-stats > div { padding: 1rem; } .member-stats strong { font-size: 1.1rem; } }

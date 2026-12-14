@@ -29,6 +29,8 @@ Fill in `.env` (git-ignored — never commit secrets):
 | `SUPABASE_SERVICE_ROLE_KEY` | recommended | Server-only: verifies admins, records purchases server-side |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | yes | Razorpay key ID (safe for browser) |
 | `RAZORPAY_KEY_SECRET` | yes | Razorpay secret — **server only, never prefix with `NEXT_PUBLIC_`** |
+| `RESEND_API_KEY` | optional | Consultation confirmations and meeting-link emails |
+| `RESEND_FROM_EMAIL` | with Resend | Verified sender, e.g. `Fit Kaizen <hello@fitkaizen.com>` |
 | `GOOGLE_DRIVE_*` | optional | Admin PDF uploads to Google Drive |
 
 ## 3. Create the database + security
@@ -71,6 +73,14 @@ New consultation orders cost **₹299 / 29900 paise**, fixed server-side. The fe
 
 The optional `scripts/consultation-fee-migration.sql` aligns the database default for manual inserts; the application explicitly writes ₹299 without needing this migration. It does not alter existing bookings.
 
+### Meeting links and consultation email
+
+Run `scripts/consultation-meeting-migration.sql` after the base schema. It adds `client_email`, `meeting_link` and `meeting_sent_at` to `training_bookings` (the table remains admin-only under RLS). The client dashboard reads a client's own consultations through `/api/member`, scoped by account id or the email captured at guest checkout.
+
+Checkout now requires an email. After payment verification, the client receives a booking confirmation and the coaching team receives a new-booking alert. From **Admin → Training**, the coach pastes a Zoom or Google Meet URL and presses **Send to client**; the link is saved on the booking, shown on the client dashboard, and emailed.
+
+Email needs a [Resend](https://resend.com) account: set `RESEND_API_KEY`, `RESEND_FROM_EMAIL` to a verified sender, and optionally `RESEND_REPLY_TO` and `ADMIN_NOTIFICATION_EMAIL`. Admin rows in Supabase are notified automatically. Without a Resend key, the meeting link is still saved and shown on the client dashboard; the admin console reports that email is not configured. The `onboarding@resend.dev` test sender only delivers to the Resend account owner.
+
 `normalizeSiteContent` upgrades CMS snapshots using the old solo brand while retaining contact information and removing the old sample transformation/testimonial records. Current-brand CMS customisations remain effective. Coach bios, goals and benefits live in `src/lib/coachingContent.ts`.
 
 Validation: `npm run build` and `node --import tsx --test scripts/consultation-policy.test.ts`.
@@ -94,6 +104,7 @@ Admins bootstrap themselves by signing in with a whitelisted Google email (confi
 - Next.js 16 (App Router) + React 19 + Tailwind v4
 - Supabase (auth, Postgres, RLS, realtime)
 - Razorpay (payments)
+- Resend (consultation email)
 - Recharts (admin analytics)
 
 ## QA and regression checks

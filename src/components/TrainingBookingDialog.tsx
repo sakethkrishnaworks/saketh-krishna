@@ -12,6 +12,7 @@ import {
   CreditCard,
   Info,
   Loader2,
+  Mail,
   Phone,
   ShieldCheck,
   User,
@@ -28,6 +29,7 @@ import {
   formatTrainingTime,
   getDemoSlots,
   isTrainingSlotPast,
+  isValidEmail,
   isValidTrainingPhone,
   monthGridDates,
   monthGridRange,
@@ -47,7 +49,10 @@ type BookingStep = 'details' | 'payment' | 'confirmed';
 
 interface TrainingBookingDialogProps {
   trainingPackage: TrainingPackage;
+  /** A slot picked from the consultation calendar, preselected in the dialog. */
+  initialSlot?: Pick<TrainingSlot, 'date' | 'time'> | null;
   userName?: string;
+  userEmail?: string;
   isDemo: boolean;
   onClose: () => void;
   onChangePackage: () => void;
@@ -65,7 +70,9 @@ const FOCUSABLE =
 
 export default function TrainingBookingDialog({
   trainingPackage,
+  initialSlot,
   userName,
+  userEmail,
   isDemo,
   onClose,
   onChangePackage,
@@ -77,10 +84,18 @@ export default function TrainingBookingDialog({
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState('');
-  const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedTime, setSelectedTime] = useState('');
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const selected = initialSlot?.date.split('-').map(Number);
+    if (selected?.length === 3 && selected.every(Number.isFinite)) {
+      const [year, month] = selected;
+      return new Date(year, month - 1, 1, 12, 0, 0, 0);
+    }
+    return monthStart(new Date());
+  });
+  const [selectedDate, setSelectedDate] = useState(initialSlot?.date ?? '');
+  const [selectedTime, setSelectedTime] = useState(initialSlot?.time ?? '');
   const [clientName, setClientName] = useState(userName ?? '');
+  const [email, setEmail] = useState(userEmail ?? '');
   const [phone, setPhone] = useState('');
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
@@ -174,10 +189,13 @@ export default function TrainingBookingDialog({
     return () => document.removeEventListener('focusin', keepFocus);
   }, [mounted, isPaying]);
 
-  // Keep the name prefilled if auth resolves after the dialog opens.
+  // Keep the identity fields prefilled if auth resolves after the dialog opens.
   useEffect(() => {
     if (!clientName && userName) setClientName(userName);
   }, [clientName, userName]);
+  useEffect(() => {
+    if (!email && userEmail) setEmail(userEmail);
+  }, [email, userEmail]);
 
   const loadSlots = useCallback(async () => {
     availabilityRequest.current?.abort();
@@ -255,7 +273,10 @@ export default function TrainingBookingDialog({
   );
 
   // Select the first published date in the visible month, and keep the time valid.
+  // Wait for slots before validating so a prefilled calendar slot is not wiped
+  // during the first render while availability is still loading.
   useEffect(() => {
+    if (slotsLoading) return;
     const selectedIsVisible = calendarDays.some(
       (day) => day.inMonth && day.date === selectedDate
     );
@@ -265,12 +286,12 @@ export default function TrainingBookingDialog({
     );
     setSelectedDate(first?.date ?? '');
     setSelectedTime('');
-  }, [calendarDays, datesWithAvailability, selectedDate]);
+  }, [calendarDays, datesWithAvailability, selectedDate, slotsLoading]);
 
   useEffect(() => {
-    if (!selectedTime) return;
+    if (slotsLoading || !selectedTime) return;
     if (!timesForDate.some((slot) => slot.time === selectedTime)) setSelectedTime('');
-  }, [selectedTime, timesForDate]);
+  }, [selectedTime, timesForDate, slotsLoading]);
 
   const handleMonthChange = (next: Date) => {
     setVisibleMonth(next);
@@ -289,6 +310,10 @@ export default function TrainingBookingDialog({
     }
     if (!isValidTrainingPhone(phone)) {
       setError('Please enter a valid phone number with 10–15 digits.');
+      return;
+    }
+    if (!isValidEmail(email.trim())) {
+      setError('Please enter a valid email address for your confirmation and meeting link.');
       return;
     }
     if (!selectedDate || !selectedTime) {
@@ -327,6 +352,10 @@ export default function TrainingBookingDialog({
       setError('Please enter a valid phone number with 10–15 digits.');
       return;
     }
+    if (!isValidEmail(email.trim())) {
+      setError('Please enter a valid email address for your confirmation and meeting link.');
+      return;
+    }
     if (!acceptedPolicy) {
       setError('Please acknowledge the ₹299 consultation policy before continuing.');
       return;
@@ -351,6 +380,7 @@ export default function TrainingBookingDialog({
         packageTitle: trainingPackage.title,
         clientName: clientName.trim(),
         phone: phone.trim(),
+        clientEmail: email.trim().toLowerCase(),
         date: selectedDate,
         time: selectedTime,
         depositAmount: TRAINING_DEPOSIT,
@@ -384,6 +414,7 @@ export default function TrainingBookingDialog({
           packageId: trainingPackage.id,
           name: clientName.trim(),
           phone: phone.trim(),
+          email: email.trim().toLowerCase(),
           date: selectedDate,
           time: selectedTime,
         }),
@@ -409,7 +440,7 @@ export default function TrainingBookingDialog({
           order_id: order.order_id,
           name: 'Fit Kaizen',
           description: `${trainingPackage.title} consultation fee`,
-          prefill: { name: clientName.trim(), contact: phone.trim() },
+          prefill: { name: clientName.trim(), contact: phone.trim(), email: email.trim().toLowerCase() },
           theme: { color: '#080808' },
           handler: async (response: {
             razorpay_payment_id: string;
@@ -688,6 +719,31 @@ export default function TrainingBookingDialog({
                           />
                         </div>
                       </div>
+                      <div>
+                        <label
+                          htmlFor="training-booking-email"
+                          className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45"
+                        >
+                          Email
+                        </label>
+                        <div className="relative">
+                          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                          <input
+                            id="training-booking-email"
+                            type="email"
+                            required
+                            inputMode="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder="you@example.com"
+                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                          />
+                        </div>
+                        <p className="mt-1.5 text-[10px] leading-relaxed text-white/35">
+                          Your confirmation and meeting link are sent here.
+                        </p>
+                      </div>
                     </div>
 
                     <div className="mt-5 border border-white/10 bg-[#0b0b0b] p-4">
@@ -881,6 +937,7 @@ export default function TrainingBookingDialog({
                         <dd className="text-right">
                           <p className="text-sm text-white/85">{clientName.trim()}</p>
                           <p className="mt-0.5 text-[10px] text-white/40">{phone.trim()}</p>
+                          <p className="mt-0.5 break-all text-[10px] text-white/40">{email.trim()}</p>
                         </dd>
                       </div>
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
@@ -997,7 +1054,7 @@ export default function TrainingBookingDialog({
                 <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/50">
                   {isDemo
                     ? 'This is a demo booking. It is saved in this browser only, so the admin has not been notified.'
-                    : 'The admin has been notified with your details. Watch your phone for a confirmation message before the session.'}
+                    : `Your coach has been notified. A confirmation is on its way to ${confirmedBooking.clientEmail || email.trim()}; the meeting link will arrive there before the session and will also appear in My Dashboard.`}
                 </p>
                 {isDemo && (
                   <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
@@ -1012,6 +1069,7 @@ export default function TrainingBookingDialog({
                   {[
                     ['Client', confirmedBooking.clientName],
                     ['Phone', confirmedBooking.phone],
+                    ['Email', confirmedBooking.clientEmail || email.trim()],
                     ['Program', confirmedBooking.packageTitle],
                     [
                       'Consultation fee',
@@ -1041,10 +1099,10 @@ export default function TrainingBookingDialog({
                 <div className="mt-5 text-center">
                   <button
                     type="button"
-                    onClick={() => onNavigate('coaching')}
+                    onClick={() => onNavigate('training')}
                     className="inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white"
                   >
-                    Explore coaching programs
+                    Explore coaching &amp; nutrition
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                 </div>

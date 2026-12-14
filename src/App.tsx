@@ -12,7 +12,7 @@ import ServicesView from './components/ServicesView';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
 import ClientsView from './components/ClientsView';
-import TrainingView from './components/TrainingView';
+import ConsultationView from './components/ConsultationView';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import PurchaseLibraryView from './components/PurchaseLibraryView';
@@ -590,10 +590,19 @@ function AppContent() {
           <ClientsView onNavigate={setActiveTab} />
         )}
         {activeTab === 'training' && (
-          <TrainingView
+          <ConsultationView
             onNavigate={setActiveTab}
+            dietPlans={dietPlans}
+            coachingPlans={coachingPlans}
+            consultations={consultations}
+            courses={courses}
+            isSignedIn={Boolean(user)}
+            onLogin={handleLogin}
+            onAddToCart={handleAddToCart}
             userName={user?.user_metadata?.full_name || user?.email || ''}
+            userEmail={user?.email || ''}
             isDemo={catalogSource !== 'live'}
+            isCatalogLoading={isCatalogLoading}
           />
         )}
         {activeTab === 'cookbooks' && (

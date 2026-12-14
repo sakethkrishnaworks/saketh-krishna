@@ -406,6 +406,6 @@ export const FAQ_DATA: FaqItem[] = [
   { id: 'faq-start', question: 'Can I join as a beginner?', answer: 'Yes. Discuss your training history, available equipment and schedule during your consultation so the coaches can assess a suitable starting point.' },
   { id: 'faq-food', question: 'Do I need to give up the food I enjoy?', answer: 'The focus is practical nutrition and habits you can maintain. Share your preferences and dietary needs with your coach so meal guidance fits your routine.' },
   { id: 'faq-health', question: 'What if I have an injury or a medical condition?', answer: 'Share relevant limitations privately during your consultation. The coaches may request guidance or clearance from your treating clinician. Coaching does not replace medical treatment or physiotherapy.' },
-  { id: 'faq-consult', question: 'How do I book a consultation?', answer: 'Open Coaching, select a package and choose a published date and time. Review the current deposit and refund policy in the booking form before you pay.' },
+  { id: 'faq-consult', question: 'How do I book a consultation?', answer: 'Open Consultation, choose a coach, select a package and pick a published date and time. Review the current deposit and refund policy in the booking form before you pay.' },
   { id: 'faq-access', question: 'Where are my purchased cookbooks?', answer: 'Sign in with the same account used at checkout and open My Library. If a paid purchase is missing, contact support with your order ID before trying again.' },
 ];

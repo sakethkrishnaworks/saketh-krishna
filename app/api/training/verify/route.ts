@@ -3,9 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import {
   makeTrainingSlotId,
+  normalizeTrainingBooking,
 } from '../../../../src/lib/training';
 import { consultationPaymentTerms } from '../../../../src/lib/consultation';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
+import {
+  sendConsultationBookedEmail,
+  sendNewBookingAdminEmail,
+} from '../../../../src/lib/email';
 
 export const runtime = 'nodejs';
 
@@ -138,14 +143,30 @@ export async function POST(request: NextRequest) {
       return fail('Payment was received but the booking could not be confirmed. Please contact support.', 409);
     }
 
+    // Lock the slot before doing any slower email work.
     const { error: slotError } = await supabase
       .from('training_slots')
       .update({ status: 'booked', hold_expires_at: null })
       .eq('id', makeTrainingSlotId(booking.session_date, booking.session_time));
-
     if (slotError) {
       // The booking is paid; surface a support-worthy warning without losing it.
       console.error('Training slot could not be marked booked:', slotError);
+    }
+
+    // Notify both sides of the confirmation. A missing Resend key or provider
+    // error must never invalidate a paid booking.
+    const confirmedBooking = normalizeTrainingBooking(updated);
+    const { data: adminRows } = await supabase.from('admins').select('email').limit(20);
+    const adminEmails = [
+      ...(process.env.ADMIN_NOTIFICATION_EMAIL ?? '').split(','),
+      ...(adminRows ?? []).map((row) => String(row.email ?? '')),
+    ];
+    await Promise.allSettled([
+      sendConsultationBookedEmail(confirmedBooking),
+      sendNewBookingAdminEmail(confirmedBooking, adminEmails),
+    ]);
+
+    if (slotError) {
       return NextResponse.json(
         { verified: true, booking: updated, warning: 'Slot status could not be updated automatically.' },
         { headers: { 'Cache-Control': 'private, no-store' } }

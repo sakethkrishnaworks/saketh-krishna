@@ -271,6 +271,11 @@ export function isValidTrainingPhone(phone: string): boolean {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+/** A deliberately simple check shared by the form and the server route. */
+export function isValidEmail(email: string): boolean {
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
 const SLOT_STATUSES = new Set<TrainingSlotStatus>(['open', 'held', 'booked', 'closed']);
 const BOOKING_STATUSES = new Set<TrainingBookingStatus>([
   'pending_payment',
@@ -305,6 +310,7 @@ export function normalizeTrainingBooking(row: any): TrainingBooking {
     packageTitle: String(row?.package_title ?? row?.packageTitle ?? 'Training consultation'),
     clientName: String(row?.client_name ?? row?.clientName ?? ''),
     phone: String(row?.phone ?? ''),
+    clientEmail: row?.client_email ?? row?.clientEmail ?? null,
     date: String(row?.session_date ?? row?.date ?? ''),
     time: String(row?.session_time ?? row?.time ?? ''),
     depositAmount: Number(row?.deposit_amount ?? row?.depositAmount ?? TRAINING_DEPOSIT),
@@ -315,6 +321,8 @@ export function normalizeTrainingBooking(row: any): TrainingBooking {
     adminSeen: Boolean(row?.admin_seen ?? row?.adminSeen ?? false),
     refundStatus,
     refundId: row?.refund_id ?? row?.refundId ?? null,
+    meetingLink: row?.meeting_link ?? row?.meetingLink ?? null,
+    meetingSentAt: row?.meeting_sent_at ?? row?.meetingSentAt ?? null,
     createdAt: row?.created_at ?? row?.createdAt,
   };
 }

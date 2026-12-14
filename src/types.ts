@@ -160,6 +160,7 @@ export interface TrainingBooking {
   packageTitle: string;
   clientName: string;
   phone: string;
+  clientEmail?: string | null;
   date: string;
   time: string;
   depositAmount: number;
@@ -170,6 +171,8 @@ export interface TrainingBooking {
   adminSeen: boolean;
   refundStatus: TrainingRefundStatus;
   refundId?: string | null;
+  meetingLink?: string | null;
+  meetingSentAt?: string | null;
   createdAt?: string;
 }
 

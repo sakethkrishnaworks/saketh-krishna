@@ -7,6 +7,7 @@ import {
   TRAINING_DEPOSIT_PAISE,
   getTrainingPackage,
   isTrainingSlotPast,
+  isValidEmail,
   isValidTrainingPhone,
   makeTrainingSlotId,
   toTrainingDateString,
@@ -24,8 +25,16 @@ interface CreateOrderBody {
   packageId?: string;
   name?: string;
   phone?: string;
+  email?: string;
   date?: string;
   time?: string;
+}
+
+/** PostgREST reports a missing column as 42703 or PGRST204. */
+function missingColumn(error: { code?: string; message?: string } | null, column: string): boolean {
+  if (!error) return false;
+  const named = new RegExp(column, 'i').test(error.message ?? '');
+  return named || error.code === 'PGRST204' || error.code === '42703';
 }
 
 function fail(message: string, status = 400) {
@@ -69,6 +78,7 @@ export async function POST(request: NextRequest) {
   const packageId = typeof body.packageId === 'string' ? body.packageId.trim() : '';
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+  const suppliedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const date = typeof body.date === 'string' ? body.date.trim() : '';
   const time = typeof body.time === 'string' ? body.time.trim() : '';
 
@@ -97,12 +107,19 @@ export async function POST(request: NextRequest) {
     return fail('Please choose a published date and time inside the next six months.');
   }
 
-  // Optional account link. Guest checkout is allowed by design.
+  // Optional account link. Guest checkout is allowed by design, but an email
+  // is required so the meeting link can be delivered.
   let userId: string | null = null;
+  let accountEmail = '';
   const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (token) {
     const { data } = await supabase.auth.getUser(token);
     userId = data?.user?.id ?? null;
+    accountEmail = data?.user?.email ?? '';
+  }
+  const email = suppliedEmail || accountEmail.trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    return fail('Please enter a valid email address so we can send your meeting link.');
   }
 
   const slotId = makeTrainingSlotId(date, time);
@@ -136,13 +153,14 @@ export async function POST(request: NextRequest) {
   }
 
   const bookingId = `trn_${randomUUID()}`;
-  const { error: insertError } = await supabase.from('training_bookings').insert({
+  const bookingRow = {
     id: bookingId,
     user_id: userId,
     package_id: pkg.id,
     package_title: pkg.title,
     client_name: name,
     phone,
+    client_email: email,
     session_date: date,
     session_time: time,
     deposit_amount: TRAINING_DEPOSIT,
@@ -150,7 +168,19 @@ export async function POST(request: NextRequest) {
     status: 'pending_payment',
     admin_seen: false,
     refund_status: 'not_due',
-  });
+  };
+  let { error: insertError } = await supabase.from('training_bookings').insert(bookingRow);
+
+  // Keep checkout working while the meeting-link migration is being rolled
+  // out. The email is still used for this request's notifications.
+  if (missingColumn(insertError, 'client_email')) {
+    console.warn(
+      'training_bookings.client_email is missing; run scripts/consultation-meeting-migration.sql.'
+    );
+    const legacyRow: Record<string, unknown> = { ...bookingRow };
+    delete legacyRow.client_email;
+    ({ error: insertError } = await supabase.from('training_bookings').insert(legacyRow));
+  }
 
   if (insertError) {
     console.error('Training booking insert failed:', insertError);

@@ -14,7 +14,7 @@ interface FooterProps {
 const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
   { label: 'Home', tab: 'home' },
   { label: 'Cookbooks', tab: 'cookbooks' },
-  { label: 'Coaching', tab: 'training' },
+  { label: 'Consultation', tab: 'training' },
   { label: 'Our coaches', tab: 'about' },
   { label: 'Clients', tab: 'clients' },
 ];

@@ -21,12 +21,26 @@ export interface MemberCheckin {
   quote_source: 'curated' | 'ai';
   created_at: string;
 }
+export type MemberConsultationStatus = 'confirmed' | 'attended' | 'no_show' | 'cancelled';
+export interface MemberConsultation {
+  id: string;
+  packageTitle: string;
+  date: string;
+  time: string;
+  status: MemberConsultationStatus;
+  depositAmount: number;
+  refundStatus: string;
+  meetingLink: string | null;
+  meetingSentAt: string | null;
+  createdAt: string | null;
+}
 export interface MemberDashboardData {
   member: CoachingMember | null;
   weights: WeightEntry[];
   photos: ProgressPhoto[];
   checkins: MemberCheckin[];
   checkinsReady: boolean;
+  consultations: MemberConsultation[];
   today: string;
 }
 export interface MemberCheckinStatus {

@@ -8,7 +8,7 @@ process.env.RAZORPAY_KEY_SECRET = 'isolated-test-secret';
 const request = (body: any) => new Request('http://localhost/api/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 const slotId = `${day}_0900`;
-const input = { packageId: 'foundation', name: 'Test Client', phone: '+919876543210', date: day, time: '09:00' };
+const input = { packageId: 'foundation', name: 'Test Client', phone: '+919876543210', email: 'test.client@example.com', date: day, time: '09:00' };
 async function setup() {
   const db = database({ training_packages: [{ id: 'foundation', title: 'Foundation' }],
     training_slots: [{ id: slotId, slot_date: day, slot_time: '09:00', status: 'open', hold_expires_at: null }], training_bookings: [] });
@@ -98,7 +98,7 @@ test('an expired hold is reusable immediately, rather than being blocked for ano
 
 test('invalid dates and contact details never reserve a slot or create an order', async () => {
   const ctx = await setup();
-  for (const change of [{ date: `${day.slice(0, 7)}-32` }, { time: '25:00' }, { name: '' }, { phone: '123' }, { packageId: 'missing' }]) {
+  for (const change of [{ date: `${day.slice(0, 7)}-32` }, { time: '25:00' }, { name: '' }, { phone: '123' }, { email: 'not-an-email' }, { packageId: 'missing' }]) {
     assert.equal((await ctx.create.POST(request({ ...input, ...change }))).status, 400);
   }
   assert.equal(ctx.db.tables.training_bookings.length, 0);
