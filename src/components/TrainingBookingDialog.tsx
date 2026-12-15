@@ -35,6 +35,7 @@ import {
   monthGridRange,
   monthStart,
   normalizeTrainingBooking,
+  normalizeCoachId,
   shiftMonth,
   upsertDemoSlot,
 } from '../lib/training';
@@ -79,6 +80,7 @@ export default function TrainingBookingDialog({
   onNavigate,
 }: TrainingBookingDialogProps) {
   const { content } = useSiteContent();
+  const coachId = normalizeCoachId(trainingPackage.coachId, 'akash');
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<BookingStep>('details');
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
@@ -203,7 +205,11 @@ export default function TrainingBookingDialog({
     availabilityRequest.current = controller;
 
     if (isDemo) {
-      setSlots(getDemoSlots());
+      setSlots(
+        getDemoSlots().filter(
+          (slot) => normalizeCoachId(slot.coachId) === coachId
+        )
+      );
       setSlotsLoading(false);
       setSlotsError('');
       return;
@@ -215,7 +221,12 @@ export default function TrainingBookingDialog({
     setSlots([]);
     try {
       const range = monthGridRange(visibleMonth);
-      const available = await fetchTrainingAvailability(range.start, range.end, controller.signal);
+      const available = await fetchTrainingAvailability(
+        range.start,
+        range.end,
+        controller.signal,
+        coachId
+      );
       if (!controller.signal.aborted) setSlots(available);
     } catch (loadError) {
       if (controller.signal.aborted) return;
@@ -228,14 +239,21 @@ export default function TrainingBookingDialog({
     } finally {
       if (!controller.signal.aborted) setSlotsLoading(false);
     }
-  }, [isDemo, visibleMonth]);
+  }, [coachId, isDemo, visibleMonth]);
 
   useEffect(() => {
     void loadSlots();
 
     const handleUpdate = () => {
-      if (isDemo) setSlots(getDemoSlots());
-      else void loadSlots();
+      if (isDemo) {
+        setSlots(
+          getDemoSlots().filter(
+            (slot) => normalizeCoachId(slot.coachId) === coachId
+          )
+        );
+      } else {
+        void loadSlots();
+      }
     };
     const handleFocus = () => void loadSlots();
 
@@ -246,7 +264,7 @@ export default function TrainingBookingDialog({
       window.removeEventListener('focus', handleFocus);
       availabilityRequest.current?.abort();
     };
-  }, [isDemo, loadSlots]);
+  }, [coachId, isDemo, loadSlots]);
 
   const openSlots = useMemo(
     () =>
@@ -376,6 +394,7 @@ export default function TrainingBookingDialog({
       }
       const demoBooking: TrainingBooking = {
         id: `demo_training_${Date.now()}`,
+        coachId,
         packageId: trainingPackage.id,
         packageTitle: trainingPackage.title,
         clientName: clientName.trim(),
@@ -394,7 +413,11 @@ export default function TrainingBookingDialog({
       };
       addDemoBooking(demoBooking);
       upsertDemoSlot({ ...chosenSlot, status: 'booked' });
-      setSlots(getDemoSlots());
+      setSlots(
+        getDemoSlots().filter(
+          (slot) => normalizeCoachId(slot.coachId) === coachId
+        )
+      );
       setConfirmedBooking(demoBooking);
       setStep('confirmed');
       setIsPaying(false);
@@ -412,6 +435,7 @@ export default function TrainingBookingDialog({
         method: 'POST',
         body: JSON.stringify({
           packageId: trainingPackage.id,
+          coachId,
           name: clientName.trim(),
           phone: phone.trim(),
           email: email.trim().toLowerCase(),
@@ -469,7 +493,9 @@ export default function TrainingBookingDialog({
               setConfirmedBooking(booking);
               setSlots((current) =>
                 current.map((slot) =>
-                  slot.date === booking.date && slot.time === booking.time
+                  slot.date === booking.date &&
+                  slot.time === booking.time &&
+                  normalizeCoachId(slot.coachId) === normalizeCoachId(booking.coachId)
                     ? { ...slot, status: 'booked' }
                     : slot
                 )

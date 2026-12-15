@@ -119,6 +119,8 @@ export interface DietPlan {
   dietType?: 'veg' | 'non-veg' | 'vegan' | 'any';
 }
 
+export type CoachId = 'akash' | 'saketh';
+
 export interface TrainingPackage {
   id: string;
   title: string;
@@ -132,6 +134,7 @@ export interface TrainingPackage {
   popular?: boolean;
   image?: string;
   sortOrder?: number;
+  coachId?: CoachId;
 }
 
 export type TrainingSlotStatus = 'open' | 'held' | 'booked' | 'closed';
@@ -142,6 +145,7 @@ export interface TrainingSlot {
   time: string;
   status: TrainingSlotStatus;
   holdExpiresAt?: string | null;
+  coachId?: CoachId;
 }
 
 export type TrainingBookingStatus =
@@ -156,6 +160,7 @@ export type TrainingRefundStatus = 'not_due' | 'due' | 'refunded' | 'forfeited';
 export interface TrainingBooking {
   id: string;
   userId?: string | null;
+  coachId?: CoachId;
   packageId: string;
   packageTitle: string;
   clientName: string;

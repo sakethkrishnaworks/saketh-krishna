@@ -1,4 +1,4 @@
-import type { TrainingSlot } from '../types';
+import type { CoachId, TrainingSlot } from '../types';
 
 export function isAvailabilityRange(start: string | null, end: string | null): boolean {
   if (!start || !end) return false;
@@ -16,9 +16,17 @@ export async function fetchTrainingAvailability(
   start: string,
   end: string,
   signal: AbortSignal,
+  coachOrRequest: CoachId | typeof fetch = 'akash',
   request: typeof fetch = fetch,
 ): Promise<TrainingSlot[]> {
-  const response = await request(`/api/training/availability?${new URLSearchParams({ start, end })}`, {
+  // Older callers passed an injectable fetch as the fourth argument. Keep that
+  // working while new callers pass the coach calendar they are booking.
+  const coachId: CoachId = typeof coachOrRequest === 'function' ? 'akash' : coachOrRequest;
+  const fetchImpl = typeof coachOrRequest === 'function' ? coachOrRequest : request;
+  const params = new URLSearchParams({ start, end });
+  if (coachId !== 'akash') params.set('coach', coachId);
+
+  const response = await fetchImpl(`/api/training/availability?${params}`, {
     signal,
     cache: 'no-store',
   });

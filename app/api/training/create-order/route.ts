@@ -5,13 +5,17 @@ import {
   TRAINING_BOOKING_HORIZON_DAYS,
   TRAINING_DEPOSIT,
   TRAINING_DEPOSIT_PAISE,
+  getBundledBookingPackage,
   getTrainingPackage,
+  isCoachId,
   isTrainingSlotPast,
   isValidEmail,
   isValidTrainingPhone,
   makeTrainingSlotId,
+  normalizeCoachId,
   toTrainingDateString,
 } from '../../../../src/lib/training';
+import type { CoachId } from '../../../../src/types';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 
 export const runtime = 'nodejs';
@@ -23,6 +27,7 @@ const MAX_PHONE = 24;
 
 interface CreateOrderBody {
   packageId?: string;
+  coachId?: string;
   name?: string;
   phone?: string;
   email?: string;
@@ -76,6 +81,11 @@ export async function POST(request: NextRequest) {
   if (!body) return fail('Invalid booking details.');
 
   const packageId = typeof body.packageId === 'string' ? body.packageId.trim() : '';
+  const suppliedCoachId = typeof body.coachId === 'string' ? body.coachId.trim() : '';
+  if (suppliedCoachId && !isCoachId(suppliedCoachId)) {
+    return fail('Please choose a valid coach calendar.');
+  }
+  const coachId: CoachId = isCoachId(suppliedCoachId) ? suppliedCoachId : 'akash';
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   const suppliedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -83,22 +93,30 @@ export async function POST(request: NextRequest) {
   const time = typeof body.time === 'string' ? body.time.trim() : '';
 
   // Packages now live in `training_packages` so the admin can edit titles and
-  // images. Fall back to the bundled catalog on a fresh database.
-  let pkg: { id: string; title: string } | undefined;
-  const { data: packageRow, error: packageError } = await supabase
-    .from('training_packages')
-    .select('id, title')
-    .eq('id', packageId)
-    .maybeSingle();
-  if (packageError) {
-    console.info('Training package lookup fell back to bundled catalog:', packageError.message);
+  // images. Fall back to the bundled catalog on a fresh database. Saketh's
+  // discovery call is bundled because it has no training package row.
+  let pkg: { id: string; title: string } | undefined = getBundledBookingPackage(
+    packageId,
+    coachId
+  );
+  if (coachId === 'akash') {
+    const { data: packageRow, error: packageError } = await supabase
+      .from('training_packages')
+      .select('*')
+      .eq('id', packageId)
+      .maybeSingle();
+    if (packageError) {
+      console.info('Training package lookup fell back to bundled catalog:', packageError.message);
+    }
+    if (packageRow?.id && normalizeCoachId(packageRow.coach_id, 'akash') === coachId) {
+      pkg = { id: String(packageRow.id), title: String(packageRow.title ?? 'Training consultation') };
+    } else if (packageRow?.id && normalizeCoachId(packageRow.coach_id) !== coachId) {
+      pkg = undefined;
+    } else if (!pkg) {
+      pkg = getTrainingPackage(packageId);
+    }
   }
-  if (packageRow?.id) {
-    pkg = { id: String(packageRow.id), title: String(packageRow.title ?? 'Training consultation') };
-  } else {
-    pkg = getTrainingPackage(packageId);
-  }
-  if (!pkg) return fail('Please choose a valid training package.');
+  if (!pkg) return fail('Please choose a valid training package for this coach.');
   if (name.length < 2 || name.length > MAX_NAME) return fail('Please enter your full name.');
   if (!isValidTrainingPhone(phone) || phone.length > MAX_PHONE) {
     return fail('Please enter a valid phone number with 10–15 digits.');
@@ -122,7 +140,7 @@ export async function POST(request: NextRequest) {
     return fail('Please enter a valid email address so we can send your meeting link.');
   }
 
-  const slotId = makeTrainingSlotId(date, time);
+  const slotId = makeTrainingSlotId(date, time, coachId);
 
   // Reclaim holds and pending attempts abandoned by other visitors.
   const staleBefore = new Date(Date.now() - HOLD_MINUTES * 60_000).toISOString();
@@ -153,9 +171,10 @@ export async function POST(request: NextRequest) {
   }
 
   const bookingId = `trn_${randomUUID()}`;
-  const bookingRow = {
+  const bookingRow: Record<string, unknown> = {
     id: bookingId,
     user_id: userId,
+    coach_id: coachId,
     package_id: pkg.id,
     package_title: pkg.title,
     client_name: name,
@@ -169,17 +188,30 @@ export async function POST(request: NextRequest) {
     admin_seen: false,
     refund_status: 'not_due',
   };
-  let { error: insertError } = await supabase.from('training_bookings').insert(bookingRow);
 
-  // Keep checkout working while the meeting-link migration is being rolled
-  // out. The email is still used for this request's notifications.
-  if (missingColumn(insertError, 'client_email')) {
-    console.warn(
-      'training_bookings.client_email is missing; run scripts/consultation-meeting-migration.sql.'
-    );
-    const legacyRow: Record<string, unknown> = { ...bookingRow };
-    delete legacyRow.client_email;
-    ({ error: insertError } = await supabase.from('training_bookings').insert(legacyRow));
+  // Keep checkout working while the coach/meeting-link migrations are being
+  // rolled out. Columns are removed one at a time as PostgREST reports them.
+  let insertError: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const result = await supabase.from('training_bookings').insert(bookingRow);
+    insertError = result.error;
+    if (!insertError) break;
+
+    let stripped = false;
+    if ('client_email' in bookingRow && missingColumn(insertError, 'client_email')) {
+      delete bookingRow.client_email;
+      stripped = true;
+      console.warn(
+        'training_bookings.client_email is missing; run scripts/consultation-meeting-migration.sql.'
+      );
+    } else if ('coach_id' in bookingRow && missingColumn(insertError, 'coach_id')) {
+      delete bookingRow.coach_id;
+      stripped = true;
+      console.warn(
+        'training_bookings.coach_id is missing; run scripts/training-coach-migration.sql.'
+      );
+    }
+    if (!stripped) break;
   }
 
   if (insertError) {
@@ -212,6 +244,7 @@ export async function POST(request: NextRequest) {
         training_booking_id: bookingId,
         package_id: pkg.id,
         package_title: pkg.title,
+        coach_id: coachId,
         environment: process.env.NODE_ENV ?? 'development',
       },
     });

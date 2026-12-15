@@ -50,6 +50,63 @@ test('discovery call: published slot → fixed ₹299 hold → capture → confi
   assert.equal(ctx.gateway.refunds.length, 0);
 });
 
+test('Saketh calendar: bundled ₹299 call uses its own slot and keeps coach attribution', async () => {
+  const sakethSlotId = `saketh_${slotId}`;
+  const db = database({
+    training_packages: [],
+    training_slots: [
+      {
+        id: sakethSlotId,
+        coach_id: 'saketh',
+        slot_date: day,
+        slot_time: '09:00',
+        status: 'open',
+        hold_expires_at: null,
+      },
+    ],
+    training_bookings: [],
+  });
+  const gateway = paymentGateway();
+  const fixtures = { db, gateway, admin: { ok: true } };
+  const [create, verify, release] = await Promise.all([
+    loadRoute('app/api/training/create-order/route.ts', fixtures),
+    loadRoute('app/api/training/verify/route.ts', fixtures),
+    loadRoute('app/api/training/release/route.ts', fixtures),
+  ]);
+  const sakethInput = {
+    ...input,
+    packageId: 'saketh-consultation',
+    coachId: 'saketh',
+  };
+
+  const response = await create.POST(request(sakethInput));
+  assert.equal(response.status, 200);
+  const order = await response.json();
+  assert.equal(order.amount, 29900);
+  assert.equal(db.tables.training_bookings[0].coach_id, 'saketh');
+  assert.equal(db.tables.training_bookings[0].package_id, 'saketh-consultation');
+  assert.equal(db.tables.training_slots[0].status, 'held');
+
+  const paymentId = gateway.capture(order.order_id);
+  const body = {
+    bookingId: order.booking_id,
+    razorpay_order_id: order.order_id,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!)
+      .update(`${order.order_id}|${paymentId}`)
+      .digest('hex'),
+  };
+  const verified = await verify.POST(request(body));
+  assert.equal(verified.status, 200);
+  assert.equal((await verified.json()).booking.coach_id, 'saketh');
+  assert.equal(db.tables.training_slots[0].status, 'booked');
+  assert.equal((await release.POST(request({ bookingId: order.booking_id }))).status, 409);
+
+  // A coach calendar cannot be used to book the other coach's programme.
+  assert.equal((await create.POST(request({ ...sakethInput, coachId: 'akash' }))).status, 400);
+  assert.equal((await create.POST(request({ ...sakethInput, packageId: 'foundation' }))).status, 400);
+});
+
 test('₹299 attendance is recorded even when Razorpay credentials are unset', async () => {
   const ctx = await setup();
   const { order } = await confirm(ctx);

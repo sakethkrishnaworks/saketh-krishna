@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { makeTrainingSlotId } from '../../../../src/lib/training';
+import {
+  SAKETH_CONSULTATION_ID,
+  makeTrainingSlotId,
+  normalizeCoachId,
+} from '../../../../src/lib/training';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 
 export const runtime = 'nodejs';
@@ -30,7 +34,7 @@ export async function POST(request: NextRequest) {
 
   const { data: booking, error: lookupError } = await supabase
     .from('training_bookings')
-    .select('id, status, session_date, session_time')
+    .select('*')
     .eq('id', bookingId)
     .maybeSingle();
 
@@ -58,10 +62,14 @@ export async function POST(request: NextRequest) {
 
   if (!released) return fail('This booking has already been processed and cannot be released.', 409);
 
+  const bookingCoach = normalizeCoachId(
+    booking.coach_id,
+    booking.package_id === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash'
+  );
   const { error: slotError } = await supabase
     .from('training_slots')
     .update({ status: 'open', hold_expires_at: null })
-    .eq('id', makeTrainingSlotId(booking.session_date, booking.session_time))
+    .eq('id', makeTrainingSlotId(booking.session_date, booking.session_time, bookingCoach))
     .eq('status', 'held');
 
   if (slotError) {

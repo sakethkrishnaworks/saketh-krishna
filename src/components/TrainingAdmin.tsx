@@ -22,8 +22,10 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { TrainingBooking, TrainingSlot } from '../types';
+import { CoachId, TrainingBooking, TrainingSlot } from '../types';
 import {
+  COACH_IDS,
+  COACH_NAMES,
   TRAINING_BOOKING_HORIZON_DAYS,
   TRAINING_DEPOSIT,
   TRAINING_TIMES,
@@ -41,6 +43,7 @@ import {
   monthGridRange,
   monthLabel,
   monthStart,
+  normalizeCoachId,
   normalizeTrainingBooking,
   normalizeTrainingSlot,
   saveDemoSlots,
@@ -84,6 +87,16 @@ function statusClasses(status: TrainingBooking['status']): string {
   if (status === 'attended') return 'border-white/40 text-white';
   if (status === 'no_show' || status === 'cancelled') return 'border-white/15 text-white/40';
   return 'border-dashed border-white/25 text-white/60';
+}
+
+/** PostgREST reports a missing column as 42703 or PGRST204. */
+function missingCoachColumn(error: { code?: string; message?: string } | null): boolean {
+  return Boolean(
+    error &&
+      (error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        /coach_id/i.test(error.message ?? ''))
+  );
 }
 
 function slotTone(status: TrainingSlot['status'], past: boolean): string {
@@ -133,6 +146,16 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const knownBookingIds = useRef<Set<string>>(new Set());
   const firstLoad = useRef(true);
+  const [coach, setCoach] = useState<CoachId>('akash');
+
+  const coachBookings = useMemo(
+    () => bookings.filter((booking) => normalizeCoachId(booking.coachId) === coach),
+    [bookings, coach]
+  );
+  const coachSlots = useMemo(
+    () => slots.filter((slot) => normalizeCoachId(slot.coachId) === coach),
+    [slots, coach]
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -274,9 +297,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   }, [isDemo, onUnseenChange]);
 
   const slotFor = (date: string, time: string): TrainingSlot | undefined =>
-    slots.find((slot) => slot.date === date && slot.time === time);
+    coachSlots.find((slot) => slot.date === date && slot.time === time);
 
-  const openSlotCount = slots.filter(
+  const openSlotCount = coachSlots.filter(
     (slot) => slot.status === 'open' && !isTrainingSlotPast(slot.date, slot.time)
   ).length;
 
@@ -288,16 +311,26 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         const next = upsertDemoSlot(slot);
         setSlots(next);
       } else {
-        const { error } = await supabase.from('training_slots').upsert(
-          {
-            id: slot.id,
-            slot_date: slot.date,
-            slot_time: slot.time,
-            status: slot.status,
-            hold_expires_at: null,
-          },
-          { onConflict: 'id' }
-        );
+        const row: Record<string, unknown> = {
+          id: slot.id,
+          slot_date: slot.date,
+          slot_time: slot.time,
+          status: slot.status,
+          hold_expires_at: null,
+          coach_id: slot.coachId ?? coach,
+        };
+        let { error } = await supabase
+          .from('training_slots')
+          .upsert(row, { onConflict: 'id' });
+        if (missingCoachColumn(error)) {
+          console.warn(
+            'training_slots.coach_id is missing; run scripts/training-coach-migration.sql.'
+          );
+          delete row.coach_id;
+          ({ error } = await supabase
+            .from('training_slots')
+            .upsert(row, { onConflict: 'id' }));
+        }
         if (error) throw error;
         setSlots((current) => {
           const index = current.findIndex((entry) => entry.id === slot.id);
@@ -321,15 +354,16 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     if (existing && (existing.status === 'booked' || existing.status === 'held')) return;
     const nextStatus = existing?.status === 'open' ? 'closed' : 'open';
     void persistSlot({
-      id: makeTrainingSlotId(date, time),
+      id: makeTrainingSlotId(date, time, coach),
       date,
       time,
       status: nextStatus,
+      coachId: coach,
     });
   };
 
   const extraSlotsFor = (date: string): TrainingSlot[] =>
-    slots
+    coachSlots
       .filter((slot) => slot.date === date && !TRAINING_TIMES.includes(slot.time))
       .sort((a, b) => a.time.localeCompare(b.time));
 
@@ -406,7 +440,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       return;
     }
 
-    const id = makeTrainingSlotId(customDate, time);
+    const id = makeTrainingSlotId(customDate, time, coach);
     const existing = slots.find((slot) => slot.id === id);
     if (existing?.status === 'booked' || existing?.status === 'held') {
       toast('That time is already booked or on hold. Choose another time.', 'error');
@@ -425,6 +459,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       date: customDate,
       time,
       status: 'open',
+      coachId: coach,
     });
     setAddingCustom(false);
 
@@ -449,7 +484,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       for (const day of calendarDays) {
         if (!day.inMonth || day.isWeekend || day.isPast) continue;
         for (const time of STANDARD_TIMES) {
-          const id = makeTrainingSlotId(day.date, time);
+          const id = makeTrainingSlotId(day.date, time, coach);
           const existing = nextSlots.get(id);
           if (existing && (existing.status === 'booked' || existing.status === 'held')) continue;
           nextSlots.set(id, {
@@ -457,6 +492,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             date: day.date,
             time,
             status: 'open',
+            coachId: coach,
           });
         }
       }
@@ -466,16 +502,26 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         saveDemoSlots(merged);
         setSlots(merged);
       } else {
-        const { error } = await supabase.from('training_slots').upsert(
-          merged.map((slot) => ({
-            id: slot.id,
-            slot_date: slot.date,
-            slot_time: slot.time,
-            status: slot.status,
-            hold_expires_at: null,
-          })),
-          { onConflict: 'id' }
-        );
+        const rows: Array<Record<string, unknown>> = merged.map((slot) => ({
+          id: slot.id,
+          slot_date: slot.date,
+          slot_time: slot.time,
+          status: slot.status,
+          hold_expires_at: null,
+          coach_id: normalizeCoachId(slot.coachId, coach),
+        }));
+        let { error } = await supabase
+          .from('training_slots')
+          .upsert(rows, { onConflict: 'id' });
+        if (missingCoachColumn(error)) {
+          console.warn(
+            'training_slots.coach_id is missing; run scripts/training-coach-migration.sql.'
+          );
+          for (const row of rows) delete row.coach_id;
+          ({ error } = await supabase
+            .from('training_slots')
+            .upsert(rows, { onConflict: 'id' }));
+        }
         if (error) throw error;
         setSlots(merged);
       }
@@ -624,7 +670,10 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       if (isDemo) {
         updateDemoBooking(booking.id, { status: 'cancelled' });
         const slot = slots.find(
-          (entry) => entry.date === booking.date && entry.time === booking.time
+          (entry) =>
+            entry.date === booking.date &&
+            entry.time === booking.time &&
+            normalizeCoachId(entry.coachId) === normalizeCoachId(booking.coachId)
         );
         if (slot) upsertDemoSlot({ ...slot, status: 'open' });
         setBookings(getDemoBookings());
@@ -650,7 +699,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const filteredBookings = useMemo(() => {
     const today = toLocalDateString(new Date());
     const search = query.trim().toLowerCase();
-    return bookings.filter((booking) => {
+    return coachBookings.filter((booking) => {
       if (filter !== 'all') {
         if (filter === 'pending') {
           if (booking.status !== 'pending_payment') return false;
@@ -673,27 +722,27 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(search));
     });
-  }, [bookings, filter, query, timeFilter]);
+  }, [coachBookings, filter, query, timeFilter]);
 
   const summary = useMemo(() => {
-    const confirmed = bookings.filter((booking) => booking.status === 'confirmed').length;
-    const pending = bookings.filter((booking) => booking.status === 'pending_payment').length;
-    const attended = bookings.filter((booking) => booking.status === 'attended').length;
-    const noShow = bookings.filter((booking) => booking.status === 'no_show').length;
-    const held = bookings
+    const confirmed = coachBookings.filter((booking) => booking.status === 'confirmed').length;
+    const pending = coachBookings.filter((booking) => booking.status === 'pending_payment').length;
+    const attended = coachBookings.filter((booking) => booking.status === 'attended').length;
+    const noShow = coachBookings.filter((booking) => booking.status === 'no_show').length;
+    const held = coachBookings
       .filter((booking) => booking.status === 'confirmed')
       .reduce((sum, booking) => sum + booking.depositAmount, 0);
-    const refunded = bookings
+    const refunded = coachBookings
       .filter((booking) => booking.refundStatus === 'refunded')
       .reduce((sum, booking) => sum + booking.depositAmount, 0);
-    const forfeited = bookings
+    const forfeited = coachBookings
       .filter((booking) => booking.refundStatus === 'forfeited')
       .reduce((sum, booking) => sum + booking.depositAmount, 0);
     return { confirmed, pending, attended, noShow, held, refunded, forfeited };
-  }, [bookings]);
+  }, [coachBookings]);
 
   const counts: Record<BookingFilter, number> = {
-    all: bookings.length,
+    all: coachBookings.length,
     confirmed: summary.confirmed,
     pending: summary.pending,
     attended: summary.attended,
@@ -738,7 +787,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `saketh-training-bookings-${toLocalDateString(new Date())}.csv`;
+    link.download = `saketh-${coach}-training-bookings-${toLocalDateString(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast(`${filteredBookings.length} bookings exported.`, 'success');
@@ -746,6 +795,47 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-col gap-4 border border-white/10 bg-[#0b0b0b] p-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+            Coach calendars
+          </p>
+          <p className="mt-1 text-[11px] text-white/45">
+            Akash and Saketh publish and manage their availability separately.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {COACH_IDS.map((id) => {
+            const total = bookings.filter(
+              (booking) => normalizeCoachId(booking.coachId) === id
+            ).length;
+            const active = coach === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setCoach(id)}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-2 border px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                  active
+                    ? 'border-white bg-white text-[#080808]'
+                    : 'border-white/15 text-white/55 hover:border-white/45 hover:text-white'
+                }`}
+              >
+                {COACH_NAMES[id]}
+                <span
+                  className={`font-mono ${
+                    active ? 'text-[#080808]/55' : 'text-white/25'
+                  }`}
+                >
+                  {total}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {isDemo && (
         <p className="border border-dashed border-white/20 px-4 py-3 text-[10px] leading-relaxed text-white/45">
           Demo mode: availability and bookings are stored in this browser only. Publish slots and
@@ -861,7 +951,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       <TrainingCalendar
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
-        eyebrow="Consultation availability"
+        eyebrow={`${COACH_NAMES[coach]} availability`}
         description="Tap any time box to open or close it, or use + to add a custom time. Booked and held slots stay locked."
         isLoading={loading}
         canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
@@ -949,7 +1039,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                   const status = slot?.status ?? 'closed';
                   const past = day.isPast || isTrainingSlotPast(day.date, time);
                   const disabled = status === 'booked' || status === 'held' || past;
-                  const saving = savingSlot === makeTrainingSlotId(day.date, time);
+                  const saving = savingSlot === makeTrainingSlotId(day.date, time, coach);
                   return (
                     <button
                       key={time}
@@ -1050,7 +1140,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
                 Deposits & consultations
               </p>
-              <h2 className="mt-2 font-serif text-2xl md:text-3xl">Training bookings</h2>
+              <h2 className="mt-2 font-serif text-2xl md:text-3xl">
+                {COACH_NAMES[coach]} bookings
+              </h2>
               <p className="mt-2 text-[11px] text-white/40">
                 {summary.held > 0
                   ? `₹${summary.held.toLocaleString('en-IN')} in consultation fees currently held.`

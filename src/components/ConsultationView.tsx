@@ -20,6 +20,7 @@ import {
 import { CONTACT, COACHING_PLANS, CONSULTATIONS, COURSES, DIET_PLANS } from '../data';
 import {
   ActiveTab,
+  CoachId,
   CoachingPlan,
   Consultation,
   Course,
@@ -29,12 +30,14 @@ import {
   TrainingSlot,
 } from '../types';
 import {
+  SAKETH_CONSULTATION_PACKAGE,
   TRAINING_PACKAGES,
   TRAINING_UPDATED_EVENT,
   formatTrainingDate,
   formatTrainingTime,
   getDemoSlots,
   isTrainingSlotPast,
+  normalizeCoachId,
   normalizeTrainingPackage,
   toLocalDateString,
 } from '../lib/training';
@@ -66,7 +69,7 @@ interface ConsultationViewProps {
   isCatalogLoading?: boolean;
 }
 
-type CoachId = 'akash' | 'saketh';
+type CoachAvailability = { date: string; slots: TrainingSlot[] }[];
 
 const AKASH_IMAGE = '/images/coaching/athlete-portrait.jpg';
 
@@ -476,7 +479,12 @@ function SakethPanel({
   canBuyCoaching,
   canBuyConsultations,
   canBuyCourses,
+  availability,
+  availabilityLoading,
+  availabilityError,
+  onRetryAvailability,
   onAdd,
+  onBook,
   onNavigate,
 }: {
   dietPlans: DietPlan[];
@@ -488,7 +496,12 @@ function SakethPanel({
   canBuyCoaching: boolean;
   canBuyConsultations: boolean;
   canBuyCourses: boolean;
+  availability: CoachAvailability;
+  availabilityLoading: boolean;
+  availabilityError: string;
+  onRetryAvailability: () => void;
   onAdd: (product: PurchasableProduct) => void;
+  onBook: (trainingPackage: TrainingPackage, slot?: TrainingSlot) => void;
   onNavigate: (tab: ActiveTab) => void;
 }) {
   const [showDiets, setShowDiets] = useState(false);
@@ -726,9 +739,99 @@ function SakethPanel({
           )}
         </section>
 
+        <section id="saketh-availability">
+          <SectionHeading
+            index="04 — Consultation calendar"
+            title="Book a call with Saketh."
+            body="A 30-minute video consultation on nutrition, cooking, meal prep or a food project. ₹299, redeemable against your first membership."
+          />
+          {availabilityLoading ? (
+            <div className="space-y-2" aria-busy="true">
+              <LoadingLabel label="Loading Saketh's consultation calendar" />
+              {[0, 1, 2].map((key) => (
+                <Skeleton key={key} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : availabilityError ? (
+            <div className="border border-white/15 bg-[#080808] p-4">
+              <p className="text-[11px] leading-relaxed text-white/55">{availabilityError}</p>
+              <button
+                type="button"
+                onClick={onRetryAvailability}
+                className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+              >
+                Retry availability
+              </button>
+            </div>
+          ) : availability.length === 0 ? (
+            <div className="border border-white/10 bg-[#080808] p-4">
+              <p className="text-[11px] leading-relaxed text-white/50">
+                No published slots in the next six weeks. Open the full calendar to check later
+                dates, or message Saketh directly.
+              </p>
+              <button
+                type="button"
+                onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE)}
+                className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+              >
+                Open the full calendar
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                {availability.map(({ date, slots }) => (
+                  <div
+                    key={date}
+                    className="flex flex-col gap-2 border border-white/10 bg-[#080808] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <CalendarDays className="h-4 w-4 flex-none text-white/35" />
+                      <div>
+                        <p className="text-[11px] font-semibold text-white/80">
+                          {formatTrainingDate(date)}
+                        </p>
+                        <p className="text-[8px] uppercase tracking-[0.14em] text-white/35">
+                          {slots.length} open {slots.length === 1 ? 'time' : 'times'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 sm:justify-end">
+                      {slots.map((slot) => (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE, slot)}
+                          className="border border-[#ff6b2c]/40 px-2.5 py-1.5 font-mono text-[9px] text-white/70 transition-colors hover:border-[#ff6b2c] hover:bg-[#ff6b2c] hover:text-[#080808]"
+                        >
+                          {formatTrainingTime(slot.time)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE)}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 border border-white/25 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+              >
+                Open the full calendar
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
+          <p className="mt-4 flex items-start gap-2 border border-white/10 bg-white/[0.02] p-3 text-[10px] leading-relaxed text-white/45">
+            <Clock3 className="mt-0.5 h-3.5 w-3.5 flex-none text-white/35" />
+            The ₹299 fee is credited to your first nutrition membership. Cancellations and
+            no-shows are non-refundable.
+          </p>
+        </section>
+
         <section>
           <SectionHeading
-            index="04 — Food projects"
+            index="05 — Food projects"
             title="For kitchens with a bigger brief."
             body="Menu engineering, recipe development and food products for restaurants, cafes and brands."
           />
@@ -784,7 +887,7 @@ function SakethPanel({
         {course && (
           <section>
             <SectionHeading
-              index="05 — Learn at your pace"
+              index="06 — Learn at your pace"
               title="Meal prep course."
               body="A self-paced video course covering batch cooking, storage and weekly layouts."
             />
@@ -889,7 +992,10 @@ export default function ConsultationView({
         .select('*')
         .order('sort_order', { ascending: true });
       if (!error && data?.length) {
-        setPackages(data.map(normalizeTrainingPackage));
+        const akashPackages = data
+          .map(normalizeTrainingPackage)
+          .filter((pkg) => normalizeCoachId(pkg.coachId) === 'akash');
+        setPackages(akashPackages.length ? akashPackages : TRAINING_PACKAGES);
       } else {
         setPackages(TRAINING_PACKAGES);
       }
@@ -906,7 +1012,6 @@ export default function ConsultationView({
   }, [loadPackages]);
 
   useEffect(() => {
-    if (coach !== 'akash') return;
     const controller = new AbortController();
     const { start, end } = availabilityRange();
 
@@ -916,11 +1021,19 @@ export default function ConsultationView({
       try {
         if (isDemo) {
           const slots = getDemoSlots().filter(
-            (slot) => slot.date >= start && slot.date <= end
+            (slot) =>
+              slot.date >= start &&
+              slot.date <= end &&
+              normalizeCoachId(slot.coachId) === coach
           );
           if (!controller.signal.aborted) setAvailability(slots);
         } else {
-          const slots = await fetchTrainingAvailability(start, end, controller.signal);
+          const slots = await fetchTrainingAvailability(
+            start,
+            end,
+            controller.signal,
+            coach
+          );
           if (!controller.signal.aborted) setAvailability(slots);
         }
       } catch (error) {
@@ -994,9 +1107,10 @@ export default function ConsultationView({
   const closeBooking = () => setBooking(null);
 
   const changePackage = () => {
+    const coachId = normalizeCoachId(booking?.trainingPackage.coachId);
     setBooking(null);
-    setCoach('akash');
-    scrollToId('consultation-programs');
+    setCoach(coachId);
+    scrollToId(coachId === 'saketh' ? 'coach-detail' : 'consultation-programs');
   };
 
   const navigateFromBooking = (tab: ActiveTab) => {
@@ -1142,7 +1256,12 @@ export default function ConsultationView({
                   canBuyCoaching={coachingPlans.length > 0}
                   canBuyConsultations={consultations.length > 0}
                   canBuyCourses={courses.length > 0}
+                  availability={groupedAvailability}
+                  availabilityLoading={availabilityLoading}
+                  availabilityError={availabilityError}
+                  onRetryAvailability={() => setAvailabilityRefresh((key) => key + 1)}
                   onAdd={addProduct}
+                  onBook={openBooking}
                   onNavigate={onNavigate}
                 />
               )}

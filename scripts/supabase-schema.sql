@@ -333,29 +333,34 @@ $$;
 grant execute on function public.increment_event_joined(text) to anon, authenticated;
 
 -- ============================================================================
--- TRAINING: consultation slots + refundable ₹199 deposits
+-- TRAINING: consultation slots + ₹299 consultation credit
 -- Separate from the legacy `bookings` table. Public visitors read published
--- availability and pay a fixed ₹199 deposit; only admins read bookings and
--- trigger the attendance refund.
+-- availability and pay a fixed ₹299 fee; only admins read bookings and mark
+-- attendance. Legacy ₹199 bookings retain their refundable policy.
 -- ============================================================================
 
 create table if not exists training_slots (
   id text primary key,
+  coach_id text not null default 'akash'
+    check (coach_id in ('akash', 'saketh')),
   slot_date date not null,
   slot_time text not null,
   status text not null default 'open'
     check (status in ('open', 'held', 'booked', 'closed')),
   hold_expires_at timestamptz,
   created_at timestamptz not null default now(),
-  unique (slot_date, slot_time)
+  unique (coach_id, slot_date, slot_time)
 );
 
 create index if not exists training_slots_date_idx on training_slots (slot_date);
+create index if not exists training_slots_coach_date_idx on training_slots (coach_id, slot_date);
 create index if not exists training_slots_status_idx on training_slots (status);
 
 create table if not exists training_bookings (
   id text primary key,
   user_id text,
+  coach_id text not null default 'akash'
+    check (coach_id in ('akash', 'saketh')),
   package_id text not null,
   package_title text not null,
   client_name text not null,
@@ -377,6 +382,7 @@ create table if not exists training_bookings (
 );
 
 create index if not exists training_bookings_created_idx on training_bookings (created_at desc);
+create index if not exists training_bookings_coach_created_idx on training_bookings (coach_id, created_at desc);
 create index if not exists training_bookings_status_idx on training_bookings (status);
 create index if not exists training_bookings_unseen_idx on training_bookings (admin_seen, status);
 
@@ -424,6 +430,8 @@ $$;
 
 create table if not exists training_packages (
   id text primary key,
+  coach_id text not null default 'akash'
+    check (coach_id in ('akash', 'saketh')),
   title text not null,
   tagline text not null default '',
   duration text not null default '',
@@ -440,6 +448,7 @@ create table if not exists training_packages (
 );
 
 create index if not exists training_packages_sort_idx on training_packages (sort_order);
+create index if not exists training_packages_coach_sort_idx on training_packages (coach_id, sort_order);
 
 insert into training_packages
   (id, title, tagline, duration, sessions, format, description, features, badge, popular, sort_order)

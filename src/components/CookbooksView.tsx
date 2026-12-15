@@ -123,14 +123,14 @@ export default function CookbooksView({
         )}
 
         <div
-          className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3"
           aria-busy={isLoading}
         >
           {isLoading
             ? (
               <>
                 <LoadingLabel label="Loading the cookbook catalogue" />
-                {Array.from({ length: 4 }).map((_, index) => (
+                {Array.from({ length: 3 }).map((_, index) => (
                   <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4" aria-hidden="true">
                     <Skeleton className="aspect-[4/5] w-full" />
                     <Skeleton className="mt-5 h-3 w-2/3" />

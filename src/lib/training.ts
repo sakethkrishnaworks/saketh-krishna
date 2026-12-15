@@ -1,4 +1,5 @@
 import {
+  CoachId,
   TrainingBooking,
   TrainingBookingStatus,
   TrainingPackage,
@@ -18,6 +19,63 @@ export const TRAINING_BOOKING_HORIZON_DAYS = 180;
 
 /** Times an admin can publish for any day. */
 export const TRAINING_TIMES = ['09:00', '11:30', '14:00', '16:30'];
+
+/** Each coach publishes and owns a separate calendar. */
+export const COACH_IDS: readonly CoachId[] = ['akash', 'saketh'] as const;
+
+export const COACH_NAMES: Record<CoachId, string> = {
+  akash: 'Akash',
+  saketh: 'Saketh Krishna',
+};
+
+export function isCoachId(value: unknown): value is CoachId {
+  return value === 'akash' || value === 'saketh';
+}
+
+/** Existing rows belong to Akash until the coach column is backfilled. */
+export function normalizeCoachId(value: unknown, fallback: CoachId = 'akash'): CoachId {
+  return isCoachId(value) ? value : fallback;
+}
+
+/**
+ * The bundled discovery call used when a client books Saketh directly from his
+ * calendar. Akash's programmes live in `training_packages`.
+ */
+export const SAKETH_CONSULTATION_ID = 'saketh-consultation';
+
+export const SAKETH_CONSULTATION_PACKAGE: TrainingPackage = {
+  id: SAKETH_CONSULTATION_ID,
+  title: 'Saketh consultation',
+  tagline: 'Nutrition, food and kitchen strategy.',
+  duration: '30 min',
+  sessions: '1:1 video call',
+  format: 'Online · Google Meet / Zoom',
+  description:
+    'A focused discovery call with Saketh to review your current eating, kitchen routine and goals before choosing a diet plan, coaching tier or food project.',
+  features: [
+    'Review your current meals and routine',
+    'Identify the highest-impact food changes',
+    'Choose the right nutrition support',
+    '₹299 fee credited to your first membership',
+  ],
+  coachId: 'saketh',
+};
+
+/** Resolve the package a coach calendar is allowed to book. */
+export function getBundledBookingPackage(
+  packageId: string,
+  coachId: CoachId
+): Pick<TrainingPackage, 'id' | 'title'> | undefined {
+  if (coachId === 'saketh') {
+    return packageId === SAKETH_CONSULTATION_ID
+      ? { id: SAKETH_CONSULTATION_PACKAGE.id, title: SAKETH_CONSULTATION_PACKAGE.title }
+      : undefined;
+  }
+  const trainingPackage = getTrainingPackage(packageId);
+  return trainingPackage
+    ? { id: trainingPackage.id, title: trainingPackage.title }
+    : undefined;
+}
 
 export const TRAINING_PACKAGES: TrainingPackage[] = [
   {
@@ -106,6 +164,7 @@ export function normalizeTrainingPackage(row: any): TrainingPackage {
     popular: Boolean(row?.popular ?? false),
     image: row?.image ? String(row.image) : undefined,
     sortOrder: row?.sort_order ?? row?.sortOrder ?? 0,
+    coachId: normalizeCoachId(row?.coach_id ?? row?.coachId, 'akash'),
   };
 }
 
@@ -262,8 +321,15 @@ export function formatTrainingTime(time: string): string {
   return `${displayHours}:${String(minutes).padStart(2, '0')} ${suffix}`;
 }
 
-export function makeTrainingSlotId(date: string, time: string): string {
-  return `${date}_${time.replace(/[^0-9]/g, '')}`;
+export function makeTrainingSlotId(
+  date: string,
+  time: string,
+  coachId: CoachId = 'akash'
+): string {
+  const base = `${date}_${time.replace(/[^0-9]/g, '')}`;
+  // Existing Akash rows already use the compact id. Saketh gets a prefix so
+  // the two coaches can publish the same date and time independently.
+  return coachId === 'akash' ? base : `${coachId}_${base}`;
 }
 
 export function isValidTrainingPhone(phone: string): boolean {
@@ -288,12 +354,18 @@ const REFUND_STATUSES = new Set<TrainingRefundStatus>(['not_due', 'due', 'refund
 
 export function normalizeTrainingSlot(row: any): TrainingSlot {
   const status = SLOT_STATUSES.has(row?.status) ? (row.status as TrainingSlotStatus) : 'closed';
+  const date = String(row?.slot_date ?? row?.date ?? '');
+  const time = String(row?.slot_time ?? row?.time ?? '');
+  const id = String(row?.id ?? '');
+  const inferredCoach = id.startsWith('saketh_') ? 'saketh' : 'akash';
+  const coachId = normalizeCoachId(row?.coach_id ?? row?.coachId, inferredCoach);
   return {
-    id: String(row?.id ?? makeTrainingSlotId(String(row?.slot_date ?? row?.date ?? ''), String(row?.slot_time ?? row?.time ?? ''))),
-    date: String(row?.slot_date ?? row?.date ?? ''),
-    time: String(row?.slot_time ?? row?.time ?? ''),
+    id: id || makeTrainingSlotId(date, time, coachId),
+    date,
+    time,
     status,
     holdExpiresAt: row?.hold_expires_at ?? row?.holdExpiresAt ?? null,
+    coachId,
   };
 }
 
@@ -302,11 +374,16 @@ export function normalizeTrainingBooking(row: any): TrainingBooking {
   const refundStatus = REFUND_STATUSES.has(row?.refund_status ?? row?.refundStatus)
     ? ((row?.refund_status ?? row?.refundStatus) as TrainingRefundStatus)
     : 'not_due';
+  const packageId = String(row?.package_id ?? row?.packageId ?? '');
+  // Bookings created before the coach column existed can still be attributed
+  // correctly from Saketh's bundled consultation package.
+  const inferredCoach: CoachId = packageId === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash';
 
   return {
     id: String(row?.id ?? ''),
     userId: row?.user_id ?? row?.userId ?? null,
-    packageId: String(row?.package_id ?? row?.packageId ?? ''),
+    coachId: normalizeCoachId(row?.coach_id ?? row?.coachId, inferredCoach),
+    packageId,
     packageTitle: String(row?.package_title ?? row?.packageTitle ?? 'Training consultation'),
     clientName: String(row?.client_name ?? row?.clientName ?? ''),
     phone: String(row?.phone ?? ''),
@@ -338,7 +415,7 @@ export function normalizeTrainingBooking(row: any): TrainingBooking {
  * is explicitly simulated. Real payments are only ever taken in live mode.
  */
 export const TRAINING_UPDATED_EVENT = 'saketh-training-updated';
-const DEMO_SLOTS_KEY = 'saketh_training_slots_v1';
+const DEMO_SLOTS_KEY = 'saketh_training_slots_v2';
 const DEMO_BOOKINGS_KEY = 'saketh_training_bookings_v1';
 
 interface DemoSlotStore {
@@ -351,17 +428,21 @@ function seedDemoSlots(): TrainingSlot[] {
   const base = new Date();
   base.setHours(12, 0, 0, 0);
 
-  for (let offset = 1; offset <= TRAINING_BOOKING_HORIZON_DAYS; offset += 1) {
-    const candidate = new Date(base);
-    candidate.setDate(base.getDate() + offset);
-    if (candidate.getDay() === 0 || candidate.getDay() === 6) continue;
-    for (const time of ['09:00', '11:30', '16:30']) {
-      slots.push({
-        id: makeTrainingSlotId(toLocalDateString(candidate), time),
-        date: toLocalDateString(candidate),
-        time,
-        status: 'open',
-      });
+  for (const coachId of COACH_IDS) {
+    for (let offset = 1; offset <= TRAINING_BOOKING_HORIZON_DAYS; offset += 1) {
+      const candidate = new Date(base);
+      candidate.setDate(base.getDate() + offset);
+      if (candidate.getDay() === 0 || candidate.getDay() === 6) continue;
+      for (const time of ['09:00', '11:30', '16:30']) {
+        const date = toLocalDateString(candidate);
+        slots.push({
+          id: makeTrainingSlotId(date, time, coachId),
+          date,
+          time,
+          status: 'open',
+          coachId,
+        });
+      }
     }
   }
   return slots;
@@ -446,14 +527,23 @@ export function updateDemoBooking(id: string, patch: Partial<TrainingBooking>): 
   return next;
 }
 
-export function markDemoBookingsSeen(): void {
+export function markDemoBookingsSeen(coachId?: CoachId): void {
   const bookings = getDemoBookings();
-  if (!bookings.some((booking) => !booking.adminSeen)) return;
-  saveDemoBookings(bookings.map((booking) => ({ ...booking, adminSeen: true })));
+  const shouldMark = (booking: TrainingBooking) =>
+    !booking.adminSeen && (!coachId || normalizeCoachId(booking.coachId) === coachId);
+  if (!bookings.some(shouldMark)) return;
+  saveDemoBookings(
+    bookings.map((booking) =>
+      shouldMark(booking) ? { ...booking, adminSeen: true } : booking
+    )
+  );
 }
 
-export function countUnseenDemoBookings(): number {
+export function countUnseenDemoBookings(coachId?: CoachId): number {
   return getDemoBookings().filter(
-    (booking) => !booking.adminSeen && booking.status === 'confirmed'
+    (booking) =>
+      !booking.adminSeen &&
+      booking.status === 'confirmed' &&
+      (!coachId || normalizeCoachId(booking.coachId) === coachId)
   ).length;
 }

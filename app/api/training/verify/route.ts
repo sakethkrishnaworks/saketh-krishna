@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import {
+  SAKETH_CONSULTATION_ID,
   makeTrainingSlotId,
+  normalizeCoachId,
   normalizeTrainingBooking,
 } from '../../../../src/lib/training';
 import { consultationPaymentTerms } from '../../../../src/lib/consultation';
@@ -144,10 +146,14 @@ export async function POST(request: NextRequest) {
     }
 
     // Lock the slot before doing any slower email work.
+    const bookingCoach = normalizeCoachId(
+      booking.coach_id,
+      booking.package_id === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash'
+    );
     const { error: slotError } = await supabase
       .from('training_slots')
       .update({ status: 'booked', hold_expires_at: null })
-      .eq('id', makeTrainingSlotId(booking.session_date, booking.session_time));
+      .eq('id', makeTrainingSlotId(booking.session_date, booking.session_time, bookingCoach));
     if (slotError) {
       // The booking is paid; surface a support-worthy warning without losing it.
       console.error('Training slot could not be marked booked:', slotError);
