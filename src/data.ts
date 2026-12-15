@@ -358,7 +358,7 @@ export const CONSULTATIONS: Consultation[] = [
   {
     id: 'nutrition-consult',
     title: 'Nutrition Consultation',
-    price: 999,
+    price: 3999,
     duration: '45 min',
     description: 'A focused 1:1 session to audit your current eating and fix the biggest leaks.',
     image: ASSET_IMAGES.diabeticSalad
@@ -366,7 +366,7 @@ export const CONSULTATIONS: Consultation[] = [
   {
     id: 'healthy-cooking-consult',
     title: 'Healthy Cooking Session',
-    price: 1499,
+    price: 3999,
     duration: '60 min',
     description: 'Live cooking guidance to make your own kitchen produce restaurant-grade healthy food.',
     image: ASSET_IMAGES.cookingClassWorkspace
@@ -374,7 +374,7 @@ export const CONSULTATIONS: Consultation[] = [
   {
     id: 'meal-prep-consult',
     title: 'Meal Prep Consultation',
-    price: 999,
+    price: 3999,
     duration: '45 min',
     description: 'Design your weekly batch-cooking system with containers, schedules, and macros.',
     image: ASSET_IMAGES.mealPrepJars
@@ -382,7 +382,7 @@ export const CONSULTATIONS: Consultation[] = [
   {
     id: 'grocery-shopping-consult',
     title: 'Grocery Shopping Guide',
-    price: 799,
+    price: 1999,
     duration: '30 min',
     description: 'Learn to read labels and build a high-protein Indian grocery list on any budget.',
     image: ASSET_IMAGES.vegetarianBowl
@@ -393,7 +393,7 @@ export const COURSES: Course[] = [
   {
     id: 'meal-prep-course',
     title: 'Meal Prep Video Course',
-    price: 1999,
+    price: 3999,
     description: 'Self-paced video course: batch cooking systems, storage science, and weekly layouts.',
     image: ASSET_IMAGES.mealPrepJars,
     tag: 'Video Course',

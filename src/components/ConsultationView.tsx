@@ -688,7 +688,7 @@ function SakethPanel({
           <SectionHeading
             index="03 — Single consultations"
             title="One focused session."
-            body="Nutrition, healthy cooking, meal prep and grocery shopping — ₹799–1,499 per session."
+            body="Nutrition, healthy cooking, meal prep and grocery shopping — ₹1,999–3,999 per session."
           />
           {isCatalogLoading ? (
             <Skeleton className="h-36 w-full" />
@@ -900,7 +900,7 @@ function SakethPanel({
                     {course.description}
                   </p>
                   <p className="mt-1 text-[8px] uppercase tracking-[0.14em] text-white/30">
-                    Course range ₹1,499–2,999
+                    One-time payment · lifetime access
                   </p>
                 </div>
               </div>
