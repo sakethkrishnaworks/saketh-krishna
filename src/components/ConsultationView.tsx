@@ -67,6 +67,7 @@ interface ConsultationViewProps {
   userEmail?: string;
   isDemo: boolean;
   isCatalogLoading?: boolean;
+  onPreviewBooking?: () => void;
 }
 
 type CoachAvailability = { date: string; slots: TrainingSlot[] }[];
@@ -870,6 +871,7 @@ export default function ConsultationView({
   userEmail,
   isDemo,
   isCatalogLoading,
+  onPreviewBooking,
 }: ConsultationViewProps) {
   const { content } = useSiteContent();
   const copy = content.pages.Consultation;
@@ -1007,6 +1009,7 @@ export default function ConsultationView({
   };
 
   const openBooking = (trainingPackage: TrainingPackage, slot?: TrainingSlot) => {
+    if (onPreviewBooking) return onPreviewBooking();
     setBooking({ trainingPackage, slot });
   };
 

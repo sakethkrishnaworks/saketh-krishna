@@ -888,3 +888,19 @@ button, a {
   .edition .cookbook-cover img { height:12rem; }
   .edition-buy .cookbook-add { width:100%; justify-content:center; }
 }
+
+.admin-viewport { overflow-x:clip; }
+.workspace-bar { position:sticky; inset-block-start:0; z-index:90; background:#101010f7; border-bottom:1px solid #ffffff1f; backdrop-filter:blur(16px); }
+.workspace-bar button { display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.6rem .8rem; min-height:42px; font-size:.85rem; font-weight:600; color:#ccc; border-radius:.55rem; }
+.workspace-bar nav button { flex:1; white-space:nowrap; }
+.workspace-bar button:hover { background:#ffffff12; color:white; }
+.workspace-bar button[aria-pressed=true] { background:#fff3e7; color:#17120f; }
+.workspace-tour { position:fixed; inset:0; margin:auto; width:min(28rem,92vw); max-height:90dvh; overflow:auto; padding:clamp(1.2rem,3vw,2rem); color:white; background:#171717; border:1px solid #ffffff26; border-radius:1.25rem; box-shadow:0 24px 100px #000a; }
+.workspace-tour::backdrop { background:#0009; }
+.tour-focus { outline:3px solid #ff984c; outline-offset:2px; background:#ffb174!important; color:#111!important; }
+@media (max-width:1023px) {
+  .workspace-tour { margin-block:auto 4dvh; max-height:72dvh; }
+}
+@media (max-width:420px) {
+  .workspace-bar button { font-size:.8rem; padding:.5rem; }
+}

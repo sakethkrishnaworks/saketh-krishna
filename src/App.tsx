@@ -9,6 +9,7 @@ import CookbooksView from './components/CookbooksView';
 import CoachingView from './components/CoachingView';
 import ResourcesView from './components/ResourcesView';
 import ServicesView from './components/ServicesView';
+import AdminWorkspace from './components/AdminWorkspace';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
 import ClientsView from './components/ClientsView';
@@ -60,7 +61,10 @@ function AppContent() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [role, setRole] = useState<{ id: string; admin: boolean; failed: boolean } | null>(null);
+  const [retryRole, setRetryRole] = useState(0);
+  const checkingRole = Boolean(user && role?.id !== user.id);
+  const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample'>('loading');
@@ -104,6 +108,10 @@ function AppContent() {
     initializeAuth();
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'SIGNED_OUT') {
+        setRole(null);
+        setActiveTab('home');
+      }
       setUser(session?.user ?? null);
     });
 
@@ -117,6 +125,10 @@ function AppContent() {
   // may bootstrap that row once; if RLS or the lookup fails we fail CLOSED —
   // never fall back to trusting a client-side email list.
   useEffect(() => {
+    let cancelled = false;
+    const setIsAdmin = (admin: boolean, failed = false) => {
+      if (!cancelled) setRole(user ? { id: user.id, admin, failed } : null);
+    };
     async function checkAdmin() {
       if (!user?.id || !user?.email) {
         setIsAdmin(false);
@@ -130,6 +142,7 @@ function AppContent() {
           .eq('user_id', user.id)
           .maybeSingle();
 
+        if (cancelled) return;
         if (error) throw error;
         if (data) {
           setIsAdmin(true);
@@ -146,7 +159,7 @@ function AppContent() {
 
           if (upsertError) {
             console.error('Admin bootstrap denied:', upsertError.message);
-            setIsAdmin(false);
+            setIsAdmin(false, true);
             return;
           }
           setIsAdmin(true);
@@ -156,12 +169,17 @@ function AppContent() {
         setIsAdmin(false);
       } catch (err) {
         console.error('Admin lookup failed:', err);
-        setIsAdmin(false);
+        setIsAdmin(false, true);
       }
     }
 
     void checkAdmin();
-  }, [user]);
+    return () => { cancelled = true; };
+  }, [user?.id, user?.email, retryRole]);
+
+  useEffect(() => {
+    setIsCartOpen(false);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user?.id && sessionStorage.getItem('saketh_auth_return_tab') === 'dashboard') {
@@ -334,7 +352,7 @@ function AppContent() {
   }, [user?.id]);
 
   // Load purchases from the server (single source of truth).
-  const refreshPurchases = useCallback(async () => {
+  const refreshPurchases = useCallback(async (signal?: AbortSignal) => {
     if (!user?.id) {
       setPurchases([]);
       return;
@@ -344,7 +362,9 @@ function AppContent() {
     if (!isAdmin) query = query.eq('user_id', user.id);
     query = query.order('purchased_at', { ascending: false });
 
+    if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
+    if (signal?.aborted) return;
     if (error) {
       console.error('Purchases fetch failed:', error);
       throw new Error('Could not load your library. Please refresh or contact support; do not pay again.');
@@ -361,8 +381,10 @@ function AppContent() {
       return;
     }
 
+    if (checkingRole) return;
+    const controller = new AbortController();
     setIsPurchasesLoading(true);
-    void refreshPurchases()
+    void refreshPurchases(controller.signal)
       .catch(() => toast('Could not load your library. Please refresh or contact support.', 'error'))
       .finally(() => setIsPurchasesLoading(false));
 
@@ -377,9 +399,10 @@ function AppContent() {
       .subscribe();
 
     return () => {
+      controller.abort();
       supabase.removeChannel(purchasesChannel);
     };
-  }, [user?.id, isAdmin, refreshPurchases]);
+  }, [user?.id, isAdmin, checkingRole, refreshPurchases]);
 
   const handleSaveCart = (updatedCart: CartItem[]) => {
     setCartItems(updatedCart);
@@ -540,17 +563,148 @@ function AppContent() {
   }, [authError]);
 
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-  const isAdminView = activeTab === 'admin';
+  if (loading || checkingRole) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-[#080808]" role="status">
+        <BrandMark size={64} priority />
+        <span className="sr-only">Checking your session</span>
+      </div>
+    );
+  }
+
+  if (user && role?.failed) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#080808] px-5 text-white">
+        <div className="max-w-sm rounded-xl border border-white/15 bg-[#141414] p-7">
+          <BrandMark size={44} />
+          <h1 className="mt-5 font-serif text-3xl">Couldn’t verify your access</h1>
+          <p className="my-4 text-sm text-white/70">Check your connection and try again, or sign out to switch accounts.</p>
+          <button className="rounded-lg bg-orange-300 px-4 py-3 text-black" onClick={() => {
+            setRole(null);
+            setRetryRole(value => value + 1);
+          }}>Try again</button>
+          <button className="ml-3 px-4 py-3" onClick={handleLogout}>Sign out</button>
+        </div>
+      </main>
+    );
+  }
+
+  const previewNotice = () => toast('This action is unavailable in the read-only preview.', 'info');
+  const visitor = isAdmin ? null : user;
+  const login = isAdmin ? previewNotice : handleLogin;
+  const add = isAdmin ? previewNotice : handleAddToCart;
+  const subscribe = isAdmin ? async () => { previewNotice(); return false; } : handleSubscribe;
+  const renderPage = (page: ActiveTab, navigate: (tab: ActiveTab) => void) => (
+    <>
+      <main id="main-content" className="flex-grow scroll-mt-24">
+        {page === 'home' && (
+          <HomeView
+            onNavigate={navigate}
+            cookbooks={cookbooks}
+            onAddToCart={add}
+            isLoading={isCatalogLoading}
+          />
+        )}
+        {page === 'about' && (
+          <StoryView onNavigate={navigate} />
+        )}
+        {page === 'clients' && (
+          <ClientsView onNavigate={navigate} />
+        )}
+        {page === 'training' && (
+          <ConsultationView
+            onNavigate={navigate}
+            dietPlans={dietPlans}
+            coachingPlans={coachingPlans}
+            consultations={consultations}
+            courses={courses}
+            isSignedIn={Boolean(visitor)}
+            onLogin={login}
+            onAddToCart={add}
+            userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
+            userEmail={visitor?.email || ''}
+            isDemo={catalogSource !== 'live'}
+            onPreviewBooking={isAdmin ? previewNotice : undefined}
+            isCatalogLoading={isCatalogLoading}
+          />
+        )}
+        {page === 'cookbooks' && (
+          <CookbooksView
+            cookbooks={cookbooks}
+            onAddToCart={add}
+            onSubscribe={subscribe}
+            isSignedIn={Boolean(visitor)}
+            onLogin={login}
+            isLoading={isCatalogLoading}
+          />
+        )}
+        {page === 'coaching' && (
+          <CoachingView
+            events={events}
+            dietPlans={dietPlans}
+            coachingPlans={coachingPlans}
+            consultations={consultations}
+            courses={courses}
+            isSignedIn={Boolean(visitor)}
+            onLogin={login}
+            onAddToCart={add}
+            userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
+            userEmail={visitor?.email || ''}
+            userId={visitor?.id}
+          />
+        )}
+        {!isAdmin && page === 'dashboard' && (
+          <MemberDashboard userId={visitor?.id} onNavigate={navigate} onLogin={() => {
+            sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
+            void handleLogin();
+          }} />
+        )}
+        {!isAdmin && page === 'library' && (
+          <PurchaseLibraryView
+            purchases={purchases}
+            cookbooks={cookbooks}
+            isSignedIn={Boolean(visitor)}
+            isLoading={isPurchasesLoading}
+            onLogin={login}
+            onBrowseCookbooks={() => setActiveTab('cookbooks')}
+          />
+        )}
+        {page === 'resources' && (
+          <ResourcesView />
+        )}
+        {page === 'services' && (
+          <ServicesView
+            isSignedIn={Boolean(visitor)}
+            onLogin={login}
+            userId={visitor?.id}
+            userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
+            userEmail={visitor?.email || ''}
+          />
+        )}
+      </main>
+      <Footer onNavigate={navigate} onSubscribe={subscribe} />
+    </>
+  );
+
+  if (isAdmin && user) {
+    return (
+      <AdminWorkspace key={user.id} userId={user.id} onLogout={handleLogout} renderPreview={renderPage}>
+        <AdminDashboard
+          cookbooks={cookbooks}
+          events={events}
+          subscribers={subscribers}
+          dietPlans={dietPlans}
+          purchases={purchases}
+          user={user}
+          onCatalogChanged={refreshCatalog}
+          isDemo={catalogSource !== 'live'}
+        />
+      </AdminWorkspace>
+    );
+  }
 
   return (
-    <div
-      id="applet-viewport-root"
-      className={
-        isAdminView
-          ? 'admin-viewport min-h-dvh bg-[#080808] flex flex-col selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]'
-          : 'mobile-viewport min-h-dvh bg-[#080808] flex flex-col justify-between selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]'
-      }
-    >
+    <div id="applet-viewport-root" className="mobile-viewport min-h-dvh bg-[#080808] flex flex-col justify-between selection:bg-[#ffffff]/30 selection:text-[#d4d4d4]">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -574,135 +728,7 @@ function AppContent() {
 
       <DailyCheckin userId={user?.id} />
 
-      <main id="main-content" className="flex-grow scroll-mt-24">
-        {activeTab === 'home' && (
-          <HomeView
-            onNavigate={setActiveTab}
-            cookbooks={cookbooks}
-            onAddToCart={handleAddToCart}
-            isLoading={isCatalogLoading}
-          />
-        )}
-        {activeTab === 'about' && (
-          <StoryView onNavigate={setActiveTab} />
-        )}
-        {activeTab === 'clients' && (
-          <ClientsView onNavigate={setActiveTab} />
-        )}
-        {activeTab === 'training' && (
-          <ConsultationView
-            onNavigate={setActiveTab}
-            dietPlans={dietPlans}
-            coachingPlans={coachingPlans}
-            consultations={consultations}
-            courses={courses}
-            isSignedIn={Boolean(user)}
-            onLogin={handleLogin}
-            onAddToCart={handleAddToCart}
-            userName={user?.user_metadata?.full_name || user?.email || ''}
-            userEmail={user?.email || ''}
-            isDemo={catalogSource !== 'live'}
-            isCatalogLoading={isCatalogLoading}
-          />
-        )}
-        {activeTab === 'cookbooks' && (
-          <CookbooksView
-            cookbooks={cookbooks}
-            onAddToCart={handleAddToCart}
-            onSubscribe={handleSubscribe}
-            isSignedIn={Boolean(user)}
-            onLogin={handleLogin}
-            isLoading={isCatalogLoading}
-          />
-        )}
-        {activeTab === 'coaching' && (
-          <CoachingView
-            events={events}
-            dietPlans={dietPlans}
-            coachingPlans={coachingPlans}
-            consultations={consultations}
-            courses={courses}
-            isSignedIn={Boolean(user)}
-            onLogin={handleLogin}
-            onAddToCart={handleAddToCart}
-            userName={user?.user_metadata?.full_name || user?.email || ''}
-            userEmail={user?.email || ''}
-            userId={user?.id}
-          />
-        )}
-        {activeTab === 'dashboard' && (
-          <MemberDashboard userId={user?.id} onNavigate={setActiveTab} onLogin={() => {
-            sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
-            void handleLogin();
-          }} />
-        )}
-        {activeTab === 'library' && (
-          <PurchaseLibraryView
-            purchases={purchases}
-            cookbooks={cookbooks}
-            isSignedIn={Boolean(user)}
-            isLoading={isPurchasesLoading}
-            onLogin={handleLogin}
-            onBrowseCookbooks={() => setActiveTab('cookbooks')}
-          />
-        )}
-        {activeTab === 'resources' && (
-          <ResourcesView />
-        )}
-        {activeTab === 'services' && (
-          <ServicesView
-            isSignedIn={Boolean(user)}
-            onLogin={handleLogin}
-            userId={user?.id}
-            userName={user?.user_metadata?.full_name || user?.email || ''}
-            userEmail={user?.email || ''}
-          />
-        )}
-        {isAdminView &&
-          (isAdmin ? (
-            <AdminDashboard
-              cookbooks={cookbooks}
-              events={events}
-              subscribers={subscribers}
-              dietPlans={dietPlans}
-              purchases={purchases}
-              user={user}
-              onNavigate={setActiveTab}
-              onLogout={handleLogout}
-              onCatalogChanged={refreshCatalog}
-              isDemo={catalogSource !== 'live'}
-            />
-          ) : (
-            <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#080808]">
-              <div className="space-y-6 max-w-md animate-in fade-in slide-in-from-bottom-4 duration-1000">
-                <div className="relative mx-auto mb-8 h-24 w-24">
-                  <BrandMark size={96} priority />
-                  {loading && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full border-2 border-white/15 border-t-white animate-spin"
-                    />
-                  )}
-                </div>
-                <h2 className="font-serif text-3xl tracking-tight text-white">Privileged Access</h2>
-                <p className="font-sans text-xs text-[#d4d4d4]/60 leading-relaxed tracking-wider uppercase">
-                  The management ledger is restricted to authorized personnel. Please authenticate using the Strategic Identity platform.
-                </p>
-                <button
-                  onClick={handleLogin}
-                  disabled={loading}
-                  className="w-full bg-[#ffffff] text-[#080808] px-8 py-4 rounded font-bold tracking-widest uppercase text-[10px] hover:bg-[#d4d4d4] transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
-                >
-                  {loading ? 'AUTHENTICATING...' : 'SIGN IN WITH GOOGLE'}
-                </button>
-              </div>
-            </div>
-          ))}
-      </main>
-
-      {!isAdminView && (
-        <Footer onNavigate={setActiveTab} onSubscribe={handleSubscribe} />
-      )}
+      {renderPage(activeTab, setActiveTab)}
 
       <CartDrawer
         isOpen={isCartOpen}

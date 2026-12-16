@@ -3,13 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowUpRight,
   BookOpen,
   Briefcase,
   CalendarDays,
   CheckCircle2,
-  ChevronRight,
   Clock3,
   Copy,
   DollarSign,
@@ -18,10 +16,8 @@ import {
   Edit2,
   ExternalLink,
   FileText,
-  Home,
   LayoutDashboard,
   Loader2,
-  LogOut,
   Mail,
   Package,
   Phone,
@@ -43,7 +39,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  ActiveTab,
   Cookbook,
   DietPlan,
   EventSession,
@@ -54,9 +49,9 @@ import {
 import { supabase } from '../lib/supabase';
 import { authedFetch, getAuthToken } from '../lib/api';
 import { useToast } from './ToastProvider';
-import BrandMark from './BrandMark';
 import SmartImage from './SmartImage';
 import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
+import { TourSection } from './AdminWorkspace';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -92,8 +87,8 @@ interface AdminNavItem {
 }
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
+  { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
   { id: 'training', label: 'Training', description: 'Consultations & paid discovery calls', icon: Dumbbell },
@@ -107,7 +102,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 const SECTION_META: Record<AdminSection, { title: string; description: string }> = {
   members: { title: 'Member dashboards', description: 'Activate client programs after consultation and review their private weight and photo journals.' },
   overview: {
-    title: 'Control room',
+    title: 'Overview',
     description: 'Revenue, orders, consultations and the signals that need attention.',
   },
   content: {
@@ -434,8 +429,6 @@ interface AdminDashboardProps {
   dietPlans: DietPlan[];
   purchases: PurchaseRecord[];
   user: User | null | undefined;
-  onNavigate?: (tab: ActiveTab) => void;
-  onLogout?: () => void;
   onCatalogChanged?: () => void;
   isDemo: boolean;
 }
@@ -447,14 +440,12 @@ export default function AdminDashboard({
   dietPlans,
   purchases,
   user,
-  onNavigate,
-  onLogout,
   onCatalogChanged,
   isDemo,
 }: AdminDashboardProps) {
   const { toast, confirm } = useToast();
+  const tourSection = React.useContext(TourSection);
   const [activeTab, setActiveTab] = useState<AdminSection>('overview');
-  const [mobileSection, setMobileSection] = useState<AdminSection | null>(null);
   const [trainingUnseen, setTrainingUnseen] = useState(0);
   const [trainingBookings, setTrainingBookings] = useState<TrainingBooking[]>([]);
   const [trainingLoading, setTrainingLoading] = useState(true);
@@ -498,7 +489,6 @@ export default function AdminDashboard({
 
   const openSection = (section: AdminSection) => {
     setActiveTab(section);
-    setMobileSection(section);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1152,27 +1142,17 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#080808] pb-24 pt-20 safe-bottom md:pt-28">
+    <div className="relative min-h-screen bg-[#080808] pb-24 pt-6 safe-bottom md:pt-9">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8">
         <div className="grid gap-8 lg:grid-cols-[248px_minmax(0,1fr)]">
           {/* Desktop rail */}
           <aside className="hidden lg:block">
-            <div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto border border-white/10 bg-[#0b0b0b]">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-white/10 bg-[#0b0b0b]">
               <div className="border-b border-white/10 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <BrandMark size={30} />
-                    <p className="truncate text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-                      Admin console
-                    </p>
-                  </div>
-                  {isDemo ? (
-                    <WifiOff className="h-3.5 w-3.5 flex-none text-white/30" />
-                  ) : (
-                    <Wifi className="h-3.5 w-3.5 flex-none text-white/60" />
-                  )}
-                </div>
-                <p className="mt-2 font-serif text-2xl">{isDemo ? 'Sample' : 'Live'}</p>
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  {isDemo ? <WifiOff size={16} /> : <Wifi size={16} className="text-emerald-400" />}
+                  {isDemo ? 'Sample workspace' : 'Live workspace'}
+                </p>
                 <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/30">
                   {isDemo ? 'Demo data · no writes' : 'Supabase connected'}
                 </p>
@@ -1186,10 +1166,9 @@ export default function AdminDashboard({
                   return (
                     <button
                       key={item.id}
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        setMobileSection(item.id);
-                      }}
+                      data-tour={item.id}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => openSection(item.id)}
                       className={`group flex w-full items-center gap-3 border-l-2 px-3 py-3 text-left transition-colors ${
                         active
                           ? 'border-white bg-white text-[#080808]'
@@ -1219,109 +1198,21 @@ export default function AdminDashboard({
 
               <div className="border-t border-white/10 p-4">
                 <p className="truncate text-[10px] text-white/45">{user?.email ?? 'Signed-in admin'}</p>
-                <div className="mt-3 flex flex-col gap-2">
-                  <button
-                    onClick={() => onNavigate?.('home')}
-                    className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white/40 transition-colors hover:text-white"
-                  >
-                    <Home className="h-3.5 w-3.5" /> View site
-                  </button>
-                  {onLogout && (
-                    <button
-                      onClick={onLogout}
-                      className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white/40 transition-colors hover:text-white"
-                    >
-                      <LogOut className="h-3.5 w-3.5" /> Sign out
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           </aside>
 
           <main className="min-w-0">
-            {/* Mobile section picker */}
-            {!mobileSection && (
-              <div className="lg:hidden">
-                <div className="mb-8">
-                  <div className="flex items-center gap-3">
-                    <BrandMark size={44} priority />
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                      Admin console
-                    </p>
-                  </div>
-                  <h1 className="mt-3 font-serif text-4xl leading-none">Management</h1>
-                  <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/45">
-                    Choose a section. The rail returns whenever you need to switch.
-                  </p>
-                  {isDemo && (
-                    <p className="mt-4 border border-dashed border-white/20 px-4 py-3 text-[10px] leading-relaxed text-white/40">
-                      Sample mode: connect Supabase to edit catalogs and receive live bookings.
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  {ADMIN_NAV_ITEMS.map((item, index) => {
-                    const count = catalogCounts[item.id];
-                    const badge = item.id === 'training' ? trainingUnseen : count;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => openSection(item.id)}
-                        className="group flex w-full items-start gap-4 border border-white/10 bg-[#0b0b0b] p-4 text-left transition-colors hover:border-white/30"
-                      >
-                        <span className="font-mono text-[9px] text-white/25">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <item.icon className="h-4 w-4 text-white/60" />
-                            <span className="font-serif text-xl">{item.label}</span>
-                            {badge !== undefined && badge > 0 && (
-                              <span className="inline-flex h-4 min-w-4 items-center justify-center bg-white px-1 text-[8px] font-bold text-[#080808]">
-                                {badge}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-white/30">
-                            {item.description}
-                          </p>
-                        </div>
-                        <ChevronRight className="mt-1 h-4 w-4 flex-none text-white/25 transition-colors group-hover:text-white" />
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() => onNavigate?.('home')}
-                  className="mt-5 flex w-full items-center justify-center gap-2 border border-white/15 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45 transition-colors hover:border-white hover:text-white"
-                >
-                  <Home className="h-3.5 w-3.5" /> Back to site
-                </button>
-                {onLogout && (
-                  <button
-                    onClick={onLogout}
-                    className="mt-2 flex w-full items-center justify-center gap-2 border border-white/10 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35 transition-colors hover:border-white/40 hover:text-white"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Sign out
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className={mobileSection ? 'block' : 'hidden lg:block'}>
-              {mobileSection && (
-                <button
-                  onClick={() => setMobileSection(null)}
-                  className="mb-5 flex min-h-[44px] items-center gap-1.5 text-white/45 transition-colors hover:text-white lg:hidden"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="text-[10px] font-bold uppercase tracking-[0.16em]">
-                    All sections
-                  </span>
-                </button>
-              )}
-
+            <label className="mb-6 block text-sm text-white/70 lg:hidden">
+              Dashboard section
+              <select data-tour="sections" value={tourSection && tourSection !== 'preview' ? tourSection : activeTab} onChange={event => openSection(event.target.value as AdminSection)}
+                className="mt-2 block min-h-12 w-full rounded-lg border border-white/20 bg-[#171717] px-3 text-base text-white">
+                {ADMIN_NAV_ITEMS.map(item => (
+                  <option key={item.id} value={item.id}>{item.label}{item.id === 'training' && trainingUnseen ? ` (${trainingUnseen} new)` : ''}</option>
+                ))}
+              </select>
+            </label>
+            <div>
               {/* Section header */}
               <header className="mb-8 flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-end md:justify-between">
                 <div>
