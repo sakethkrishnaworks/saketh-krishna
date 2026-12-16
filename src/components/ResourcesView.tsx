@@ -1,8 +1,9 @@
 'use client';
 
+import { useSiteContent } from './SiteContentProvider';
 import { useEffect, useState } from 'react';
 import { Calculator, Check, ListChecks, RotateCcw, ShoppingBasket } from 'lucide-react';
-import { GROCERY_LIST, MEAL_PREP_CHECKLIST } from '../data';
+
 
 type ResourceTab = 'calculators' | 'grocery' | 'prep';
 type CalculatorKind = 'protein' | 'bmi' | 'calories';
@@ -29,20 +30,21 @@ function useChecklist(key: string, items: string[]) {
 }
 
 function ChecklistBlock({ storageKey, items, doneLabel }: { storageKey: string; items: string[]; doneLabel: string }) {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Resources;
   const { checked, setChecked } = useChecklist(storageKey, items);
   const done = checked.filter(Boolean).length;
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <span className="font-sans text-xs text-[#a3a3a3]">{done} of {items.length} {doneLabel}</span>
+        <span className="font-sans text-xs text-[#a3a3a3]">{done} {copy.of} {items.length} {doneLabel}</span>
         <button
           type="button"
           onClick={() => setChecked(items.map(() => false))}
           className="inline-flex items-center gap-1 font-sans text-[10px] font-bold tracking-wider uppercase text-[#a3a3a3] hover:text-white transition-colors"
         >
-          <RotateCcw className="w-3 h-3" /> Reset
-        </button>
+          <RotateCcw className="w-3 h-3" /> {copy.reset} </button>
       </div>
       <div className="flex flex-col gap-2.5">
         {items.map((item, index) => (
@@ -122,6 +124,8 @@ function ResultCard({ children }: { children: React.ReactNode }) {
 }
 
 function ProteinCalculator() {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Resources;
   const [weight, setWeight] = useState('70');
   const [goal, setGoal] = useState('loss');
   const kg = Number(weight);
@@ -132,17 +136,17 @@ function ProteinCalculator() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
-        <NumberField label="Body weight" value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
-        <SelectField label="Goal" value={goal} onChange={setGoal} options={[
-          { value: 'loss', label: 'Fat loss' },
-          { value: 'gain', label: 'Muscle gain' },
-          { value: 'maintain', label: 'Maintain' },
+        <NumberField label={copy.bodyWeight} value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
+        <SelectField label={copy.goal} value={goal} onChange={setGoal} options={[
+          { value: 'loss', label: copy.fatLoss },
+          { value: 'gain', label: copy.muscleGain },
+          { value: 'maintain', label: copy.maintain },
         ]} />
       </div>
       {valid && (
         <ResultCard>
-          <p className="font-serif text-3xl font-bold text-white">{grams}g</p>
-          <p className="font-sans text-xs text-[#ffffff] mt-1">protein per day · ~{Math.round(grams / 4)}g per meal across 4 meals</p>
+          <p className="font-serif text-3xl font-bold text-white">{grams}{copy.g}</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">{copy.proteinPerDay}{Math.round(grams / 4)}{copy.gPerMealAcross4}</p>
         </ResultCard>
       )}
     </div>
@@ -150,6 +154,8 @@ function ProteinCalculator() {
 }
 
 function BmiCalculator() {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Resources;
   const [height, setHeight] = useState('170');
   const [weight, setWeight] = useState('70');
   const cm = Number(height);
@@ -161,13 +167,13 @@ function BmiCalculator() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
-        <NumberField label="Height" value={height} onChange={setHeight} min={100} max={250} suffix="cm" />
-        <NumberField label="Weight" value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
+        <NumberField label={copy.height} value={height} onChange={setHeight} min={100} max={250} suffix="cm" />
+        <NumberField label={copy.weight} value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
       </div>
       {valid && (
         <ResultCard>
           <p className="font-serif text-3xl font-bold text-white">{bmi.toFixed(1)}</p>
-          <p className="font-sans text-xs text-[#ffffff] mt-1">{category} range</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">{category} {copy.range}</p>
         </ResultCard>
       )}
     </div>
@@ -175,6 +181,8 @@ function BmiCalculator() {
 }
 
 function CalorieCalculator() {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Resources;
   const [age, setAge] = useState('30');
   const [sex, setSex] = useState('male');
   const [height, setHeight] = useState('170');
@@ -194,29 +202,29 @@ function CalorieCalculator() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
-        <NumberField label="Age" value={age} onChange={setAge} min={10} max={100} suffix="yrs" />
-        <SelectField label="Sex" value={sex} onChange={setSex} options={[
-          { value: 'male', label: 'Male' },
-          { value: 'female', label: 'Female' },
+        <NumberField label={copy.age} value={age} onChange={setAge} min={10} max={100} suffix="yrs" />
+        <SelectField label={copy.sex} value={sex} onChange={setSex} options={[
+          { value: 'male', label: copy.male },
+          { value: 'female', label: copy.female },
         ]} />
-        <NumberField label="Height" value={height} onChange={setHeight} min={100} max={250} suffix="cm" />
-        <NumberField label="Weight" value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
-        <SelectField label="Activity" value={activity} onChange={setActivity} options={[
-          { value: 'sedentary', label: 'Sedentary' },
-          { value: 'light', label: 'Light (1-3 days)' },
-          { value: 'moderate', label: 'Moderate (3-5 days)' },
-          { value: 'active', label: 'Athletic (6-7 days)' },
+        <NumberField label={copy.height} value={height} onChange={setHeight} min={100} max={250} suffix="cm" />
+        <NumberField label={copy.weight} value={weight} onChange={setWeight} min={20} max={300} suffix="kg" />
+        <SelectField label={copy.activity} value={activity} onChange={setActivity} options={[
+          { value: 'sedentary', label: copy.sedentary },
+          { value: 'light', label: copy.light13Days },
+          { value: 'moderate', label: copy.moderate35Days },
+          { value: 'active', label: copy.athletic67Days },
         ]} />
-        <SelectField label="Goal" value={goal} onChange={setGoal} options={[
-          { value: 'loss', label: 'Fat loss' },
-          { value: 'maintain', label: 'Maintain' },
-          { value: 'gain', label: 'Muscle gain' },
+        <SelectField label={copy.goal} value={goal} onChange={setGoal} options={[
+          { value: 'loss', label: copy.fatLoss },
+          { value: 'maintain', label: copy.maintain },
+          { value: 'gain', label: copy.muscleGain },
         ]} />
       </div>
       {valid && (
         <ResultCard>
           <p className="font-serif text-3xl font-bold text-white">{target.toLocaleString('en-IN')}</p>
-          <p className="font-sans text-xs text-[#ffffff] mt-1">kcal per day target</p>
+          <p className="font-sans text-xs text-[#ffffff] mt-1">{copy.kcalPerDayTarget}</p>
         </ResultCard>
       )}
     </div>
@@ -224,24 +232,24 @@ function CalorieCalculator() {
 }
 
 export default function ResourcesView() {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Resources;
   const [tab, setTab] = useState<ResourceTab>('calculators');
   const [calculator, setCalculator] = useState<CalculatorKind>('protein');
 
   const tabs: Array<{ id: ResourceTab; label: string; icon: typeof Calculator }> = [
-    { id: 'calculators', label: 'Calculators', icon: Calculator },
-    { id: 'grocery', label: 'Grocery List', icon: ShoppingBasket },
-    { id: 'prep', label: 'Prep Checklist', icon: ListChecks },
+    { id: 'calculators', label: copy.calculators, icon: Calculator },
+    { id: 'grocery', label: copy.groceryList, icon: ShoppingBasket },
+    { id: 'prep', label: copy.prepChecklist, icon: ListChecks },
   ];
 
   return (
     <div className="min-h-screen bg-[#080808] px-5 pb-16 pt-28 safe-bottom md:px-8 md:pt-36 lg:px-10">
       <div className="mx-auto max-w-4xl">
         <div className="mb-10 border-b border-white/10 pb-8">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">Free resources</p>
-          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight text-white md:text-5xl">
-            Tools to plan your week.
-          </h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">Simple calculators and checklists to bring structure to your kitchen.</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">{copy.freeResources}</p>
+          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight text-white md:text-5xl">{copy.toolsToPlanYourWeek} </h1>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/50">{copy.simpleCalculatorsAndChecklistsTo}</p>
         </div>
 
         <div className="mb-6 grid grid-cols-3 gap-2">
@@ -284,19 +292,17 @@ export default function ResourcesView() {
               {calculator === 'protein' && <ProteinCalculator />}
               {calculator === 'bmi' && <BmiCalculator />}
               {calculator === 'calories' && <CalorieCalculator />}
-              <p className="font-sans text-[10px] text-[#a3a3a3] mt-4 text-center">
-                Estimates for planning, not medical advice.
-              </p>
+              <p className="font-sans text-[10px] text-[#a3a3a3] mt-4 text-center">{copy.estimatesForPlanningNotMedical} </p>
             </div>
           </div>
         )}
 
         {tab === 'grocery' && (
-          <ChecklistBlock storageKey="saketh_grocery" items={GROCERY_LIST} doneLabel="in the cart" />
+          <ChecklistBlock storageKey="saketh_grocery" items={copy.groceryItems.split('\n').filter(Boolean)} doneLabel={copy.inTheCart} />
         )}
 
         {tab === 'prep' && (
-          <ChecklistBlock storageKey="saketh_prep" items={MEAL_PREP_CHECKLIST} doneLabel="done" />
+          <ChecklistBlock storageKey="saketh_prep" items={copy.mealPrepItems.split('\n').filter(Boolean)} doneLabel={copy.done} />
         )}
       </div>
     </div>

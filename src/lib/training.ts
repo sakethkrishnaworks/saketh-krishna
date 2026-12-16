@@ -56,7 +56,7 @@ export const SAKETH_CONSULTATION_PACKAGE: TrainingPackage = {
     'Review your current meals and routine',
     'Identify the highest-impact food changes',
     'Choose the right nutrition support',
-    '₹299 fee credited to your first membership',
+    'Consultation fee credited to your first membership',
   ],
   coachId: 'saketh',
 };

@@ -1,10 +1,11 @@
 'use client';
 
+import { useSiteContent } from './SiteContentProvider';
 import React, { useState } from 'react';
-import { ArrowUpRight, Check, Mail, Plus, ShoppingBag } from 'lucide-react';
+import { Check, Mail, Plus } from 'lucide-react';
 import { Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
-import SmartImage from './SmartImage';
+import CookbookCard, { cookbookRow } from './CookbookCard';
 import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface CookbooksViewProps {
@@ -16,14 +17,6 @@ interface CookbooksViewProps {
   isLoading?: boolean;
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'All editions' },
-  { id: 'high-protein', label: 'High protein' },
-  { id: 'vegetarian', label: 'Vegetarian' },
-  { id: 'air-fryer', label: 'Air fryer' },
-  { id: 'bundle', label: 'Bundles' },
-];
-
 export default function CookbooksView({
   cookbooks,
   onAddToCart,
@@ -32,6 +25,15 @@ export default function CookbooksView({
   onLogin,
   isLoading,
 }: CookbooksViewProps) {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Cookbooks;
+  const CATEGORIES = [
+    { id: 'all', label: copy.allEditions },
+    { id: 'high-protein', label: copy.highProtein },
+    { id: 'vegetarian', label: copy.vegetarian },
+    { id: 'air-fryer', label: copy.airFryer },
+    { id: 'bundle', label: copy.bundles },
+  ];
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [subscribedEmail, setSubscribedEmail] = useState<string>('');
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
@@ -41,8 +43,8 @@ export default function CookbooksView({
 
   const filteredCookbooks =
     selectedCategory === 'all'
-      ? cookbooks
-      : cookbooks.filter((book) => book.category === selectedCategory);
+      ? cookbookRow(cookbooks)
+      : cookbookRow(cookbooks).filter(({ book }) => book.category === selectedCategory);
 
   const handleSubscribe = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -77,18 +79,11 @@ export default function CookbooksView({
         <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-28 md:px-8 md:pb-16 md:pt-36 lg:px-10">
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-white/40" />
-            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
-              The library
-            </p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">{copy.theLibrary} </p>
           </div>
           <div className="mt-7 grid gap-6 lg:grid-cols-12 lg:items-end">
-            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">
-              Cookbooks
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">
-              Digital editions, delivered instantly. Chef-tested recipes, full macro
-              breakdowns, and a permanent place in your library.
-            </p>
+            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">{copy.cookbooks} </h1>
+            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">{copy.digitalEditionsDeliveredInstantlyChef} </p>
           </div>
         </div>
       </section>
@@ -100,6 +95,7 @@ export default function CookbooksView({
             {CATEGORIES.map((category) => (
               <button
                 key={category.id}
+                aria-pressed={selectedCategory === category.id}
                 onClick={() => setSelectedCategory(category.id)}
                 className={`border-b pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors ${
                   selectedCategory === category.id
@@ -123,125 +119,49 @@ export default function CookbooksView({
         )}
 
         <div
-          className="mt-8 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3"
           aria-busy={isLoading}
         >
           {isLoading
             ? (
               <>
-                <LoadingLabel label="Loading the cookbook catalogue" />
+                <LoadingLabel label={copy.loadingTheCookbookCatalogue} />
                 {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={`skeleton-${index}`} className="bg-[#0b0b0b] p-4" aria-hidden="true">
-                    <Skeleton className="aspect-[4/5] w-full" />
-                    <Skeleton className="mt-5 h-3 w-2/3" />
-                    <SkeletonText lines={2} className="mt-4" lineClassName="h-2.5" />
-                    <Skeleton className="mt-5 h-9 w-full" />
+                  <div key={`skeleton-${index}`} className="cookbook-stage" aria-hidden="true">
+                    <div className="cookbook-card cookbook-card-skeleton h-full bg-black p-4">
+                      <Skeleton className="aspect-[4/5] w-full" />
+                      <Skeleton className="mt-5 h-3 w-2/3" />
+                      <SkeletonText lines={2} className="mt-4" lineClassName="h-2.5" />
+                      <Skeleton className="mt-5 h-9 w-full" />
+                    </div>
                   </div>
                 ))}
               </>
             )
-            : filteredCookbooks.map((book, index) => (
-                <article key={book.id} className="group flex flex-col bg-[#0b0b0b]">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
-                    <SmartImage
-                      src={book.image}
-                      alt={book.title}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/70 via-transparent to-transparent opacity-70" />
-                    {book.tag && (
-                      <span className="absolute left-4 top-4 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.18em] text-[#080808]">
-                        {book.tag}
-                      </span>
-                    )}
-                    <span className="absolute bottom-5 left-4 font-mono text-[9px] tracking-[0.2em] text-white/60">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-[#080808]/40 text-white backdrop-blur-sm">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <p className="text-[8px] font-semibold uppercase tracking-[0.22em] text-white/40">
-                      {book.category.replace('-', ' ')} &middot; digital
-                    </p>
-                    <h2 className="mt-2 font-serif text-xl leading-snug">{book.title}</h2>
-                    <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/45">
-                      {book.description}
-                    </p>
-
-                    {book.features.length > 0 && (
-                      <ul className="mt-4 space-y-1.5">
-                        {book.features.slice(0, 3).map((feature) => (
-                          <li key={feature} className="flex items-start gap-2 text-[10px] leading-relaxed text-white/50">
-                            <Check className="mt-0.5 h-3 w-3 flex-none text-white/60" />
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {book.macros && (
-                      <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-white/35">
-                        {book.macros}
-                      </p>
-                    )}
-
-                    <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-serif text-xl">₹{book.price.toLocaleString('en-IN')}</span>
-                        {book.oldPrice && (
-                          <span className="text-[10px] text-white/35 line-through">
-                            ₹{book.oldPrice.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        onClick={() => triggerAddToCart(book)}
-                        className={`flex items-center gap-1.5 border px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
-                          addedItem === book.id
-                            ? 'border-white bg-white text-[#080808]'
-                            : 'border-white/20 text-white hover:border-white hover:bg-white hover:text-[#080808]'
-                        }`}
-                      >
-                        {addedItem === book.id ? (
-                          <>
-                            <Check className="h-3 w-3" /> Added
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag className="h-3 w-3" /> Add
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </article>
+            : filteredCookbooks.map(({ book, preview }) => (
+                <CookbookCard key={book.id} book={book} added={addedItem === book.id} onAdd={preview ? undefined : () => triggerAddToCart(book)} />
               ))}
         </div>
 
         {!isLoading && filteredCookbooks.length === 0 && (
           <div className="mt-8 border border-white/10 px-6 py-16 text-center">
-            <p className="font-serif text-2xl text-white/70">Nothing in this category yet.</p>
-            <p className="mt-2 text-xs text-white/40">Try another filter or view the full library.</p>
+            <p className="font-serif text-2xl text-white/70">{copy.nothingInThisCategoryYet}</p>
+            <p className="mt-2 text-xs text-white/40">{copy.tryAnotherFilterOrView}</p>
             <button
               onClick={() => setSelectedCategory('all')}
               className="mt-6 border border-white/25 px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-            >
-              View all editions
-            </button>
+            >{copy.viewAllEditions} </button>
           </div>
         )}
       </section>
 
       {/* Included strip */}
-      <section className="border-y border-white/10 bg-[#0b0b0b]">
+      <section className="border-y border-white/10 bg-black">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-white/10 px-5 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-8 lg:px-10">
           {[
-            ['Instant access', 'Your download link appears in My Library immediately after payment.'],
-            ['Lifetime updates', 'Every future revision of your edition is added at no extra cost.'],
-            ['Cook with confidence', 'Macros, substitutions, and storage guidance on every recipe.'],
+            [copy.instantAccess, copy.yourDownloadLinkAppearsIn],
+            [copy.lifetimeUpdates, copy.everyFutureRevisionOfYour],
+            [copy.cookWithConfidence, copy.macrosSubstitutionsAndStorageGuidance],
           ].map(([title, body]) => (
             <div key={title} className="px-0 py-6 md:px-8 md:py-8 first:md:pl-0 last:md:pr-0">
               <h3 className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/70">{title}</h3>
@@ -253,28 +173,19 @@ export default function CookbooksView({
 
       {/* Newsletter */}
       <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-8 md:py-20 lg:px-10">
-        <div className="grid gap-8 border border-white/10 bg-[#0b0b0b] p-6 md:grid-cols-2 md:items-center md:p-10 lg:p-12">
+        <div className="grid gap-8 border border-white/10 bg-black p-6 md:grid-cols-2 md:items-center md:p-10 lg:p-12">
           <div>
             <div className="flex items-center gap-3">
               <Mail className="h-4 w-4 text-white/60" />
-              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
-                Sunday newsletter
-              </p>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">{copy.sundayNewsletter} </p>
             </div>
-            <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight md:text-4xl">
-              One good recipe. One useful idea.
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">
-              A short weekly letter on cooking, nutrition, and the small habits that make
-              the difference. No noise, no daily upsells.
-            </p>
+            <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight md:text-4xl">{copy.oneGoodRecipeOneUseful} </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">{copy.aShortWeeklyLetterOn} </p>
           </div>
 
           {isSubscribed ? (
             <div className="flex items-center gap-3 border border-white/25 px-5 py-4 text-sm text-white">
-              <Check className="h-4 w-4" />
-              You are on the list. Welcome in.
-            </div>
+              <Check className="h-4 w-4" />{copy.youAreOnTheList} </div>
           ) : (
             <form onSubmit={handleSubscribe} className="flex flex-col gap-3 sm:flex-row">
               <input

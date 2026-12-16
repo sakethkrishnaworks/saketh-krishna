@@ -11,26 +11,25 @@ interface FooterProps {
   onSubscribe?: (email: string) => Promise<boolean>;
 }
 
-const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
-  { label: 'Home', tab: 'home' },
-  { label: 'Cookbooks', tab: 'cookbooks' },
-  { label: 'Consultation', tab: 'training' },
-  { label: 'Our coaches', tab: 'about' },
-  { label: 'Clients', tab: 'clients' },
-];
-
-const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
-  { label: 'Training Programs', tab: 'training' },
-  { label: '1:1 Coaching', tab: 'training' },
-  { label: 'Consultations', tab: 'training' },
-  { label: 'Free Resources', tab: 'resources' },
-  { label: 'Services', tab: 'services' },
-  { label: 'My dashboard', tab: 'dashboard' },
-  { label: 'My Library', tab: 'library' },
-];
-
 export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
   const { content } = useSiteContent();
+  const copy = content.pages.Footer;
+  const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
+    { label: copy.home, tab: 'home' },
+    { label: copy.cookbooks, tab: 'cookbooks' },
+    { label: copy.consultation, tab: 'training' },
+    { label: copy.ourCoaches, tab: 'about' },
+    { label: copy.clients, tab: 'clients' },
+  ];
+  const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
+    { label: copy.trainingPrograms, tab: 'training' },
+    { label: copy.text11Coaching, tab: 'training' },
+    { label: copy.consultations, tab: 'training' },
+    { label: copy.freeResources, tab: 'resources' },
+    { label: copy.services, tab: 'services' },
+    { label: copy.myDashboard, tab: 'dashboard' },
+    { label: copy.myLibrary, tab: 'library' },
+  ];
   const [email, setEmail] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
@@ -84,9 +83,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
               <label
                 htmlFor="footer-email"
                 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55"
-              >
-                Sunday newsletter
-              </label>
+              >{copy.sundayNewsletter} </label>
               <div className="mt-3 flex border-b border-white/25 pb-2 focus-within:border-white">
                 <input
                   id="footer-email"
@@ -115,9 +112,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
           {/* Link columns */}
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div>
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
-                Explore
-              </h3>
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">{copy.explore} </h3>
               <ul className="mt-5 space-y-3">
                 {EXPLORE_LINKS.map((link) => (
                   <li key={link.label}>
@@ -133,9 +128,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
             </div>
 
             <div>
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
-                Programs
-              </h3>
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">{copy.programs} </h3>
               <ul className="mt-5 space-y-3">
                 {PROGRAM_LINKS.map((link) => (
                   <li key={link.label}>
@@ -151,9 +144,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">
-                Connect
-              </h3>
+              <h3 className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/55">{copy.connect} </h3>
               <ul className="mt-5 space-y-3">
                 <li>
                   <a
@@ -162,9 +153,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 text-sm text-white/65 transition-colors hover:text-white"
                   >
-                    <Instagram className="h-3.5 w-3.5" />
-                    Instagram
-                  </a>
+                    <Instagram className="h-3.5 w-3.5" />{copy.instagram} </a>
                 </li>
                 {content.contact.tiktok && content.contact.tiktok !== 'https://tiktok.com' && <li>
                   <a
@@ -172,9 +161,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-white/65 transition-colors hover:text-white"
-                  >
-                    TikTok
-                  </a>
+                  >{copy.tiktok} </a>
                 </li>}
                 {content.contact.youtube && content.contact.youtube !== 'https://youtube.com' && <li>
                   <a
@@ -182,9 +169,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-white/65 transition-colors hover:text-white"
-                  >
-                    YouTube
-                  </a>
+                  >{copy.youtube} </a>
                 </li>}
                 <li>
                   <a
@@ -200,7 +185,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
         </div>
 
         <div className="flex flex-col gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} {content.global.brandName}. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {content.global.brandName}{copy.allRightsReserved}</p>
           <p className="font-serif text-xs normal-case tracking-normal text-white/55">
             {content.global.footerSignature}
           </p>

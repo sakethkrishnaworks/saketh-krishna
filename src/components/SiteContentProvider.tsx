@@ -93,7 +93,18 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ content, loading, live, refresh }),
+    () => {
+      const format = (text: string) => text.replace(/\{fee\}|₹299(?!\d)/g, '₹' + content.consultationFee);
+      const training = { ...content.training };
+      for (const key of ['intro', 'packagesBody', 'depositTitle', 'depositNote'] as const) {
+        training[key] = format(training[key]);
+      }
+      const Consultation = { ...content.pages.Consultation };
+      for (const key of Object.keys(Consultation) as Array<keyof typeof Consultation>) {
+        Consultation[key] = format(Consultation[key]);
+      }
+      return { content: { ...content, training, pages: { ...content.pages, Consultation } }, loading, live, refresh };
+    },
     [content, loading, live, refresh]
   );
 

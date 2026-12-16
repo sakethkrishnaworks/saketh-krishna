@@ -207,3 +207,24 @@ test('an in-flight legacy ₹199 order verifies using its stored amount and reta
   assert.equal((await ctx.verify.POST(request(details))).status, 200);
   assert.equal(ctx.db.tables.training_bookings[0].refund_status, 'due');
 });
+
+test('published fee requires agreement and survives a later change before capture', async () => {
+  const ctx = await setup();
+  const settings = { consultationFee: 499 };
+  ctx.db.tables.site_content = [{ key: 'site', content: settings }];
+  assert.equal((await ctx.create.POST(request({ ...input, expectedFee: 299 }))).status, 409);
+  assert.equal(ctx.db.tables.training_slots[0].status, 'open');
+  const response = await ctx.create.POST(request({ ...input, expectedFee: 499 }));
+  assert.equal(response.status, 200);
+  const order = await response.json();
+  assert.equal(order.amount, 49900);
+  settings.consultationFee = 599;
+  const paymentId = ctx.gateway.capture(order.order_id);
+  const verified = await ctx.verify.POST(request({
+    bookingId: order.booking_id, razorpay_order_id: order.order_id, razorpay_payment_id: paymentId,
+    razorpay_signature: createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!).update(`${order.order_id}|${paymentId}`).digest('hex'),
+  }));
+  assert.equal(verified.status, 200);
+  assert.equal(ctx.db.tables.training_bookings[0].deposit_amount, 499);
+  assert.equal(ctx.db.tables.training_bookings[0].refund_status, 'not_due');
+});

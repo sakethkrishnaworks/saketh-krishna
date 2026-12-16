@@ -27,7 +27,7 @@ import {
   COACH_IDS,
   COACH_NAMES,
   TRAINING_BOOKING_HORIZON_DAYS,
-  TRAINING_DEPOSIT,
+
   TRAINING_TIMES,
   TRAINING_UPDATED_EVENT,
   countUnseenDemoBookings,
@@ -115,7 +115,10 @@ function SlotStateIcon({ status, saving }: { status: TrainingSlot['status']; sav
   return <Ban className="h-2 w-2" />;
 }
 
+import { useSiteContent } from './SiteContentProvider';
+
 export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminProps) {
+  const { content } = useSiteContent();
   const { toast, confirm } = useToast();
   const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
   const calendarDays = useMemo(() => monthGridDates(visibleMonth), [visibleMonth]);
@@ -1448,7 +1451,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </section>
 
       <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
-        New consultations cost ₹{TRAINING_DEPOSIT}, redeemable against the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
+        New consultations cost ₹{content.consultationFee}, redeemable against the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
         recorded against the original payment.
       </p>
     </div>

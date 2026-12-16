@@ -1,14 +1,21 @@
-import { COACHES } from '../lib/coachingContent';
+import { useSiteContent } from './SiteContentProvider';
+
 
 export default function CoachesSection() {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Coaches;
+  const coaches = [copy.sakethProfile, copy.akashProfile].map(profile => {
+    const [name, role, focus, bio, ...responsibilities] = profile.split('\n');
+    return { name, role, focus, bio, responsibilities };
+  });
   return (
     <section id="meet-coaches" className="coaching-section scroll-mt-24">
       <div className="coaching-section-heading">
-        <div><p className="coaching-eyebrow">Two disciplines. One direction.</p><h2>Meet your coaches.</h2></div>
-        <p>Training and nutrition work better together. Get a clear plan on both sides of the equation.</p>
+        <div><p className="coaching-eyebrow">{copy.twoDisciplinesOneDirection}</p><h2>{copy.meetYourCoaches}</h2></div>
+        <p>{copy.trainingAndNutritionWorkBetter}</p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
-        {COACHES.map((coach) => (
+        {coaches.map((coach) => (
           <article key={coach.name} className="coach-card">
             <p className="coaching-eyebrow">{coach.role}</p>
             <h3>{coach.name}<span>.</span></h3>

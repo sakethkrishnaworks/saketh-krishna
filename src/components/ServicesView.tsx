@@ -46,8 +46,9 @@ function ServiceCard({ icon: Icon, title, priceLine, description, services }: {
 }
 
 export default function ServicesView({ isSignedIn, onLogin, userId, userName, userEmail }: ServicesViewProps) {
-  const { toast } = useToast();
   const { content } = useSiteContent();
+  const copy = content.pages.Services;
+  const { toast } = useToast();
   const services = content.services;
   const [service, setService] = useState('Restaurant Consulting');
   const [budget, setBudget] = useState('');
@@ -119,41 +120,37 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
           <div className="bg-[#111111] border border-[#262626] rounded-xl p-5 md:p-6">
             {!isSignedIn ? (
               <div className="text-center">
-                <p className="font-sans text-xs text-[#ffffff] mb-3">Sign in to send an inquiry.</p>
-                <button onClick={onLogin} className="bg-[#ffffff] text-[#080808] px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#d4d4d4]">
-                  Sign In With Google
-                </button>
+                <p className="font-sans text-xs text-[#ffffff] mb-3">{copy.signInToSendAn}</p>
+                <button onClick={onLogin} className="bg-[#ffffff] text-[#080808] px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#d4d4d4]">{copy.signInWithGoogle} </button>
               </div>
             ) : isSuccess ? (
               <div className="text-center py-4 space-y-3">
                 <div className="w-14 h-14 rounded-full bg-white/10 border border-white/30 flex items-center justify-center mx-auto">
                   <CheckCircle className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="font-serif text-xl text-white font-semibold">Inquiry received</h3>
+                <h3 className="font-serif text-xl text-white font-semibold">{copy.inquiryReceived}</h3>
                 <p className="font-sans text-xs text-[#a3a3a3]">{services.inquirySuccess}</p>
-                <button onClick={() => setIsSuccess(false)} className="bg-[#111111] border border-[#262626] text-white px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:border-[#ffffff]/40">
-                  Send Another
-                </button>
+                <button onClick={() => setIsSuccess(false)} className="bg-[#111111] border border-[#262626] text-white px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:border-[#ffffff]/40">{copy.sendAnother} </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
-                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">Service</span>
+                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{copy.service}</span>
                   <select value={service} onChange={(e) => setService(e.target.value)}
                     className="w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#ffffff]">
                     <option>{services.restaurantTitle}</option>
                     <option>{services.recipeTitle}</option>
-                    <option>Something else</option>
+                    <option>{copy.somethingElse}</option>
                   </select>
                 </label>
                 <label className="block">
-                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">Budget range (optional)</span>
+                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{copy.budgetRangeOptional}</span>
                   <input type="text" value={budget} onChange={(e) => setBudget(e.target.value)}
                     placeholder="e.g. ₹25,000 – ₹50,000"
                     className="w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#ffffff]" />
                 </label>
                 <label className="block">
-                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">Project details</span>
+                  <span className="font-sans text-[9px] font-bold text-[#a3a3a3] tracking-wider uppercase block mb-1.5">{copy.projectDetails}</span>
                   <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4}
                     placeholder="Tell us about your restaurant, brand, or idea…"
                     className="w-full bg-[#080808] border border-[#262626] text-white rounded-lg px-4 py-3 font-sans text-sm focus:outline-none focus:border-[#ffffff] resize-none" />
@@ -169,31 +166,30 @@ export default function ServicesView({ isSignedIn, onLogin, userId, userName, us
         </div>
 
         <div>
-          <h2 className="font-serif text-lg text-white font-semibold mb-4">Contact</h2>
+          <h2 className="font-serif text-lg text-white font-semibold mb-4">{copy.contact}</h2>
           <div className="flex flex-col gap-2.5">
             <a href={content.contact.instagram} target="_blank" rel="noreferrer"
               className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
-              <span className="font-sans text-sm font-medium text-white">Instagram · {content.contact.instagramHandle}</span>
-              <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">Follow</span>
+              <span className="font-sans text-sm font-medium text-white">{copy.instagram} {content.contact.instagramHandle}</span>
+              <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">{copy.follow}</span>
             </a>
             <a href={`mailto:${content.contact.email}`}
               className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
               <span className="font-sans text-sm font-medium text-white flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> {content.contact.email}
               </span>
-              <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">Email</span>
+              <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">{copy.email}</span>
             </a>
             {content.contact.whatsapp ? (
               <a href={`https://wa.me/${content.contact.whatsapp}`} target="_blank" rel="noreferrer"
                 className="flex items-center justify-between px-5 py-4 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#ffffff]/30 transition-all active:scale-[0.98]">
                 <span className="font-sans text-sm font-medium text-white flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> WhatsApp
-                </span>
-                <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">Chat</span>
+                  <MessageCircle className="w-4 h-4 text-[#ffffff]" aria-hidden="true" /> {copy.whatsapp} </span>
+                <span className="font-sans text-[10px] font-bold tracking-wider uppercase text-[#ffffff]">{copy.chat}</span>
               </a>
             ) : (
               <div className="px-5 py-4 rounded-xl bg-[#111111] border border-dashed border-[#262626]">
-                <span className="font-sans text-xs text-[#a3a3a3]">WhatsApp number coming soon.</span>
+                <span className="font-sans text-xs text-[#a3a3a3]">{copy.whatsappNumberComingSoon}</span>
               </div>
             )}
           </div>

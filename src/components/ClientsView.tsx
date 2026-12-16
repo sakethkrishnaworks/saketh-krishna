@@ -11,6 +11,7 @@ interface ClientsViewProps {
 
 export default function ClientsView({ onNavigate }: ClientsViewProps) {
   const { content } = useSiteContent();
+  const copy = content.pages.Clients;
   const clients = content.clients;
   const go = (tab: ActiveTab) => {
     onNavigate(tab);
@@ -71,9 +72,9 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
 
         {clients.transformations.length === 0 && (
           <div className="mt-8 border border-white/15 bg-[#151515] p-8 md:p-12">
-            <h3 className="text-2xl font-semibold">Real stories take real context.</h3>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/60">Approved client stories will appear here with their goals, timeline and coaching approach. In the meantime, meet the coaches and discuss what progress could look like for you.</p>
-            <button className="coaching-button mt-6" onClick={() => go('about')}>Meet your coaches</button>
+            <h3 className="text-2xl font-semibold">{copy.realStoriesTakeRealContext}</h3>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/60">{copy.approvedClientStoriesWillAppear}</p>
+            <button className="coaching-button mt-6" onClick={() => go('about')}>{copy.meetYourCoaches}</button>
           </div>
         )}
 
@@ -87,9 +88,7 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
                     alt={`${item.name} before`}
                     className="h-full w-full object-contain"
                   />
-                  <figcaption className="absolute left-3 top-3 border border-white/25 bg-[#080808]/60 px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[0.2em] text-white/70 backdrop-blur-sm">
-                    Before
-                  </figcaption>
+                  <figcaption className="absolute left-3 top-3 border border-white/25 bg-[#080808]/60 px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[0.2em] text-white/70 backdrop-blur-sm">{copy.before} </figcaption>
                 </figure>
                 <figure className="relative aspect-[4/5] overflow-hidden bg-[#111111]">
                   <SmartImage
@@ -97,9 +96,7 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
                     alt={`${item.name} after`}
                     className="h-full w-full object-contain"
                   />
-                  <figcaption className="absolute right-3 top-3 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.2em] text-[#080808]">
-                    After
-                  </figcaption>
+                  <figcaption className="absolute right-3 top-3 bg-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.2em] text-[#080808]">{copy.after} </figcaption>
                 </figure>
               </div>
               <div className="flex flex-col gap-3 p-5 md:flex-row md:items-start md:justify-between md:p-6">
@@ -132,11 +129,9 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
               <figure key={testimonial.id} className="flex flex-col bg-[#080808] p-6 md:p-8">
                 <div className="flex items-center justify-between">
                   <Quote className="h-6 w-6 text-white/30" aria-hidden="true" />
-                  <span className="font-mono text-[9px] text-white/25">0{index + 1}</span>
+                  <span className="font-mono text-[9px] text-white/25">{copy.text0}{index + 1}</span>
                 </div>
-                <blockquote className="mt-6 flex-1 font-serif text-lg leading-relaxed text-white/85">
-                  &ldquo;{testimonial.quote}&rdquo;
-                </blockquote>
+                <blockquote className="mt-6 flex-1 font-serif text-lg leading-relaxed text-white/85">{copy.ldquo}{testimonial.quote}{copy.rdquo} </blockquote>
                 <figcaption className="mt-8 border-t border-white/10 pt-5">
                   <p className="text-sm text-white">{testimonial.name}</p>
                   <p className="mt-1 text-[9px] uppercase tracking-[0.18em] text-white/40">

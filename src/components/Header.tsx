@@ -27,14 +27,6 @@ interface HeaderProps {
   isAdmin: boolean;
 }
 
-const NAV_ITEMS: Array<{ label: string; tab: ActiveTab }> = [
-  { label: 'Home', tab: 'home' },
-  { label: 'Cookbooks', tab: 'cookbooks' },
-  { label: 'Consultation', tab: 'training' },
-  { label: 'Our coaches', tab: 'about' },
-  { label: 'Clients', tab: 'clients' },
-];
-
 function isActive(activeTab: ActiveTab, tab: ActiveTab) {
   return activeTab === tab;
 }
@@ -50,6 +42,14 @@ export default function Header({
   isAdmin,
 }: HeaderProps) {
   const { content } = useSiteContent();
+  const copy = content.pages.Header;
+  const NAV_ITEMS: Array<{ label: string; tab: ActiveTab }> = [
+    { label: copy.home, tab: 'home' },
+    { label: copy.cookbooks, tab: 'cookbooks' },
+    { label: copy.consultation, tab: 'training' },
+    { label: copy.ourCoaches, tab: 'about' },
+    { label: copy.clients, tab: 'clients' },
+  ];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -161,19 +161,17 @@ export default function Header({
             <button
               onClick={bookConsultation}
               className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff6b2c] px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-            >
-              Book Consultation
-            </button>
+            >{copy.bookConsultation} </button>
           </nav>
 
           {/* Utility actions */}
           <div className="flex flex-none items-center gap-1.5 md:gap-2">
-            <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title="My dashboard" className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>
+            <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title={copy.myDashboard} className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>
             {isAdmin && (
               <button
                 onClick={() => navigate('admin')}
                 className="hidden h-10 w-10 items-center justify-center border border-white/15 text-white/60 transition-colors hover:border-white/40 hover:text-white sm:flex"
-                title="Admin panel"
+                title={copy.adminPanel}
                 aria-label="Admin panel"
               >
                 <Shield className="h-4 w-4" />
@@ -184,19 +182,15 @@ export default function Header({
               <button
                 onClick={onLogout}
                 className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 transition-colors hover:border-white/40 hover:text-white sm:flex"
-                title="Sign out"
+                title={copy.signOut}
               >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
+                <LogOut className="h-3.5 w-3.5" />{copy.signOut} </button>
             ) : (
               <button
                 onClick={onLogin}
                 className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 transition-colors hover:border-white/40 hover:text-white sm:flex"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign in
-              </button>
+                <LogIn className="h-3.5 w-3.5" />{copy.signIn} </button>
             )}
 
             <button
@@ -245,8 +239,7 @@ export default function Header({
               className="group flex items-baseline justify-between border-b border-white/10 py-5 text-left"
             >
               <span className="flex items-baseline gap-4">
-                <span className="font-mono text-[9px] tracking-[0.2em] text-white/35">
-                  0{index + 1}
+                <span className="font-mono text-[9px] tracking-[0.2em] text-white/35">{copy.text0}{index + 1}
                 </span>
                 <span
                   className={`font-serif text-3xl transition-colors ${
@@ -261,29 +254,23 @@ export default function Header({
         </nav>
 
         <div className="mt-8 space-y-3">
-          <button onClick={() => navigate('dashboard')} className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white">My dashboard<LayoutDashboard className="h-4 w-4" /></button>
+          <button onClick={() => navigate('dashboard')} className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white">{copy.myDashboard}<LayoutDashboard className="h-4 w-4" /></button>
           <button
             onClick={bookConsultation}
             className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"
-          >
-            Book Consultation
-          </button>
+          >{copy.bookConsultation} </button>
 
           {user ? (
             <button
               onClick={onLogout}
               className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
-            >
-              Sign out
-              <LogOut className="h-4 w-4" />
+            >{copy.signOut} <LogOut className="h-4 w-4" />
             </button>
           ) : (
             <button
               onClick={onLogin}
               className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
-            >
-              Sign in
-              <LogIn className="h-4 w-4" />
+            >{copy.signIn} <LogIn className="h-4 w-4" />
             </button>
           )}
 
@@ -291,20 +278,14 @@ export default function Header({
             <button
               onClick={() => navigate('admin')}
               className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
-            >
-              Admin panel
-              <Shield className="h-4 w-4" />
+            >{copy.adminPanel} <Shield className="h-4 w-4" />
             </button>
           )}
         </div>
 
         <div className="mt-auto flex items-end justify-between pt-10">
-          <p className="max-w-[16rem] font-serif text-lg leading-snug text-white/55">
-            Unlock your potential.
-          </p>
-          <span className="font-serif text-sm tracking-wide text-white/35">
-            Fit Kaizen
-          </span>
+          <p className="max-w-[16rem] font-serif text-lg leading-snug text-white/55">{copy.unlockYourPotential} </p>
+          <span className="font-serif text-sm tracking-wide text-white/35">{copy.fitKaizen} </span>
         </div>
       </div>
     </>

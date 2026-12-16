@@ -672,3 +672,219 @@ button, a {
 @media (max-width: 650px) { .member-consultation { gap: .85rem; } .member-consultation-date { width: 2.75rem; padding-right: .75rem; } .member-consultation-date strong { font-size: 1.5rem; } .member-consultation-title h3 { font-size: 1.05rem; } }
 @media (max-width: 850px) { .member-stats { grid-template-columns: 1fr 1fr; } .member-photo-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 650px) { .member-heading, .member-panel-heading, .member-intention-head { flex-direction: column; align-items: start; } .member-entry-grid, .member-admin-form, .member-photo-grid { grid-template-columns: 1fr; } .member-welcome { padding: 1.5rem; } .member-stats > div { padding: 1rem; } .member-stats strong { font-size: 1.1rem; } }
+
+/* ============================================
+   Cookbooks — true-black 3D editions
+   ============================================ */
+.cookbook-stage {
+  perspective: 1200px;
+}
+
+.cookbook-card {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --lift: 0px;
+  --glow-x: 75%;
+  --glow-y: 12%;
+  position: relative;
+  height: 100%;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform-style: preserve-3d;
+  transform: translateY(var(--lift)) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.04),
+    0 22px 40px -20px rgba(0, 0, 0, 0.95),
+    0 42px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+/* Extruded back board + page edges sitting behind the front cover. */
+.cookbook-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #141414 0%, #000 60%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transform: translate3d(12px, 14px, -38px);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.95);
+}
+
+/* Pointer-following sheen on the front face. */
+.cookbook-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--glow-x) var(--glow-y),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.04) 34%,
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.cookbook-card:hover::after,
+.cookbook-card:focus-within::after {
+  opacity: 1;
+}
+
+/* Hardcover spine strip. */
+.cookbook-spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: 11px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 38%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(255, 255, 255, 0.05) 60%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.85);
+  transform: translateZ(1px);
+}
+
+.cookbook-cover {
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.cookbook-cover img {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cookbook-add {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+  box-shadow: 0 3px 0 rgba(255, 255, 255, 0.12);
+}
+
+.cookbook-add:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 rgba(255, 255, 255, 0.18);
+}
+
+.cookbook-add:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cookbook-card:hover,
+  .cookbook-card:focus-within {
+    --lift: -8px;
+    --tilt-x: 1.5deg;
+    --tilt-y: -2.5deg;
+    border-color: rgba(255, 255, 255, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 34px 60px -24px rgba(0, 0, 0, 1),
+      0 54px 90px -42px rgba(0, 0, 0, 0.95);
+  }
+
+  .cookbook-card:hover::before,
+  .cookbook-card:focus-within::before {
+    transform: translate3d(18px, 22px, -58px);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .cookbook-card:hover .cookbook-cover img,
+  .cookbook-card:focus-within .cookbook-cover img {
+    transform: scale(1.06);
+  }
+}
+
+.cookbook-card-skeleton {
+  pointer-events: none;
+  transform: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 40px -20px rgba(0, 0, 0, 0.95);
+}
+
+.cookbook-card-skeleton::before {
+  transform: translate3d(10px, 12px, -30px);
+}
+
+.cookbook-card-skeleton::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookbook-card,
+  .cookbook-card::before,
+  .cookbook-card::after,
+  .cookbook-cover img,
+  .cookbook-add {
+    transition: none;
+  }
+
+  .cookbook-card {
+    transform: none !important;
+  }
+
+  .cookbook-card:hover::before,
+  .cookbook-card:focus-within::before {
+    transform: translate3d(12px, 14px, -38px);
+  }
+
+  .cookbook-card:hover .cookbook-cover img,
+  .cookbook-card:focus-within .cookbook-cover img {
+    transform: none;
+  }
+}
+
+/* Shared home and library edition cards */
+.edition { display:flex; flex-direction:column; color:#faf7f2; text-align:left; overflow-wrap:anywhere; }
+.edition .cookbook-cover {
+  display:grid; place-items:center; width:100%; padding:1.6rem 2rem;
+  background:radial-gradient(ellipse at 55% 40%,#594737 0%,#271f19 55%,#151310);
+}
+.edition .cookbook-cover img {
+  width:100%; height:clamp(14rem,22vw,21rem); object-fit:contain;
+  filter:drop-shadow(0 12px 10px #0009);
+}
+.edition .edition-copy { padding:1.4rem 1.35rem 1.35rem 1.7rem; flex:1; display:flex; flex-direction:column; }
+.edition-meta,.edition-buy { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; }
+.edition-meta { text-transform:uppercase; letter-spacing:.14em; font:600 .68rem/1.5 sans-serif; color:#ffab79; }
+.edition-meta strong { background:#30221b; padding:.25rem .55rem; border-radius:4px; }
+.edition .edition-copy h3 { margin:.7rem 0 .5rem; font:600 clamp(1.55rem,2vw,2rem)/1.08 var(--font-serif,Georgia),serif; letter-spacing:-.02em; }
+.edition .edition-copy p,.edition li { font:400 .91rem/1.6 sans-serif; color:#c3bfb9; margin:0; }
+.edition li,.edition button:not(.cookbook-cover) { display:flex; gap:.5rem; align-items:center; }
+.edition li { align-items:flex-start; margin:.6rem 0; }
+.edition li svg { flex:none; margin-top:.25rem; color:#ff9055; }
+.edition .edition-details { min-height:46px; width:fit-content; font-size:.85rem; margin-bottom:1rem; }
+.edition-details[aria-expanded=true] svg { transform:rotate(180deg); }
+.edition-buy { margin-top:auto; border-top:1px solid #ffffff30; padding-top:1rem; font-size:1.3rem; font-weight:600; }
+.edition-buy s { color:#aaa; font-size:.85rem; font-weight:400; }
+.edition .cookbook-add { background:#fff5ea; color:#15100d; font-weight:600; font-size:.875rem; min-height:46px; padding:.7rem 1rem; border-radius:5px; }
+.edition .cookbook-add:hover { background:#ff995f; }
+.edition button:focus-visible { outline:2px solid #ff995f; outline-offset:3px; }
+
+@media (min-width:768px) and (max-width:1023px) {
+  .edition .edition-copy { padding:1rem 1rem 1rem 1.25rem; }
+  .edition .cookbook-cover { padding:1rem 1rem 1rem 1.25rem; }
+  .edition .cookbook-cover img { height:12rem; }
+  .edition-buy .cookbook-add { width:100%; justify-content:center; }
+}

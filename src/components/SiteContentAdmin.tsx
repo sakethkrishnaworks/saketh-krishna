@@ -23,6 +23,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useToast } from './ToastProvider';
 import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
+import { validFee } from '../lib/consultation';
 import ImageUploadField from './ImageUploadField';
 
 interface SiteContentAdminProps {
@@ -30,6 +31,7 @@ interface SiteContentAdminProps {
 }
 
 type ContentTab =
+  | 'pages'
   | 'global'
   | 'home'
   | 'story'
@@ -39,11 +41,12 @@ type ContentTab =
   | 'answers';
 
 const TABS: Array<{ id: ContentTab; label: string; description: string }> = [
+  { id: 'pages', label: 'Page text & figures', description: 'Search by page, phrase or number' },
   { id: 'global', label: 'Brand & contact', description: 'Name, footer, social links and core imagery' },
   { id: 'home', label: 'Home', description: 'Hero, method, coaching, testimonials and FAQ' },
   { id: 'story', label: 'Story', description: 'About page narrative, portrait and values' },
   { id: 'clients', label: 'Clients', description: 'Results page copy and transformations' },
-  { id: 'training', label: 'Training', description: 'Training hero, calendar and deposit copy' },
+  { id: 'training', label: 'Booking fee & calendar', description: 'Training hero, calendar and deposit copy' },
   { id: 'services', label: 'Services', description: 'Business services, pricing and inquiry copy' },
   { id: 'answers', label: 'Testimonials & FAQ', description: 'Shared social proof and question bank' },
 ];
@@ -51,7 +54,7 @@ const TABS: Array<{ id: ContentTab; label: string; description: string }> = [
 const inputClass =
   'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none disabled:opacity-50';
 const labelClass =
-  'mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45';
+  'mb-1.5 block text-xs font-medium tracking-wide text-white/75';
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -338,8 +341,20 @@ function SectionHeader({ eyebrow, title, children }: { eyebrow: string; title: s
 export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const { toast, confirm } = useToast();
   const [draft, setDraft] = useState<SiteContent>(() => clone(DEFAULT_SITE_CONTENT));
-  const [activeTab, setActiveTab] = useState<ContentTab>('global');
+  const [activeTab, setActiveTab] = useState<ContentTab>('pages');
+  const [page, setPage] = useState('Home');
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase().replaceAll(',', '');
+  const sections = Object.entries(draft.pages).flatMap(([name, fields]) => {
+    if (!search && page !== name) return [];
+    const matches = Object.entries(fields).filter(([key, value]) =>
+      !search || [name, key, value, DEFAULT_SITE_CONTENT.pages[name][key]]
+        .join(' ').toLowerCase().replaceAll(',', '').includes(search)
+    );
+    return matches.length ? [{ name, matches }] : [];
+  });
   const [loading, setLoading] = useState(!isDemo);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
@@ -356,6 +371,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
       .eq('key', 'site')
       .maybeSingle();
     setLoading(false);
+    setLoadFailed(Boolean(error));
     if (error) {
       console.error('Site content fetch failed:', error);
       toast('Site content could not be loaded; showing bundled copy.', 'error');
@@ -382,6 +398,11 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const handleSave = async () => {
     if (isDemo) {
       toast('Demo mode: content is read-only until Supabase is connected.', 'warning');
+      return;
+    }
+    if (!validFee(draft.consultationFee)) {
+      setActiveTab('training');
+      toast('Enter a whole rupee fee between 1 and 100,000. ₹199 is reserved for legacy refunds.', 'error');
       return;
     }
     setSaving(true);
@@ -448,7 +469,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
             </button>
             <button
               onClick={() => void handleSave()}
-              disabled={saving || isDemo}
+              disabled={saving || loading || loadFailed || isDemo}
               className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -457,6 +478,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
           </div>
         </div>
 
+        {loadFailed && <p className="p-4 text-orange-300">Reload saved content before publishing. The last read failed.</p>}
         {isDemo && (
           <p className="border-b border-dashed border-white/15 px-5 py-3 text-[10px] leading-relaxed text-white/40 md:px-7">
             Sample mode: you can inspect the content model, but publishing unlocks when Supabase is connected.
@@ -471,13 +493,13 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
               className={`border px-3 py-2 text-left transition-colors ${
                 activeTab === tab.id
                   ? 'border-white bg-white text-[#080808]'
-                  : 'border-white/10 text-white/45 hover:border-white/30 hover:text-white'
+                  : 'border-white/10 text-white/70 hover:border-white/30 hover:text-white'
               }`}
             >
               <span className={`mr-2 font-mono text-[8px] ${activeTab === tab.id ? 'text-[#080808]/45' : 'text-white/20'}`}>
                 {String(index + 1).padStart(2, '0')}
               </span>
-              <span className="text-[9px] font-bold uppercase tracking-[0.12em]">{tab.label}</span>
+              <span className="text-xs font-semibold">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -492,6 +514,56 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
             </div>
           ) : (
             <>
+              {activeTab === 'pages' && (
+                <div className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+                    <label>
+                      <span className={labelClass}>Page</span>
+                      <select className={inputClass} value={page} onChange={event => {
+                        setPage(event.target.value);
+                        setQuery('');
+                      }}>
+                        {Object.keys(draft.pages).map(name => <option key={name}>{name}</option>)}
+                      </select>
+                    </label>
+                    <label>
+                      <span className={labelClass}>Search all page text</span>
+                      <input type="search" className={inputClass} placeholder="Try nutrition, 7,500 or Saketh"
+                        value={query} onChange={event => setQuery(event.target.value)} />
+                    </label>
+                  </div>
+                  <p className="text-sm leading-relaxed text-white/70">
+                    Edit the words and figures visitors see. For checkout prices, use the product catalog or
+                    {' '}<button className="text-orange-300 underline" onClick={() => setActiveTab('training')}>booking fee settings</button>.
+                    {' '}Keep <code>{'{fee}'}</code> in the text to show the current fee (₹{draft.consultationFee}).
+                  </p>
+                  {!sections.length && <p>No matches. Check the hero, contact and catalog sections as well.</p>}
+                  {sections.map(({ name, matches }) => (
+                    <section key={name}>
+                      <h3 className="mb-4 border-b border-white/15 pb-3 font-serif text-2xl">{name} <small className="text-sm text-white/60">{matches.length} {matches.length === 1 ? 'field' : 'fields'}</small></h3>
+                      <div className="grid gap-5 xl:grid-cols-2">
+                        {matches.map(([key, value]) => {
+                          const original: string = DEFAULT_SITE_CONTENT.pages[name][key];
+                          const multiline = original.includes('\n');
+                          const label = multiline ? key.replace(/([A-Z])/g, ' $1') : original.length > 55 ? original.slice(0, 52) + '…' : original;
+                          return (
+                            <div key={key} className={multiline || original.length > 90 ? 'xl:col-span-2' : ''}>
+                              <Field label={label} value={value} disabled={isDemo}
+                                textarea={multiline || original.length > 55} rows={multiline ? 8 : 3}
+                                help={multiline ? (key.endsWith('Profile') ? 'Name, role, focus and bio on separate lines, then one responsibility per line.' : original.includes(' | ') ? 'One item per line. Separate title and description with |.' : 'One item per line.') : undefined}
+                                onChange={text => update(next => { next.pages[name][key] = text; })} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))}
+                  <button disabled={saving || loading || loadFailed || isDemo} onClick={() => void handleSave()}
+                    className="rounded bg-white px-5 py-3 text-sm font-semibold text-black disabled:opacity-40">
+                    {saving ? 'Publishing…' : 'Publish content'}
+                  </button>
+                </div>
+              )}
               {activeTab === 'global' && (
                 <div className="space-y-8">
                   <SectionHeader eyebrow="01 — Brand" title="Identity & footer">
@@ -588,6 +660,15 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
                   <SectionHeader eyebrow="03 — Images" title="Core photography" />
                   <div className="grid gap-6 md:grid-cols-2">
+                    <ImageUploadField label="Consultation · Saketh (defaults to Story portrait)"
+                      value={draft.global.sakethImage} folder="site-global" disabled={isDemo}
+                      onChange={value => update(next => { next.global.sakethImage = value; })} />
+                    <ImageUploadField label="Consultation · Akash"
+                      value={draft.global.akashImage} folder="site-global" disabled={isDemo}
+                      onChange={value => update(next => { next.global.akashImage = value; })} />
+                    <ImageUploadField label="Second home slide · clear to disable rotation"
+                      value={draft.global.secondaryHeroImage} folder="site-global" disabled={isDemo}
+                      onChange={value => update(next => { next.global.secondaryHeroImage = value; })} />
                     <ImageUploadField
                       label="Home portrait"
                       value={draft.global.heroImage}
@@ -635,6 +716,11 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     <Field label="Primary button" value={draft.home.primaryCta} onChange={(value) => update((next) => { next.home.primaryCta = value; })} disabled={isDemo} />
                     <Field label="Secondary button" value={draft.home.secondaryCta} onChange={(value) => update((next) => { next.home.secondaryCta = value; })} disabled={isDemo} />
                   </div>
+                  <label className="flex items-center gap-3 text-sm">
+                    <input type="checkbox" checked={draft.home.showStats} disabled={isDemo}
+                      onChange={event => update(next => { next.home.showStats = event.target.checked; })} />
+                    Show these figures under the homepage hero
+                  </label>
                   <StatList
                     title="Hero stats"
                     items={draft.home.stats}
@@ -642,60 +728,11 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     disabled={isDemo}
                   />
 
-                  <SectionHeader eyebrow="02 — Sections" title="Library, method & coaching" />
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Library eyebrow" value={draft.home.libraryEyebrow} onChange={(value) => update((next) => { next.home.libraryEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Library button" value={draft.home.libraryCta} onChange={(value) => update((next) => { next.home.libraryCta = value; })} disabled={isDemo} />
-                    <div className="md:col-span-2">
-                      <Field label="Library heading" value={draft.home.libraryHeading} onChange={(value) => update((next) => { next.home.libraryHeading = value; })} disabled={isDemo} />
-                    </div>
-                    <Field label="Method eyebrow" value={draft.home.methodEyebrow} onChange={(value) => update((next) => { next.home.methodEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Method button" value={draft.home.methodCta} onChange={(value) => update((next) => { next.home.methodCta = value; })} disabled={isDemo} />
-                    <Field label="Method heading" value={draft.home.methodHeading} onChange={(value) => update((next) => { next.home.methodHeading = value; })} disabled={isDemo} />
-                    <Field label="Method body" value={draft.home.methodBody} textarea onChange={(value) => update((next) => { next.home.methodBody = value; })} disabled={isDemo} />
-                    <Field label="Coaching eyebrow" value={draft.home.coachingEyebrow} onChange={(value) => update((next) => { next.home.coachingEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Coaching from price" value={draft.home.coachingFrom} onChange={(value) => update((next) => { next.home.coachingFrom = value; })} disabled={isDemo} />
-                    <Field label="Coaching heading" value={draft.home.coachingHeading} onChange={(value) => update((next) => { next.home.coachingHeading = value; })} disabled={isDemo} />
-                    <Field label="Coaching button" value={draft.home.coachingCta} onChange={(value) => update((next) => { next.home.coachingCta = value; })} disabled={isDemo} />
-                    <div className="md:col-span-2">
-                      <Field label="Coaching body" value={draft.home.coachingBody} textarea onChange={(value) => update((next) => { next.home.coachingBody = value; })} disabled={isDemo} />
-                    </div>
-                  </div>
-                  <StepList
-                    title="Method steps"
-                    items={draft.home.methodSteps}
-                    onChange={(items) => update((next) => { next.home.methodSteps = items; })}
-                    disabled={isDemo}
-                  />
-                  <TextListEditor
-                    title="Coaching inclusions"
-                    items={draft.home.coachingIncludes}
-                    onChange={(items) => update((next) => { next.home.coachingIncludes = items; })}
-                    addLabel="Add inclusion"
-                    placeholder="Weekly check-ins"
-                    disabled={isDemo}
-                  />
-
-                  <SectionHeader eyebrow="03 — Social proof" title="Clients, questions & CTA" />
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Clients eyebrow" value={draft.home.clientsEyebrow} onChange={(value) => update((next) => { next.home.clientsEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Clients button" value={draft.home.clientsCta} onChange={(value) => update((next) => { next.home.clientsCta = value; })} disabled={isDemo} />
-                    <Field label="Clients heading" value={draft.home.clientsHeading} onChange={(value) => update((next) => { next.home.clientsHeading = value; })} disabled={isDemo} />
-                    <Field label="FAQ eyebrow" value={draft.home.faqEyebrow} onChange={(value) => update((next) => { next.home.faqEyebrow = value; })} disabled={isDemo} />
-                    <Field label="FAQ heading" value={draft.home.faqHeading} onChange={(value) => update((next) => { next.home.faqHeading = value; })} disabled={isDemo} />
-                    <Field label="FAQ button" value={draft.home.faqCta} onChange={(value) => update((next) => { next.home.faqCta = value; })} disabled={isDemo} />
-                    <div className="md:col-span-2">
-                      <Field label="FAQ body" value={draft.home.faqBody} textarea onChange={(value) => update((next) => { next.home.faqBody = value; })} disabled={isDemo} />
-                    </div>
-                    <Field label="Closing eyebrow" value={draft.home.ctaEyebrow} onChange={(value) => update((next) => { next.home.ctaEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Closing button 1" value={draft.home.ctaPrimary} onChange={(value) => update((next) => { next.home.ctaPrimary = value; })} disabled={isDemo} />
-                    <Field label="Closing title line 1" value={draft.home.ctaTitleLine1} onChange={(value) => update((next) => { next.home.ctaTitleLine1 = value; })} disabled={isDemo} />
-                    <Field label="Closing title line 2" value={draft.home.ctaTitleLine2} onChange={(value) => update((next) => { next.home.ctaTitleLine2 = value; })} disabled={isDemo} />
-                    <div className="md:col-span-2">
-                      <Field label="Closing body" value={draft.home.ctaBody} textarea onChange={(value) => update((next) => { next.home.ctaBody = value; })} disabled={isDemo} />
-                    </div>
-                    <Field label="Closing button 2" value={draft.home.ctaSecondary} onChange={(value) => update((next) => { next.home.ctaSecondary = value; })} disabled={isDemo} />
-                  </div>
+                  <button className="text-sm text-orange-300 underline" onClick={() => {
+                    setPage('Home');
+                    setQuery('');
+                    setActiveTab('pages');
+                  }}>Edit remaining page text</button>
                 </div>
               )}
 
@@ -704,58 +741,17 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                   <SectionHeader eyebrow="01 — Story" title="About page" />
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Eyebrow" value={draft.story.eyebrow} onChange={(value) => update((next) => { next.story.eyebrow = value; })} disabled={isDemo} />
-                    <Field label="Portrait caption" value={draft.story.portraitCaption} onChange={(value) => update((next) => { next.story.portraitCaption = value; })} disabled={isDemo} />
                     <Field label="Title line 1" value={draft.story.titleLine1} onChange={(value) => update((next) => { next.story.titleLine1 = value; })} disabled={isDemo} />
                     <Field label="Title line 2" value={draft.story.titleLine2} onChange={(value) => update((next) => { next.story.titleLine2 = value; })} disabled={isDemo} />
                     <div className="md:col-span-2">
                       <Field label="Intro" value={draft.story.intro} textarea onChange={(value) => update((next) => { next.story.intro = value; })} disabled={isDemo} />
                     </div>
-                    <Field label="Pull quote" value={draft.story.quote} textarea onChange={(value) => update((next) => { next.story.quote = value; })} disabled={isDemo} />
-                    <Field label="Quote attribution" value={draft.story.quoteAttribution} textarea onChange={(value) => update((next) => { next.story.quoteAttribution = value; })} disabled={isDemo} />
-                    <div className="md:col-span-2">
-                      <Field label="Opening paragraph" value={draft.story.body} textarea rows={4} onChange={(value) => update((next) => { next.story.body = value; })} disabled={isDemo} />
-                    </div>
-                    <Field label="Body heading" value={draft.story.bodyHeading} onChange={(value) => update((next) => { next.story.bodyHeading = value; })} disabled={isDemo} />
                   </div>
-                  <div className="md:max-w-xl">
-                    <ImageUploadField
-                      label="Story portrait"
-                      value={draft.story.portraitImage}
-                      onChange={(value) => update((next) => { next.story.portraitImage = value; })}
-                      folder="site-story"
-                      disabled={isDemo}
-                    />
-                  </div>
-                  <StatList
-                    title="Credentials"
-                    items={draft.story.credentials}
-                    onChange={(items) => update((next) => { next.story.credentials = items; })}
-                    disabled={isDemo}
-                  />
-                  <TextListEditor
-                    title="Story paragraphs"
-                    items={draft.story.closingParagraphs}
-                    onChange={(items) => update((next) => { next.story.closingParagraphs = items; })}
-                    addLabel="Add paragraph"
-                    placeholder="Paragraph copy"
-                    disabled={isDemo}
-                  />
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Values eyebrow" value={draft.story.valuesEyebrow} onChange={(value) => update((next) => { next.story.valuesEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Values heading" value={draft.story.valuesHeading} onChange={(value) => update((next) => { next.story.valuesHeading = value; })} disabled={isDemo} />
-                  </div>
-                  <StepList
-                    title="Story values"
-                    items={draft.story.values}
-                    onChange={(items) => update((next) => { next.story.values = items; })}
-                    disabled={isDemo}
-                  />
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Closing eyebrow" value={draft.story.closingEyebrow} onChange={(value) => update((next) => { next.story.closingEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Closing heading" value={draft.story.closingHeading} onChange={(value) => update((next) => { next.story.closingHeading = value; })} disabled={isDemo} />
-                    <Field label="Closing button 1" value={draft.story.closingPrimary} onChange={(value) => update((next) => { next.story.closingPrimary = value; })} disabled={isDemo} />
-                    <Field label="Closing button 2" value={draft.story.closingSecondary} onChange={(value) => update((next) => { next.story.closingSecondary = value; })} disabled={isDemo} />
-                  </div>
+                  <button className="text-sm text-orange-300 underline" onClick={() => {
+                    setPage('Story');
+                    setQuery('');
+                    setActiveTab('pages');
+                  }}>Edit remaining page text</button>
                 </div>
               )}
 
@@ -852,10 +848,12 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
               {activeTab === 'training' && (
                 <div className="space-y-8">
+                  <Field label="Consultation fee in rupees · both coaches" type="number"
+                    value={draft.consultationFee ? String(draft.consultationFee) : ''} disabled={isDemo}
+                    help="Publishing changes new bookings only. ₹199 is reserved for legacy refunds."
+                    onChange={text => update(next => { next.consultationFee = Number(text); })} />
                   <SectionHeader eyebrow="01 — Training" title="Hero & calendar copy" />
                   <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Eyebrow" value={draft.training.eyebrow} onChange={(value) => update((next) => { next.training.eyebrow = value; })} disabled={isDemo} />
-                    <Field label="Heading" value={draft.training.heading} onChange={(value) => update((next) => { next.training.heading = value; })} disabled={isDemo} />
                     <div className="md:col-span-2">
                       <Field label="Intro" value={draft.training.intro} textarea onChange={(value) => update((next) => { next.training.intro = value; })} disabled={isDemo} />
                     </div>
@@ -871,14 +869,12 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
                   <SectionHeader eyebrow="02 — Packages" title="Catalog section copy" />
                   <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Packages eyebrow" value={draft.training.packagesEyebrow} onChange={(value) => update((next) => { next.training.packagesEyebrow = value; })} disabled={isDemo} />
-                    <Field label="Packages heading" value={draft.training.packagesHeading} onChange={(value) => update((next) => { next.training.packagesHeading = value; })} disabled={isDemo} />
                     <div className="md:col-span-2">
                       <Field label="Packages body" value={draft.training.packagesBody} textarea onChange={(value) => update((next) => { next.training.packagesBody = value; })} disabled={isDemo} />
                     </div>
                   </div>
 
-                  <SectionHeader eyebrow="03 — Deposit" title="₹299 policy copy" />
+                  <SectionHeader eyebrow="03 — Deposit" title="Consultation policy" />
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Deposit section label" value={draft.training.depositTitle} onChange={(value) => update((next) => { next.training.depositTitle = value; })} disabled={isDemo} />
                     <div className="md:col-span-2">
@@ -886,7 +882,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     </div>
                   </div>
                   <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
-                    The consultation fee itself is fixed at ₹299 by the server. Only the explanatory copy is editable.
+                    Use {'{fee}'} to display the live consultation fee.
                   </p>
                 </div>
               )}

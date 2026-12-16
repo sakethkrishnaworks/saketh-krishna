@@ -1,10 +1,11 @@
+import { validFee } from '../../../../src/lib/consultation';
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import {
   TRAINING_BOOKING_HORIZON_DAYS,
   TRAINING_DEPOSIT,
-  TRAINING_DEPOSIT_PAISE,
+
   getBundledBookingPackage,
   getTrainingPackage,
   isCoachId,
@@ -26,6 +27,7 @@ const MAX_NAME = 80;
 const MAX_PHONE = 24;
 
 interface CreateOrderBody {
+  expectedFee?: number;
   packageId?: string;
   coachId?: string;
   name?: string;
@@ -125,6 +127,15 @@ export async function POST(request: NextRequest) {
     return fail('Please choose a published date and time inside the next six months.');
   }
 
+  const { data: settings, error: settingsError } = await supabase
+    .from('site_content').select('content').eq('key', 'site').maybeSingle();
+  if (settingsError) return fail('Unable to check the current consultation fee. Please retry.', 503);
+  const fee = settings?.content?.consultationFee ?? TRAINING_DEPOSIT;
+  if (!validFee(fee)) return fail('Consultation pricing is unavailable.', 503);
+  if ((body.expectedFee ?? TRAINING_DEPOSIT) !== fee) {
+    return fail('The consultation fee has changed. Refresh and review the new fee before paying.', 409);
+  }
+
   // Optional account link. Guest checkout is allowed by design, but an email
   // is required so the meeting link can be delivered.
   let userId: string | null = null;
@@ -182,7 +193,7 @@ export async function POST(request: NextRequest) {
     client_email: email,
     session_date: date,
     session_time: time,
-    deposit_amount: TRAINING_DEPOSIT,
+    deposit_amount: fee,
     currency: CURRENCY,
     status: 'pending_payment',
     admin_seen: false,
@@ -237,7 +248,7 @@ export async function POST(request: NextRequest) {
   try {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const order = await razorpay.orders.create({
-      amount: TRAINING_DEPOSIT_PAISE,
+      amount: fee * 100,
       currency: CURRENCY,
       receipt: `sk_training_${Date.now()}`,
       notes: {

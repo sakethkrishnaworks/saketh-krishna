@@ -5,10 +5,14 @@ import { Plus, Minus, Dumbbell, Utensils, Activity } from 'lucide-react';
 import { ActiveTab, Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
 import { useSiteContent } from './SiteContentProvider';
-import { COACHING_BENEFITS, COACHING_GOALS } from '../lib/coachingContent';
+import CookbookCard, { cookbookRow } from './CookbookCard';
 import CoachesSection from './CoachesSection';
 import SmartImage from './SmartImage';
 import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
+
+function rows(text: string) {
+  return text.split('\n').filter(Boolean).map(line => line.split(/\s*\|\s*/));
+}
 
 interface HomeViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -17,20 +21,22 @@ interface HomeViewProps {
   isLoading?: boolean;
 }
 
-const ATHLETE_PORTRAIT = '/images/coaching/athlete-portrait.jpg';
+
 const HERO_ROTATION_MS = 6000;
 
 export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading }: HomeViewProps) {
   const { content } = useSiteContent();
+  const copy = content.pages.Home;
   const [openFaq, setOpenFaq] = useState<string | null>(null);
-  const primaryHero = content.global.heroImage || ATHLETE_PORTRAIT;
-  const heroImages = primaryHero === ATHLETE_PORTRAIT ? [primaryHero] : [primaryHero, ATHLETE_PORTRAIT];
+  const secondaryHero = content.global.secondaryHeroImage;
+  const primaryHero = content.global.heroImage || secondaryHero;
+  const heroImages = !secondaryHero || primaryHero === secondaryHero ? [primaryHero] : [primaryHero, secondaryHero];
   const heroSlideCount = heroImages.length;
   const [activeHero, setActiveHero] = useState(0);
 
   useEffect(() => {
     setActiveHero(0);
-  }, [primaryHero]);
+  }, [primaryHero, secondaryHero]);
 
   useEffect(() => {
     if (heroSlideCount < 2) return;
@@ -48,16 +54,16 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
         <div className="coaching-hero-copy">
           <p className="coaching-eyebrow">{content.home.eyebrow}</p>
           <h1>{content.home.titleLine1}<br /><span>{content.home.titleLine2}</span></h1>
-          <p className="coaching-hero-promise">Build a body that performs.</p>
+          <p className="coaching-hero-promise">{copy.buildABodyThatPerforms}</p>
           <p className="coaching-copy">{content.home.intro}</p>
           <div className="coaching-actions">
             <button className="coaching-button" onClick={() => go('training')}>{content.home.primaryCta}</button>
             <button className="coaching-button secondary" onClick={() => document.getElementById('meet-coaches')?.scrollIntoView({ behavior: 'smooth' })}>{content.home.secondaryCta}</button>
           </div>
           <div className="coaching-pillars">
-            <span><Dumbbell size={18} /> Purposeful training</span>
-            <span><Utensils size={18} /> Practical nutrition</span>
-            <span><Activity size={18} /> Consistent support</span>
+            <span><Dumbbell size={18} /> {copy.purposefulTraining}</span>
+            <span><Utensils size={18} /> {copy.practicalNutrition}</span>
+            <span><Activity size={18} /> {copy.consistentSupport}</span>
           </div>
         </div>
         <div className="coaching-hero-image">
@@ -74,45 +80,55 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
                 >
                   <SmartImage
                     src={src}
-                    alt="Saketh Krishna, founder and nutrition coach"
+                    alt={index === 0 ? copy.sakethKrishnaFounder : copy.secondaryCaption}
                     eager
                   />
                 </div>
               ))}
             </div>
           </div>
-          <div className="coaching-photo-caption"><span>Saketh Krishna · Founder</span><p>Fit Kaizen</p></div>
+          <div className="coaching-photo-caption"><span>{activeHero === 0 ? copy.sakethKrishnaFounder : copy.secondaryCaption}</span><p>{copy.fitKaizen}</p></div>
         </div>
       </section>
-      <div className="coaching-banner">YOUR GOALS. YOUR LIFESTYLE. <span>ONE CONNECTED PLAN.</span></div>
+      {content.home.showStats && (
+        <dl className="mx-auto flex max-w-6xl flex-wrap justify-evenly gap-6 px-6 py-8 text-center">
+          {content.home.stats.map(stat => (
+            <div key={stat.label}>
+              <dt className="text-sm text-white/70">{stat.label}</dt>
+              <dd className="mt-1 font-serif text-3xl">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="coaching-banner">{copy.yourGOALSYOURLIFESTYLE} <span>{copy.oneCONNECTEDPLAN}</span></div>
       <CoachesSection />
       <section className="coaching-section" id="coaching-goals">
-        <div className="coaching-section-heading"><div><p className="coaching-eyebrow">Find your direction</p><h2>Different goals.<br />The same commitment.</h2></div><p>From your first structured routine to your next strength milestone, start with a plan that meets you where you are.</p></div>
-        <div className="coaching-card-grid">{COACHING_GOALS.map((goal) => <article key={goal.title} className="coaching-goal-card"><h3>{goal.title}</h3><p>{goal.body}</p><button onClick={() => go('training')}>Discuss your goal</button></article>)}</div>
-        <p className="coaching-note">PCOS, thyroid conditions or a previous injury? Share relevant limitations privately during screening. Coaching supports general fitness and nutrition; it does not replace medical care or physiotherapy.</p>
+        <div className="coaching-section-heading"><div><p className="coaching-eyebrow">{copy.findYourDirection}</p><h2>{copy.differentGoals}<br />{copy.theSameCommitment}</h2></div><p>{copy.fromYourFirstStructuredRoutine}</p></div>
+        <div className="coaching-card-grid">{rows(copy.goals).map(([title, body]) => <article key={title} className="coaching-goal-card"><h3>{title}</h3><p>{body}</p><button onClick={() => go('training')}>{copy.discussYourGoal}</button></article>)}</div>
+        <p className="coaching-note">{copy.pcosThyroidConditionsOrA}</p>
       </section>
       <section className="coaching-benefits">
         <div className="coaching-section">
-          <div className="coaching-section-heading"><div><p className="coaching-eyebrow">The coaching experience</p><h2>Your plan. Your coaches.<br /><span>Your progress.</span></h2></div><p>Structure, clarity and accountability, with training and food guidance working towards the same goal.</p></div>
-          <div className="coaching-card-grid">{COACHING_BENEFITS.map(([title, body]) => <article key={title}><span className="coaching-check">✓</span><h3>{title}</h3><p>{body}</p></article>)}</div>
-          <button className="coaching-button mt-8" onClick={() => go('training')}>Explore coaching</button>
+          <div className="coaching-section-heading"><div><p className="coaching-eyebrow">{copy.theCoachingExperience}</p><h2>{copy.yourPlanYourCoaches}<br /><span>{copy.yourProgress}</span></h2></div><p>{copy.structureClarityAndAccountabilityWith}</p></div>
+          <div className="coaching-card-grid">{rows(copy.benefits).map(([title, body]) => <article key={title}><span className="coaching-check">✓</span><h3>{title}</h3><p>{body}</p></article>)}</div>
+          <button className="coaching-button mt-8" onClick={() => go('training')}>{copy.exploreCoaching}</button>
         </div>
       </section>
       <section className="coaching-section">
-        <div className="coaching-section-heading"><div><p className="coaching-eyebrow">Make the first move</p><h2>A clear path forward.</h2></div><p>No one-size-fits-all start. A conversation helps your coaches understand the right level of support.</p></div>
+        <div className="coaching-section-heading"><div><p className="coaching-eyebrow">{copy.makeTheFirstMove}</p><h2>{copy.aClearPathForward}</h2></div><p>{copy.noOneSizeFitsAll}</p></div>
         <div className="coaching-card-grid">{[
-          ['Book a discovery call', 'Choose a published consultation slot and share what you want to work towards.'],
-          ['Build the right plan', 'Discuss your training history, food preferences, equipment and weekly routine.'],
-          ['Put consistency to work', 'Agree on your coaching package and begin with clear goals and regular reviews.'],
+          [copy.bookADiscoveryCall, copy.chooseAPublishedConsultationSlot],
+          [copy.buildTheRightPlan, copy.discussYourTrainingHistoryFood],
+          [copy.putConsistencyToWork, copy.agreeOnYourCoachingPackage],
         ].map(([title, body]) => <article key={title} className="coaching-goal-card"><h3>{title}</h3><p>{body}</p></article>)}</div>
       </section>
       <section className="coaching-library">
         <div className="coaching-section">
-          <div className="coaching-section-heading"><div><p className="coaching-eyebrow">Eat smart, every day</p><h2>Good food is part of the plan.</h2></div><button className="coaching-text-button" onClick={() => go('cookbooks')}>Explore the cookbook library</button></div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={isLoading}>
+          <div className="coaching-section-heading"><div><p className="coaching-eyebrow">{copy.eatSmartEveryDay}</p><h2>{copy.goodFoodIsPartOf}</h2></div><button className="coaching-text-button" onClick={() => go('cookbooks')}>{copy.exploreTheCookbookLibrary}</button></div>
+          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3" aria-busy={isLoading}>
             {isLoading ? (
               <>
-                <LoadingLabel label="Loading the cookbook library" />
+                <LoadingLabel label={copy.loadingTheCookbookLibrary} />
                 {Array.from({ length: 3 }).map((_, index) => (
                   <div className="coaching-book" key={`library-skeleton-${index}`} aria-hidden="true">
                     <Skeleton className="h-[310px] w-full" />
@@ -126,28 +142,18 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
                 ))}
               </>
             ) : (
-              cookbooks.slice(0, 3).map((book) => (
-                <article className="coaching-book" key={book.id}>
-                  <button onClick={() => go('cookbooks')} aria-label={`View ${book.title}`}>
-                    <SmartImage src={book.image} alt={book.title} />
-                  </button>
-                  <h3>{book.title}</h3>
-                  <p>{book.description}</p>
-                  <div>
-                    <span>₹{book.price.toLocaleString('en-IN')}</span>
-                    <button onClick={() => onAddToCart(cookbookToProduct(book))}>Add to cart</button>
-                  </div>
-                </article>
+              cookbookRow(cookbooks).slice(0, 3).map(({ book, preview }) => (
+                <CookbookCard key={book.id} book={book} onAdd={preview ? undefined : () => onAddToCart(cookbookToProduct(book))} />
               ))
             )}
           </div>
         </div>
       </section>
       <section className="coaching-section coaching-faq">
-        <div><p className="coaching-eyebrow">Before you start</p><h2>Your questions, answered.</h2></div>
+        <div><p className="coaching-eyebrow">{copy.beforeYouStart}</p><h2>{copy.yourQuestionsAnswered}</h2></div>
         <div>{content.faqs.map((faq) => <article key={faq.id}><h3><button aria-expanded={openFaq === faq.id} aria-controls={`answer-${faq.id}`} onClick={() => setOpenFaq(openFaq === faq.id ? null : faq.id)}>{faq.question}{openFaq === faq.id ? <Minus size={20} /> : <Plus size={20} />}</button></h3><p id={`answer-${faq.id}`} hidden={openFaq !== faq.id}>{faq.answer}</p></article>)}</div>
       </section>
-      <section className="coaching-final"><p className="coaching-eyebrow">Fit Kaizen</p><h2>Show up for the<br /><span>stronger you.</span></h2><p>Unlock your potential. Start with a conversation.</p><button className="coaching-button" onClick={() => go('training')}>Book a consultation</button></section>
+      <section className="coaching-final"><p className="coaching-eyebrow">{copy.fitKaizen}</p><h2>{copy.showUpForThe}<br /><span>{copy.strongerYou}</span></h2><p>{copy.unlockYourPotentialStartWith}</p><button className="coaching-button" onClick={() => go('training')}>{copy.bookAConsultation}</button></section>
     </div>
   );
 }

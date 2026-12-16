@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { TRAINING_DEPOSIT, LEGACY_TRAINING_DEPOSIT } from '../../../../src/lib/training';
+import { validFee } from '../../../../src/lib/consultation';
+import { LEGACY_TRAINING_DEPOSIT } from '../../../../src/lib/training';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
 
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     return fail('Only confirmed consultations can be marked attended.', 409);
   }
   // New discovery calls earn membership credit and never trigger an attendance refund.
-  if (Number(booking.deposit_amount) === TRAINING_DEPOSIT && booking.refund_status === 'not_due') {
+  if (validFee(Number(booking.deposit_amount)) && booking.refund_status === 'not_due') {
     const { data: attended, error } = await supabase.from('training_bookings')
       .update({ status: 'attended', admin_seen: true, updated_at: new Date().toISOString() })
       .eq('id', bookingId).eq('status', 'confirmed').select('*').maybeSingle();

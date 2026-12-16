@@ -22,7 +22,7 @@ import {
 import { ActiveTab, TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
 import {
   CONSULTATION_POLICY,
-  TRAINING_DEPOSIT,
+
   TRAINING_UPDATED_EVENT,
   addDemoBooking,
   formatTrainingDate,
@@ -99,7 +99,8 @@ export default function TrainingBookingDialog({
   const [clientName, setClientName] = useState(userName ?? '');
   const [email, setEmail] = useState(userEmail ?? '');
   const [phone, setPhone] = useState('');
-  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
+  const [acceptedFee, setAcceptedFee] = useState<number | null>(null);
+  const acceptedPolicy = acceptedFee === content.consultationFee;
   const [isPaying, setIsPaying] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
   const [error, setError] = useState('');
@@ -375,7 +376,7 @@ export default function TrainingBookingDialog({
       return;
     }
     if (!acceptedPolicy) {
-      setError('Please acknowledge the ₹299 consultation policy before continuing.');
+      setError('Please acknowledge the consultation policy before continuing.');
       return;
     }
     if (isPaying) return;
@@ -402,7 +403,7 @@ export default function TrainingBookingDialog({
         clientEmail: email.trim().toLowerCase(),
         date: selectedDate,
         time: selectedTime,
-        depositAmount: TRAINING_DEPOSIT,
+        depositAmount: content.consultationFee,
         currency: 'INR',
         razorpayOrderId: 'demo_order',
         razorpayPaymentId: 'demo_payment',
@@ -434,6 +435,7 @@ export default function TrainingBookingDialog({
       const createResponse = await authedFetch('/api/training/create-order', {
         method: 'POST',
         body: JSON.stringify({
+          expectedFee: content.consultationFee,
           packageId: trainingPackage.id,
           coachId,
           name: clientName.trim(),
@@ -539,7 +541,7 @@ export default function TrainingBookingDialog({
     setStep('details');
     setSelectedDate('');
     setSelectedTime('');
-    setAcceptedPolicy(false);
+    setAcceptedFee(null);
     setError('');
     setPaymentMessage('');
     void loadSlots();
@@ -807,7 +809,7 @@ export default function TrainingBookingDialog({
                       <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                         Consultation fee
                       </p>
-                      <p className="font-serif text-2xl">₹{TRAINING_DEPOSIT}</p>
+                      <p className="font-serif text-2xl">₹{content.consultationFee}</p>
                     </div>
                     <p className="mt-2 text-[10px] leading-relaxed text-white/40">
                       Redeemable in full against your first coaching membership. This is a
@@ -1013,12 +1015,12 @@ export default function TrainingBookingDialog({
                           <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                             Due today
                           </p>
-                          <p className="mt-1 font-serif text-4xl">₹{TRAINING_DEPOSIT}</p>
+                          <p className="mt-1 font-serif text-4xl">₹{content.consultationFee}</p>
                         </div>
                         <CreditCard className="mt-1 h-5 w-5 text-white/35" />
                       </div>
                       <p className="mt-3 border-t border-white/10 pt-3 text-[11px] leading-relaxed text-white/55">
-                        {CONSULTATION_POLICY}
+                        {CONSULTATION_POLICY.replace('₹299', '₹' + content.consultationFee)}
                       </p>
                     </div>
 
@@ -1026,7 +1028,7 @@ export default function TrainingBookingDialog({
                       <input
                         type="checkbox"
                         checked={acceptedPolicy}
-                        onChange={(event) => setAcceptedPolicy(event.target.checked)}
+                        onChange={(event) => setAcceptedFee(event.target.checked ? content.consultationFee : null)}
                         className="mt-0.5 h-4 w-4 flex-none accent-white"
                       />
                       <span className="text-[11px] leading-relaxed text-white/55">
@@ -1085,7 +1087,7 @@ export default function TrainingBookingDialog({
                 {isDemo && (
                   <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
                     Demo mode: no payment was collected. Connect Supabase and Razorpay to accept
-                    live ₹299 consultation fees and admin notifications.
+                    live consultation fees and admin notifications.
                   </p>
                 )}
               </div>
@@ -1118,7 +1120,7 @@ export default function TrainingBookingDialog({
                 <div className="mt-5 flex items-start gap-3 border border-white/15 bg-white/[0.03] p-4">
                   <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-white/70" />
                   <p className="text-[11px] leading-relaxed text-white/55">
-                    {CONSULTATION_POLICY}
+                    {CONSULTATION_POLICY.replace('₹299', '₹' + confirmedBooking.depositAmount)}
                   </p>
                 </div>
 
@@ -1274,7 +1276,7 @@ export default function TrainingBookingDialog({
                     </>
                   ) : (
                     <>
-                      Pay ₹{TRAINING_DEPOSIT}{' '}&amp; confirm
+                      Pay ₹{content.consultationFee}{' '}&amp; confirm
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </>
                   )}

@@ -1,3 +1,5 @@
+import { PAGE_COPY } from './pageCopy';
+import { TRAINING_DEPOSIT, validFee } from './consultation';
 import { ASSET_IMAGES, FAQ_DATA } from '../data';
 import { FaqItem, Testimonial } from '../types';
 import SK from '../../assets/sk.jpg';
@@ -22,11 +24,16 @@ export interface SiteTransformation {
 }
 
 export interface SiteContent {
+  pages: typeof PAGE_COPY;
+  consultationFee: number;
   global: {
+    sakethImage: string;
+    akashImage: string;
     brandName: string;
     brandRole: string;
     footerDescription: string;
     footerSignature: string;
+    secondaryHeroImage: string;
     heroImage: string;
     storyImage: string;
     coachingImage: string;
@@ -49,6 +56,7 @@ export interface SiteContent {
     intro: string;
     primaryCta: string;
     secondaryCta: string;
+    showStats: boolean;
     stats: SiteStat[];
     libraryEyebrow: string;
     libraryHeading: string;
@@ -157,12 +165,17 @@ export interface SiteContent {
 }
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
+  pages: PAGE_COPY,
+  consultationFee: TRAINING_DEPOSIT,
   global: {
+    sakethImage: '',
+    akashImage: '/images/coaching/athlete-portrait.jpg',
     brandName: 'Fit Kaizen',
     brandRole: 'Unlock your potential',
     footerDescription:
       'Unlock your potential with personalised training, practical nutrition and consistent coaching. Built around your goals and your lifestyle.',
     footerSignature: 'Unlock your potential.',
+    secondaryHeroImage: '/images/coaching/athlete-portrait.jpg',
     heroImage: SK.src,
     storyImage: SK.src,
     coachingImage: SK.src,
@@ -186,6 +199,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.',
     primaryCta: 'Start your transformation',
     secondaryCta: 'Meet your coaches',
+    showStats: false,
     stats: [
       { label: 'Experience', value: '10+ years' },
       { label: 'Library', value: '3 cookbooks' },
@@ -341,7 +355,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     eyebrow: 'Training & consultations',
     heading: 'Your goals. A connected coaching plan.',
     intro:
-      'Explore training and nutrition coaching with Saketh and Akash. Start with a consultation about your goals, experience and routine. The ₹299 discovery call fee is redeemable against your first coaching membership.',
+      'Explore training and nutrition coaching with Saketh and Akash. Start with a consultation about your goals, experience and routine. The {fee} discovery call fee is redeemable against your first coaching membership.',
     calendar: {
       eyebrow: 'Available dates',
       heading: 'Consultation calendar',
@@ -353,10 +367,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     packagesEyebrow: 'Training programs',
     packagesHeading: 'Choose the level of support.',
     packagesBody:
-      'Every program starts with a consultation. The ₹299 fee is redeemable in full against your first coaching membership.',
+      'Every program starts with a consultation. The {fee} fee is redeemable in full against your first coaching membership.',
     depositTitle: 'Consultation & membership credit',
     depositNote:
-      'Your ₹299 discovery call fee is redeemable in full against your first coaching membership. Share your booking reference with your coach before enrolment. Cancellations and no-shows are non-refundable.',
+      'Your {fee} discovery call fee is redeemable in full against your first coaching membership. Share your booking reference with your coach before enrolment. Cancellations and no-shows are non-refundable.',
   },
   services: {
     eyebrow: 'Services',
@@ -471,6 +485,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
   merged.training.intro = merged.training.intro.replaceAll('Akash and Saketh', 'Saketh and Akash');
   if (merged.global.heroImage === '/images/coaching/athlete-portrait.jpg') merged.global.heroImage = SK.src;
   if (merged.global.coachingImage === '/images/coaching/competition.jpg') merged.global.coachingImage = SK.src;
+  if (!validFee(merged.consultationFee)) merged.consultationFee = TRAINING_DEPOSIT;
   return merged;
 }
 

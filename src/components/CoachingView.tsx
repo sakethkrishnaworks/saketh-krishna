@@ -1,5 +1,6 @@
 'use client';
 
+import { useSiteContent } from './SiteContentProvider';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -11,7 +12,7 @@ import {
   ShoppingBag,
   UserCheck,
 } from 'lucide-react';
-import { ASSET_IMAGES } from '../data';
+
 import {
   CoachingPlan,
   Consultation,
@@ -60,11 +61,15 @@ export default function CoachingView({
   userEmail,
   userId,
 }: CoachingViewProps) {
+  const { content: site } = useSiteContent();
+  const copy = site.pages.Coaching;
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [bookedSessions, setBookedSessions] = useState<string[]>([]);
   const [authPrompt, setAuthPrompt] = useState<string>('');
-  const [transformationUser, setTransformationUser] = useState<'marcus' | 'elena'>('marcus');
+  const [transformationUser, setTransformationUser] = useState('');
+  const transformations = site.clients.transformations.filter(item => item.before && item.after);
+  const selected = transformations.find(item => item.name === transformationUser) ?? transformations[0];
   const [transformationSlider, setTransformationSlider] = useState<number>(50);
 
   const [bookingDate, setBookingDate] = useState<string>('');
@@ -198,19 +203,11 @@ export default function CoachingView({
         <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-28 md:px-8 md:pb-16 md:pt-36 lg:px-10">
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-white/40" />
-            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">
-              Coaching &amp; consultations
-            </p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">{copy.coachingConsultations} </p>
           </div>
           <div className="mt-7 grid gap-6 lg:grid-cols-12 lg:items-end">
-            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">
-              Work with me.
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">
-              Choose a structured nutrition protocol, a private consultation, or full 1:1
-              coaching. Every option is built on the same principle: real food, precise
-              numbers, honest accountability.
-            </p>
+            <h1 className="font-serif text-[clamp(2.8rem,7vw,6rem)] leading-[0.95] tracking-[-0.035em] lg:col-span-8">{copy.workWithMe} </h1>
+            <p className="max-w-md text-sm leading-relaxed text-white/55 lg:col-span-4">{copy.chooseAStructuredNutritionProtocol} </p>
           </div>
         </div>
       </section>
@@ -222,9 +219,7 @@ export default function CoachingView({
             <button
               onClick={() => setAuthPrompt('')}
               className="text-[9px] uppercase tracking-[0.16em] text-white/50 hover:text-white"
-            >
-              Dismiss
-            </button>
+            >{copy.dismiss} </button>
           </div>
         )}
 
@@ -232,16 +227,11 @@ export default function CoachingView({
         <section className="mb-16 md:mb-20">
           <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                01 — Nutrition protocols
-              </p>
-              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">
-                Choose your protocol.
-              </h2>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text01NutritionProtocols} </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.chooseYourProtocol} </h2>
             </div>
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
-              {dietPlans.length} plans
-            </p>
+              {dietPlans.length} {copy.plans} </p>
           </div>
 
           <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-3">
@@ -260,9 +250,7 @@ export default function CoachingView({
                     </span>
                   )}
                   {plan.popular && (
-                    <span className="absolute right-4 top-4 border border-white/30 bg-[#080808]/60 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
-                      Popular
-                    </span>
+                    <span className="absolute right-4 top-4 border border-white/30 bg-[#080808]/60 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm">{copy.popular} </span>
                   )}
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -281,9 +269,7 @@ export default function CoachingView({
                       <button
                         onClick={() => handleSelectPlan(plan.title)}
                         className="border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                      >
-                        Select
-                      </button>
+                      >{copy.select} </button>
                       <button
                         onClick={() => handleAddProduct(dietPlanToProduct(plan))}
                         aria-label={`Add ${plan.title} to cart`}
@@ -304,16 +290,10 @@ export default function CoachingView({
           <section className="mb-16 md:mb-20">
             <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                  02 — Private coaching
-                </p>
-                <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">
-                  1:1 coaching programs.
-                </h2>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text02PrivateCoaching} </p>
+                <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.text11CoachingPrograms} </h2>
               </div>
-              <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
-                Weekly check-ins · WhatsApp support · Nutrition guidance · Progress tracking
-              </p>
+              <p className="max-w-xs text-[11px] leading-relaxed text-white/40">{copy.weeklyCheckInsWhatsAppSupport} </p>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
@@ -354,16 +334,12 @@ export default function CoachingView({
                       <button
                         onClick={() => handleSelectPlan(tier.title)}
                         className="flex-1 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
-                      >
-                        Book a call
-                      </button>
+                      >{copy.bookACall} </button>
                       <button
                         onClick={() => handleAddProduct(coachingPlanToProduct(tier))}
                         className="flex items-center justify-center gap-1.5 bg-white px-3 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
                       >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                        Add
-                      </button>
+                        <ShoppingBag className="h-3.5 w-3.5" />{copy.add} </button>
                     </div>
                   </div>
                 </article>
@@ -376,10 +352,8 @@ export default function CoachingView({
         {consultations.length > 0 && (
           <section className="mb-16 md:mb-20">
             <div className="mb-6 border-b border-white/10 pb-5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                03 — Single sessions
-              </p>
-              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">Consultations.</h2>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text03SingleSessions} </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.consultations}</h2>
             </div>
 
             <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2">
@@ -395,8 +369,7 @@ export default function CoachingView({
                   <div className="flex min-w-0 flex-1 flex-col justify-between p-4 md:p-5">
                     <div>
                       <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-white/35">
-                        {item.duration} · 1:1
-                      </p>
+                        {item.duration} {copy.text11} </p>
                       <h3 className="mt-1.5 font-serif text-lg leading-snug">{item.title}</h3>
                       <p className="mt-1.5 line-clamp-2 text-[10px] leading-relaxed text-white/45">
                         {item.description}
@@ -408,9 +381,7 @@ export default function CoachingView({
                         <button
                           onClick={() => handleSelectPlan(item.title)}
                           className="border border-white/20 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                        >
-                          Book
-                        </button>
+                        >{copy.book} </button>
                         <button
                           onClick={() => handleAddProduct(consultationToProduct(item))}
                           aria-label={`Add ${item.title} to cart`}
@@ -440,9 +411,7 @@ export default function CoachingView({
                 <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/60 to-transparent" />
               </div>
               <div className="flex flex-col justify-center bg-[#0b0b0b] p-6 md:p-10">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                  04 — Self-paced
-                </p>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text04SelfPaced} </p>
                 <h2 className="mt-3 font-serif text-2xl leading-tight md:text-4xl">
                   {courses[0].title}
                 </h2>
@@ -463,8 +432,7 @@ export default function CoachingView({
                     onClick={() => handleAddProduct(courseToProduct(courses[0]))}
                     className="inline-flex items-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" /> Add course
-                  </button>
+                    <ShoppingBag className="h-3.5 w-3.5" /> {copy.addCourse} </button>
                 </div>
               </div>
             </div>
@@ -476,44 +444,36 @@ export default function CoachingView({
           <div className="border border-white/10 bg-[#0b0b0b] p-6 md:p-8">
             <div className="flex items-center gap-3">
               <UserCheck className="h-5 w-5 text-white/70" />
-              <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">
-                Accountability
-              </p>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">{copy.accountability} </p>
             </div>
-            <h2 className="mt-5 font-serif text-2xl leading-tight md:text-3xl">
-              You are not doing this alone.
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">
-              Direct WhatsApp access and weekly audits keep the plan honest. Small drift gets
-              corrected before it becomes another restart.
-            </p>
+            <h2 className="mt-5 font-serif text-2xl leading-tight md:text-3xl">{copy.youAreNotDoingThis} </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/50">{copy.directWhatsAppAccessAndWeekly} </p>
             <div className="mt-6 grid grid-cols-2 gap-px bg-white/10">
               <div className="bg-[#080808] p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">24/7 access</p>
-                <p className="mt-1 text-[10px] text-white/40">Direct line to coach</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">{copy.text247Access}</p>
+                <p className="mt-1 text-[10px] text-white/40">{copy.directLineToCoach}</p>
               </div>
               <div className="bg-[#080808] p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">Weekly call</p>
-                <p className="mt-1 text-[10px] text-white/40">Private progress audit</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white">{copy.weeklyCall}</p>
+                <p className="mt-1 text-[10px] text-white/40">{copy.privateProgressAudit}</p>
               </div>
             </div>
           </div>
 
+          {selected && (
           <div className="border border-white/10 bg-[#0b0b0b] p-6 md:p-8">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">
-                  Transformation
-                </p>
-                <h2 className="mt-2 font-serif text-2xl leading-tight">Before / after</h2>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40">{copy.transformation} </p>
+                <h2 className="mt-2 font-serif text-2xl leading-tight">{copy.beforeAfter}</h2>
               </div>
               <div className="flex gap-1.5">
-                {(['marcus', 'elena'] as const).map((name) => (
+                {transformations.map(({ name }) => (
                   <button
                     key={name}
                     onClick={() => setTransformationUser(name)}
                     className={`border px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.16em] transition-colors ${
-                      transformationUser === name
+                      selected.name === name
                         ? 'border-white bg-white text-[#080808]'
                         : 'border-white/20 text-white/55 hover:border-white/50 hover:text-white'
                     }`}
@@ -526,11 +486,7 @@ export default function CoachingView({
 
             <div className="relative mt-5 aspect-video w-full overflow-hidden border border-white/10">
               <SmartImage
-                src={
-                  transformationUser === 'marcus'
-                    ? ASSET_IMAGES.marcusBefore
-                    : ASSET_IMAGES.elenaBefore
-                }
+                src={selected.before}
                 alt="Before"
                 className="absolute inset-0 h-full w-full object-cover"
               />
@@ -541,11 +497,7 @@ export default function CoachingView({
                 }}
               >
                 <SmartImage
-                  src={
-                    transformationUser === 'marcus'
-                      ? ASSET_IMAGES.marcusAfter
-                      : ASSET_IMAGES.elenaAfter
-                  }
+                  src={selected.after}
                   alt="After"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
@@ -554,12 +506,8 @@ export default function CoachingView({
                 className="absolute bottom-0 top-0 z-20 w-0.5 bg-white"
                 style={{ left: `${transformationSlider}%` }}
               />
-              <span className="absolute left-3 top-3 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">
-                After
-              </span>
-              <span className="absolute right-3 top-3 border border-white/30 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">
-                Before
-              </span>
+              <span className="absolute left-3 top-3 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">{copy.after} </span>
+              <span className="absolute right-3 top-3 border border-white/30 bg-[#080808]/70 px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-sm">{copy.before} </span>
             </div>
             <input
               type="range"
@@ -571,22 +519,21 @@ export default function CoachingView({
               className="mt-4 w-full accent-white"
             />
             <div className="mt-1 flex justify-between text-[9px] uppercase tracking-[0.14em] text-white/35">
-              <span>Transformation</span>
+              <span>{copy.transformation}</span>
               <span>
-                {transformationUser === 'marcus' ? '-32 lbs in 12 weeks' : '-24 lbs in 16 weeks'}
+                {selected.phase}
               </span>
             </div>
           </div>
+          )}
         </section>
 
         {/* Workshops */}
         {events.length > 0 && (
           <section className="mb-16 md:mb-20">
             <div className="mb-6 border-b border-white/10 pb-5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                05 — Live
-              </p>
-              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">Upcoming workshops.</h2>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text05Live} </p>
+              <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.upcomingWorkshops}</h2>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -643,42 +590,27 @@ export default function CoachingView({
         <section id="scheduler-module" className="scroll-mt-28">
           <div className="grid overflow-hidden border border-white/15 lg:grid-cols-5">
             <div className="bg-[#0f0f0f] p-6 md:p-10 lg:col-span-2">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">
-                Book a consultation
-              </p>
-              <h2 className="mt-4 font-serif text-3xl leading-tight md:text-4xl">
-                Let us look at your week.
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-white/50">
-                Pick a time and tell me what you are working with. You will leave with a
-                clear starting point, whether or not we continue together.
-              </p>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.bookAConsultation} </p>
+              <h2 className="mt-4 font-serif text-3xl leading-tight md:text-4xl">{copy.letUsLookAtYour} </h2>
+              <p className="mt-4 text-sm leading-relaxed text-white/50">{copy.pickATimeAndTell} </p>
               <ul className="mt-8 space-y-3 text-[11px] text-white/55">
                 <li className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-white/60" />
-                  Weekday slots, next two weeks
-                </li>
+                  <Calendar className="h-3.5 w-3.5 text-white/60" />{copy.weekdaySlotsNextTwoWeeks} </li>
                 <li className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-white/60" />
-                  45–60 minute private session
-                </li>
+                  <Clock className="h-3.5 w-3.5 text-white/60" />{copy.text4560MinutePrivateSession} </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle className="h-3.5 w-3.5 text-white/60" />
-                  Confirmation sent to your email
-                </li>
+                  <CheckCircle className="h-3.5 w-3.5 text-white/60" />{copy.confirmationSentToYourEmail} </li>
               </ul>
             </div>
 
             <div className="bg-[#0b0b0b] p-6 md:p-10 lg:col-span-3">
               {!isSignedIn && (
                 <div className="mb-5 border border-white/20 bg-white/[0.04] px-4 py-3 text-center">
-                  <p className="text-[11px] text-white/70">Sign in to book a coaching session.</p>
+                  <p className="text-[11px] text-white/70">{copy.signInToBookA}</p>
                   <button
                     onClick={onLogin}
                     className="mt-2 bg-white px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                  >
-                    Sign in with Google
-                  </button>
+                  >{copy.signInWithGoogle} </button>
                 </div>
               )}
 
@@ -688,57 +620,50 @@ export default function CoachingView({
                     <CheckCircle className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-serif text-2xl">Confirmed.</h3>
-                    <p className="mt-1 text-xs text-white/45">
-                      Your session with Coach Saketh is booked.
-                    </p>
+                    <h3 className="font-serif text-2xl">{copy.confirmed}</h3>
+                    <p className="mt-1 text-xs text-white/45">{copy.yourSessionWithCoachSaketh} </p>
                   </div>
                   <div className="mx-auto max-w-sm space-y-2 border border-white/10 bg-[#080808] p-4 text-left font-mono text-xs">
                     <div className="flex justify-between gap-4">
-                      <span className="text-white/40">Client</span>
+                      <span className="text-white/40">{copy.client}</span>
                       <span className="text-white">{bookingName}</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-white/40">Plan</span>
+                      <span className="text-white/40">{copy.plan}</span>
                       <span className="text-right text-white">{selectedPlan || 'Consultation'}</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-white/40">Date</span>
+                      <span className="text-white/40">{copy.date}</span>
                       <span className="text-white">{bookingDate}</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-white/40">Time</span>
+                      <span className="text-white/40">{copy.time}</span>
                       <span className="text-white">{bookingTime}</span>
                     </div>
                   </div>
                   <button
                     onClick={resetBookingForm}
                     className="bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                  >
-                    Book another
-                  </button>
+                  >{copy.bookAnother} </button>
                 </div>
               ) : (
                 <form onSubmit={handleBookingSubmit} className="space-y-4">
                   {selectedPlan && (
                     <div className="flex items-center justify-between border border-white/20 bg-white/[0.05] px-4 py-3">
-                      <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                        Selected: {selectedPlan}
+                      <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">{copy.selected} {selectedPlan}
                       </span>
                       <CheckCircle className="h-4 w-4 text-white" />
                     </div>
                   )}
 
                   <div>
-                    <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                      Topic
-                    </label>
+                    <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.topic} </label>
                     <select
                       value={selectedPlan ?? ''}
                       onChange={(event) => setSelectedPlan(event.target.value || null)}
                       className={FIELD}
                     >
-                      <option value="">General consultation</option>
+                      <option value="">{copy.generalConsultation}</option>
                       {dietPlans.map((plan) => (
                         <option key={plan.id} value={plan.title}>
                           {plan.title}
@@ -759,9 +684,7 @@ export default function CoachingView({
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                        Full name
-                      </label>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.fullName} </label>
                       <input
                         type="text"
                         required
@@ -772,9 +695,7 @@ export default function CoachingView({
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                        Email
-                      </label>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.email} </label>
                       <input
                         type="email"
                         required
@@ -788,16 +709,14 @@ export default function CoachingView({
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                        Date
-                      </label>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.date} </label>
                       <select
                         required
                         value={bookingDate}
                         onChange={(event) => setBookingDate(event.target.value)}
                         className={FIELD}
                       >
-                        <option value="">Select a day</option>
+                        <option value="">{copy.selectADay}</option>
                         {availableDays.map((day) => (
                           <option key={day.value} value={day.value}>
                             {day.label}
@@ -806,16 +725,14 @@ export default function CoachingView({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                        Time
-                      </label>
+                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.time} </label>
                       <select
                         required
                         value={bookingTime}
                         onChange={(event) => setBookingTime(event.target.value)}
                         className={FIELD}
                       >
-                        <option value="">Select time</option>
+                        <option value="">{copy.selectTime}</option>
                         {availableTimes.map((time) => (
                           <option key={time} value={time}>
                             {time}
@@ -833,9 +750,7 @@ export default function CoachingView({
                     {isBookingSubmitting ? 'Booking…' : 'Confirm booking'}
                     <ArrowUpRight className="h-4 w-4" />
                   </button>
-                  <p className="text-center text-[9px] uppercase tracking-[0.14em] text-white/30">
-                    No charge for the introductory call.
-                  </p>
+                  <p className="text-center text-[9px] uppercase tracking-[0.14em] text-white/30">{copy.noChargeForTheIntroductory} </p>
                 </form>
               )}
             </div>
@@ -844,18 +759,13 @@ export default function CoachingView({
 
         {/* Closing link */}
         <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-white/10 pt-8 md:flex-row md:items-center">
-          <p className="max-w-md text-sm leading-relaxed text-white/45">
-            Not sure which option fits? Start with a cookbook and test the approach in your
-            own kitchen first.
-          </p>
+          <p className="max-w-md text-sm leading-relaxed text-white/45">{copy.notSureWhichOptionFits} </p>
           <button
             onClick={() => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="group inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/65 transition-colors hover:text-white"
-          >
-            Back to top
-            <ArrowRight className="-rotate-90 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5" />
+          >{copy.backToTop} <ArrowRight className="-rotate-90 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5" />
           </button>
         </div>
       </div>

@@ -79,7 +79,9 @@ export async function POST(request: NextRequest) {
     return fail('This booking has already been processed with a different payment.', 409);
   }
 
-  const terms = consultationPaymentTerms(Number(booking.deposit_amount));
+  // Booking amounts are server-written and checked against both gateway records below.
+  const bookedFee = Number(booking.deposit_amount);
+  const terms = consultationPaymentTerms(bookedFee, bookedFee);
   if (!terms) {
     return fail('Invalid consultation fee on this booking.', 409);
   }

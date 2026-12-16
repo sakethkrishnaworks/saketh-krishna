@@ -96,7 +96,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
-  { id: 'training', label: 'Training', description: 'Consultations & ₹299 discovery calls', icon: Dumbbell },
+  { id: 'training', label: 'Training', description: 'Consultations & paid discovery calls', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching plans', description: 'Diet plan catalog', icon: Star },
   { id: 'schedules', label: 'Service catalog', description: 'Workshops & events', icon: CalendarDays },
   { id: 'services', label: 'Services', description: 'Tiers, sessions & inquiries', icon: Briefcase },
@@ -1157,7 +1157,7 @@ export default function AdminDashboard({
         <div className="grid gap-8 lg:grid-cols-[248px_minmax(0,1fr)]">
           {/* Desktop rail */}
           <aside className="hidden lg:block">
-            <div className="sticky top-28 border border-white/10 bg-[#0b0b0b]">
+            <div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto border border-white/10 bg-[#0b0b0b]">
               <div className="border-b border-white/10 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -1193,14 +1193,14 @@ export default function AdminDashboard({
                       className={`group flex w-full items-center gap-3 border-l-2 px-3 py-3 text-left transition-colors ${
                         active
                           ? 'border-white bg-white text-[#080808]'
-                          : 'border-transparent text-white/55 hover:border-white/30 hover:bg-white/[0.03] hover:text-white'
+                          : 'border-transparent text-white/75 hover:border-white/30 hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
                       <span className={`font-mono text-[8px] ${active ? 'text-[#080808]/45' : 'text-white/25'}`}>
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <item.icon className="h-4 w-4 flex-none" />
-                      <span className="flex-1 text-[10px] font-bold uppercase tracking-[0.14em]">
+                      <span className="flex-1 text-xs font-semibold tracking-wide">
                         {item.label}
                       </span>
                       {badge !== undefined && badge > 0 && (
@@ -1430,7 +1430,7 @@ export default function AdminDashboard({
                     <MetricCard
                       label="Deposits held"
                       value={money(trainingSummary.depositsHeld)}
-                      hint="₹299 consultation credits awaiting attendance"
+                      hint="Consultation credits awaiting attendance"
                       icon={ShieldCheck}
                     />
                     <MetricCard
@@ -1706,7 +1706,7 @@ export default function AdminDashboard({
                       >
                         <action.icon className="mt-0.5 h-4 w-4 flex-none text-white/35 transition-colors group-hover:text-white" />
                         <span>
-                          <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
+                          <span className="block text-xs font-semibold tracking-wide text-white/70">
                             {action.label}
                           </span>
                           <span className="mt-1 block text-[9px] text-white/30">{action.hint}</span>
@@ -2998,7 +2998,7 @@ export default function AdminDashboard({
                         <h2 className="mt-2 font-serif text-2xl">Data & exports</h2>
                         <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/40">
                           Purchases and training refunds are recorded server-side. Legacy ₹199
-                          deposits are refunded after attendance; the current ₹299 consultation fee
+                          deposits are refunded after attendance; the current consultation fee
                           becomes membership credit. No-shows and cancellations forfeit the fee.
                         </p>
                       </div>
