@@ -84,7 +84,7 @@ begin
        and t.relname = 'training_slots'
        and c.contype = 'u'
        and (
-         select array_agg(a.attname order by a.attname)
+         select array_agg(a.attname::text order by a.attname)
            from unnest(c.conkey) as key(attnum)
            join pg_attribute a
              on a.attrelid = t.oid
@@ -112,7 +112,7 @@ begin
        and t.relname = 'training_slots'
        and i.indisunique
        and (
-         select array_agg(a.attname order by a.attname)
+         select array_agg(a.attname::text order by a.attname)
            from unnest(i.indkey) as key(attnum)
            join pg_attribute a
              on a.attrelid = t.oid
