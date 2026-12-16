@@ -88,10 +88,12 @@ function SectionHeading({
   index,
   title,
   body,
+  bodySize = 'text-[11px]',
 }: {
   index: string;
   title: string;
   body?: string;
+  bodySize?: 'text-[11px]' | 'text-[13px]';
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -101,7 +103,7 @@ function SectionHeading({
         </p>
         <h3 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">{title}</h3>
       </div>
-      {body && <p className="max-w-xs text-[11px] leading-relaxed text-white/40">{body}</p>}
+      {body && <p className={`max-w-xs ${bodySize} leading-relaxed text-white/40`}>{body}</p>}
     </div>
   );
 }
@@ -338,6 +340,7 @@ function AkashPanel({
             index="02 — Calendar"
             title={copy.liveAvailability}
             body={copy.publishedSlotsForTheNext}
+            bodySize="text-[13px]"
           />
 
           {availabilityLoading ? (
