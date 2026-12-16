@@ -260,7 +260,8 @@ create policy "admins_create" on admins for insert
     and role = 'admin'
     and lower(auth.jwt() ->> 'email') in (
       'sakethkrishna.work@gmail.com',
-      'gokulkannan0205@gmail.com'
+      'gokulkannan0205@gmail.com',
+      'akashkohli1818@gmail.com'
     )
   );
 create policy "admins_manage" on admins for all

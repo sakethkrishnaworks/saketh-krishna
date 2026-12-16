@@ -6,6 +6,7 @@
 export const AUTHORIZED_ADMIN_EMAILS = [
   'sakethkrishna.work@gmail.com',
   'gokulkannan0205@gmail.com',
+  'akashkohli1818@gmail.com',
 ];
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
