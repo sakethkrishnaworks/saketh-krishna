@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import MemberDashboard from './components/MemberDashboard';
 import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
+import FestivalCelebration from './components/FestivalCelebration';
 import HomeView from './components/HomeView';
 import CookbooksView from './components/CookbooksView';
 import CoachingView from './components/CoachingView';
@@ -597,6 +598,7 @@ function AppContent() {
   const subscribe = isAdmin ? async () => { previewNotice(); return false; } : handleSubscribe;
   const renderPage = (page: ActiveTab, navigate: (tab: ActiveTab) => void) => (
     <>
+      <FestivalCelebration home={page === 'home'} />
       <main id="main-content" className="flex-grow scroll-mt-24">
         {page === 'home' && (
           <HomeView

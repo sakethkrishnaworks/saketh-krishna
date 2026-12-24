@@ -1,5 +1,6 @@
 'use client';
 
+import { FestivalBurst } from './FestivalCelebration';
 import { duration, schedule, withPresets } from '../lib/festivalPresets';
 import { indiaDay, validFestival } from '../lib/promo';
 import { hasPublicPhotos } from '../lib/clientStories';
@@ -352,6 +353,12 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const [draft, setDraft] = useState<SiteContent>(() => adminDraft(clone(DEFAULT_SITE_CONTENT)));
   const [activeTab, setActiveTab] = useState<ContentTab>('pages');
   const [page, setPage] = useState('Home');
+  const [preview, setPreview] = useState({ name: '', sequence: 0 });
+  useEffect(() => {
+    if (!preview.name) return;
+    const timer = window.setTimeout(() => setPreview({ name: '', sequence: 0 }), 4000);
+    return () => window.clearTimeout(timer);
+  }, [preview]);
   const [festivalSearch, setFestivalSearch] = useState('');
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase().replaceAll(',', '');
@@ -781,6 +788,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
               {activeTab === 'festivals' && (
                 <div className="space-y-5">
+                  {preview.name && <FestivalBurst key={preview.sequence} name={preview.name} />}
                   <SectionHeader eyebrow="Store promotions" title="Festival discounts">
                     <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
                       Choose a start date in India time. The first day counts toward the duration.
@@ -829,6 +837,10 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                             <label><input type="checkbox" disabled={isDemo} checked={offer.enabled}
                               onChange={event => patch({enabled:event.target.checked})} /> Enable offer</label>
                             {offer.enabled && !validFestival(offer) && <span className="text-orange-200">Check the name, percentage and dates before publishing.</span>}
+                            <button type="button" className="text-orange-200 underline underline-offset-4 motion-reduce:hidden"
+                              onClick={() => setPreview(previous => ({ name: offer.name || 'Festival', sequence: previous.sequence + 1 }))}>
+                              Preview animation
+                            </button>
                             {!preset && <button type="button" disabled={isDemo} className="text-red-300" onClick={() => update(next => { next.festivals.splice(index,1); })}>Remove custom offer</button>}
                           </div>
                         </details>

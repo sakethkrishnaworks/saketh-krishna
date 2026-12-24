@@ -184,10 +184,17 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/55 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col flex-wrap gap-3 pt-6 text-[10px] uppercase tracking-[0.18em] text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} {content.global.brandName}{copy.allRightsReserved}</p>
           <p className="font-serif text-xs normal-case tracking-normal text-white/55">
             {content.global.footerSignature}
+          </p>
+          <p className="text-xs font-semibold normal-case tracking-normal text-white/70">
+            Crafted By{' '}
+            <a href="https://aptenox.com/" target="_blank" rel="noopener noreferrer"
+              className="text-orange-200 underline-offset-4 hover:underline focus-visible:underline">
+              Aptenox Technology
+            </a>
           </p>
         </div>
       </div>
