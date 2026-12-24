@@ -28,3 +28,42 @@ export const paiseToRupees = (paise: number): number => Math.round(paise) / 100;
 export const MIN_PAISE = 100;
 
 export const CURRENCY = 'INR';
+
+export interface Festival {
+  name: string;
+  percent: number;
+  start: string;
+  end: string;
+  enabled: boolean;
+}
+
+export function indiaDay(now = Date.now()) {
+  return new Date(now + 330 * 60000).toISOString().slice(0, 10);
+}
+
+function validDay(day: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))
+    && new Date(day).toISOString().slice(0, 10) === day;
+}
+
+export function validFestival(f: Festival) {
+  return f && typeof f.name === 'string' && f.name.trim().length > 0 && f.name.length <= 60
+    && Number.isInteger(f.percent) && f.percent >= 1 && f.percent <= 99
+    && validDay(f.start) && validDay(f.end) && f.start <= f.end;
+}
+
+export function bestOffer(festivals: Festival[], code?: string, day = indiaDay()) {
+  let best = { ...evaluatePromo(code), festival: '' };
+  if (Array.isArray(festivals)) for (const f of festivals) {
+    if (validFestival(f) && f.enabled === true && f.start <= day && day <= f.end && f.percent / 100 > best.rate) {
+      best = { valid: true, festival: f.name, label: f.name + ' · ' + f.percent + '% off', rate: f.percent / 100 };
+    }
+  }
+  return best;
+}
+
+export function offerAmounts(subtotal: number, rate: number) {
+  const base = rupeesToPaise(subtotal);
+  const saving = Math.min(Math.round(base * Math.round(rate * 100) / 100), Math.max(0, base - MIN_PAISE));
+  return { discount: paiseToRupees(saving), total: paiseToRupees(base - saving) };
+}

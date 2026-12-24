@@ -1,6 +1,7 @@
+import { cartNotes, KIND_TABLES } from '../../../src/lib/orderNotes';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { CURRENCY, evaluatePromo, MIN_PAISE, rupeesToPaise } from '../../../src/lib/promo';
+import { CURRENCY, bestOffer, offerAmounts, MIN_PAISE, rupeesToPaise } from '../../../src/lib/promo';
 import { createServerClient } from '../../../src/lib/serverSupabase';
 
 export const runtime = 'nodejs';
@@ -16,20 +17,10 @@ interface CreateOrderBody {
   promo?: string;
 }
 
-const KIND_TABLES: Record<string, string> = {
-  cookbook: 'cookbooks',
-  diet: 'dietplans',
-  coaching: 'coaching_plans',
-  consultation: 'consultations',
-  course: 'courses',
-};
-
 interface ResolvedItem {
   id: string;
   kind: string;
   title: string;
-  image: string | null;
-  pdf_url: string | null;
   price: number;
   quantity: number;
 }
@@ -70,7 +61,7 @@ export async function POST(request: NextRequest) {
       const kind = typeof item?.kind === 'string' ? item.kind : 'cookbook';
       if (
         !item || typeof item.id !== 'string' || !item.id.trim() || item.id.length > 200 ||
-        !KIND_TABLES[kind] || seen.has(`${kind}:${item.id}`) ||
+        !Object.hasOwn(KIND_TABLES, kind) || seen.has(`${kind}:${item.id}`) ||
         !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100
       ) {
         return badRequest('Invalid cart item or quantity.');
@@ -79,13 +70,11 @@ export async function POST(request: NextRequest) {
       items.push({ id: item.id, kind, quantity });
     }
 
-    const rowsByKind = new Map<string, Map<string, { id: string; title: string; price: unknown; image: unknown; pdfurl?: unknown }>>();
+    const rowsByKind = new Map<string, Map<string, { id: string; title: string; price: unknown }>>();
     for (const item of items) {
       if (rowsByKind.has(item.kind)) continue;
       const table = supabase.from(KIND_TABLES[item.kind]);
-      const query = item.kind === 'cookbook'
-        ? table.select('id, title, price, image, pdfurl')
-        : table.select('id, title, price, image');
+      const query = table.select('id, title, price');
       const { data: rows, error: priceError } = await query
         .in('id', items.filter((entry) => entry.kind === item.kind).map((entry) => entry.id));
 
@@ -114,16 +103,16 @@ export async function POST(request: NextRequest) {
         id: row.id,
         kind: item.kind,
         title: row.title,
-        image: typeof row.image === 'string' ? row.image : null,
-        pdf_url: typeof row.pdfurl === 'string' ? row.pdfurl : null,
         price,
         quantity: item.quantity,
       });
     }
 
-    const promo = evaluatePromo(body.promo);
-    const discount = Math.round(subtotal * promo.rate * 100) / 100;
-    const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+    const { data: settings, error: settingsError } = await supabase
+      .from('site_content').select('content').eq('key', 'site').maybeSingle();
+    if (settingsError) return NextResponse.json({ error: 'Unable to check offers. Please retry.' }, { status: 503 });
+    const promo = bestOffer(settings?.content?.festivals ?? [], body.promo);
+    const { discount, total } = offerAmounts(subtotal, promo.rate);
     const amountPaise = rupeesToPaise(total);
 
     if (!Number.isSafeInteger(amountPaise) || amountPaise < MIN_PAISE) {
@@ -136,6 +125,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Checkout is temporarily unavailable.' }, { status: 503 });
     }
 
+    const lines = cartNotes(resolved);
+    if (!lines) return badRequest('This cart is too large. Please split it into smaller orders.');
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const receipt = `sk_order_${Date.now()}`;
     const order = await razorpay.orders.create({
@@ -144,10 +135,11 @@ export async function POST(request: NextRequest) {
       receipt,
       notes: {
         user_id: userData.user.id,
-        cart: JSON.stringify(resolved),
+        ...lines,
         subtotal: String(subtotal),
         discount: String(discount),
-        promo: promo.valid ? body.promo!.trim().toUpperCase() : '',
+        festival: promo.festival,
+        promo: promo.valid && !promo.festival ? body.promo!.trim().toUpperCase() : '',
         total: String(total),
         environment: process.env.NODE_ENV ?? 'development',
       },
@@ -158,7 +150,7 @@ export async function POST(request: NextRequest) {
       amount: order.amount,
       currency: order.currency,
       receipt: order.receipt,
-      items: resolved,
+      items: resolved.map(({ id, kind, price, quantity }) => ({ id, kind, price, quantity })),
       subtotal,
       discount,
       total,
@@ -166,7 +158,12 @@ export async function POST(request: NextRequest) {
       server_recorded: false,
       service_role_available: true,
     }, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch {
+  } catch (error) {
+    const failure = error as { statusCode?: number; error?: { code?: string; field?: string } };
+    console.error('Order creation failed', failure?.statusCode, failure?.error?.code, failure?.error?.field);
+    if (failure?.statusCode === 401) {
+      return NextResponse.json({ error: 'The store could not connect to Razorpay. Please contact support. No payment was taken.' }, { status: 503 });
+    }
     return NextResponse.json({ error: 'Failed to create order. Please try again.' }, { status: 500 });
   }
 }

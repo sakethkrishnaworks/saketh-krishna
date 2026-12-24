@@ -12,7 +12,7 @@ import ServicesView from './components/ServicesView';
 import AdminWorkspace from './components/AdminWorkspace';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
-import ClientsView from './components/ClientsView';
+import TestimonialsView from './components/TestimonialsView';
 import ConsultationView from './components/ConsultationView';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -21,6 +21,7 @@ import { ToastProvider, useToast } from './components/ToastProvider';
 import { SiteContentProvider } from './components/SiteContentProvider';
 import BrandMark from './components/BrandMark';
 import { ActiveTab, CartItem, CoachingPlan, Consultation, Cookbook, Course, EventSession, Subscriber, DietPlan, PurchaseRecord, PurchasePayload, PurchasableProduct } from './types';
+import { loginRedirect } from './lib/loginRedirect';
 import { supabase, probeSupabase } from './lib/supabase';
 import {
   COACHING_PLANS,
@@ -523,7 +524,7 @@ function AppContent() {
     setIsSigningIn(true);
 
     try {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+      const siteUrl = loginRedirect(window.location.origin);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -608,9 +609,7 @@ function AppContent() {
         {page === 'about' && (
           <StoryView onNavigate={navigate} />
         )}
-        {page === 'clients' && (
-          <ClientsView onNavigate={navigate} />
-        )}
+        {page === 'testimonials' && <TestimonialsView onNavigate={navigate} />}
         {page === 'training' && (
           <ConsultationView
             onNavigate={navigate}

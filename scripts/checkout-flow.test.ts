@@ -64,3 +64,59 @@ test('verification rejects bad signatures, wrong buyers and uncaptured payments 
   assert.equal((await verify.POST(request(details))).status, 409);
   assert.equal(db.tables.purchases.length, 0);
 });
+
+test('festival overrides a smaller code and capture honors the price after the offer ends', async () => {
+  const { db, gateway, create, verify } = await setup();
+  db.tables.site_content = [{ key: 'site', content: { festivals: [
+    { enabled: true, name: 'Diwali', percent: 25, start: '2020-01-01', end: '2099-12-31' },
+  ] } }];
+  const response = await create.POST(request({ items: [{ id: 'product' }], promo: 'SAKETH20', percent: 90 }));
+  assert.equal(response.status, 200);
+  const order = await response.json();
+  assert.equal(order.amount, 14925);
+  db.tables.site_content = [];
+  const payment = gateway.capture(order.order_id);
+  assert.equal((await verify.POST(request(signed(order.order_id, payment)))).status, 200);
+  assert.equal(db.tables.purchases.length, 1);
+});
+
+test('long cookbook URLs stay out of bounded Razorpay notes and are delivered after capture', async () => {
+  const { db, gateway, create, verify } = await setup();
+  const books = Array.from({ length: 6 }, (_, i) => ({
+    id: 'cookbook-' + String(i).repeat(32), title: 'Cookbook ' + i, price: 199,
+    image: 'https://example.com/' + 'a'.repeat(400), pdfurl: 'https://example.com/' + 'b'.repeat(400),
+  }));
+  db.tables.cookbooks = books;
+  const response = await create.POST(request({ items: books.map(({ id }) => ({ id })) }));
+  assert.equal(response.status, 200);
+  const order = await response.json();
+  const notes = gateway.ordersData[order.order_id].notes;
+  assert.ok(notes.lines1);
+  assert.ok(Object.keys(notes).length <= 15);
+  for (const value of Object.values(notes)) assert.ok(String(value).length <= 256);
+  assert.ok(!JSON.stringify(order).includes(books[0].pdfurl));
+  books[0].price = 499;
+  const payment = gateway.capture(order.order_id);
+  assert.equal((await verify.POST(request(signed(order.order_id, payment)))).status, 200);
+  assert.equal(db.tables.purchases.length, 6);
+  assert.equal(db.tables.purchases[0].price, 199);
+  assert.equal(db.tables.purchases[0].pdf_url, books[0].pdfurl);
+});
+
+test('existing orders with full cart notes still verify', async () => {
+  const { gateway, create, verify } = await setup();
+  const order = await (await create.POST(request({items: [{id:'product'}]}))).json();
+  const notes = gateway.ordersData[order.order_id].notes;
+  delete notes.lines0;
+  notes.cart = JSON.stringify([{ ...order.items[0], title: 'Original', image: null, pdf_url: null }]);
+  const payment = gateway.capture(order.order_id);
+  assert.equal((await verify.POST(request(signed(order.order_id, payment)))).status, 200);
+});
+
+test('Razorpay authentication failure reports store unavailability without exposing credentials', async () => {
+  const { create, gateway } = await setup();
+  gateway.orders.create = async () => { throw { statusCode: 401, error: { code: 'BAD_REQUEST_ERROR' } }; };
+  const response = await create.POST(request({ items: [{ id: 'product' }] }));
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /No payment was taken/);
+});

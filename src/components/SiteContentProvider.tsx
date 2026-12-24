@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { indiaDay } from '../lib/promo';
 import { supabase } from '../lib/supabase';
 import {
   DEFAULT_SITE_CONTENT,
@@ -19,6 +20,7 @@ import {
 } from '../lib/siteContent';
 
 interface SiteContentContextValue {
+  day: string;
   content: SiteContent;
   loading: boolean;
   live: boolean;
@@ -92,6 +94,17 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  const [day, setDay] = useState(() => indiaDay());
+  useEffect(() => {
+    const tick = () => setDay(indiaDay());
+    const timer = window.setInterval(tick, 15000);
+    window.addEventListener('focus', tick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', tick);
+    };
+  }, []);
+
   const value = useMemo(
     () => {
       const format = (text: string) => text.replace(/\{fee\}|₹299(?!\d)/g, '₹' + content.consultationFee);
@@ -103,9 +116,9 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
       for (const key of Object.keys(Consultation) as Array<keyof typeof Consultation>) {
         Consultation[key] = format(Consultation[key]);
       }
-      return { content: { ...content, training, pages: { ...content.pages, Consultation } }, loading, live, refresh };
+      return { day, content: { ...content, training, pages: { ...content.pages, Consultation } }, loading, live, refresh };
     },
-    [content, loading, live, refresh]
+    [day, content, loading, live, refresh]
   );
 
   return <SiteContentContext.Provider value={value}>{children}</SiteContentContext.Provider>;

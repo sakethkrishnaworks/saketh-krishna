@@ -1,5 +1,6 @@
 'use client';
 
+import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -61,7 +62,13 @@ export default function CoachingView({
   userEmail,
   userId,
 }: CoachingViewProps) {
-  const { content: site } = useSiteContent();
+  const { content: site, day } = useSiteContent();
+  const offer = bestOffer(site.festivals, undefined, day);
+  const displayPrice = (price: number) => offer.valid ? (
+    <span>₹{offerAmounts(price, offer.rate).total.toLocaleString('en-IN')} <s className="text-sm text-white/50">₹{price.toLocaleString('en-IN')}</s>
+      <small className="block font-sans text-xs text-orange-200">{offer.label}</small>
+    </span>
+  ) : '₹' + price.toLocaleString('en-IN');
   const copy = site.pages.Coaching;
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
@@ -260,7 +267,7 @@ export default function CoachingView({
                   </p>
                   <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
                     <span className="font-serif text-xl">
-                      ₹{plan.price.toLocaleString('en-IN')}
+                      {displayPrice(plan.price)}
                       <span className="ml-1 font-sans text-[9px] uppercase tracking-wider text-white/35">
                         / {plan.period}
                       </span>
@@ -328,7 +335,7 @@ export default function CoachingView({
 
                   <div className="mt-auto pt-8">
                     <p className="font-serif text-3xl">
-                      ₹{tier.price.toLocaleString('en-IN')}
+                      {displayPrice(tier.price)}
                     </p>
                     <div className="mt-4 flex gap-2">
                       <button
@@ -376,7 +383,7 @@ export default function CoachingView({
                       </p>
                     </div>
                     <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
-                      <span className="font-serif text-lg">₹{item.price.toLocaleString('en-IN')}</span>
+                      <span className="font-serif text-lg">{displayPrice(item.price)}</span>
                       <div className="flex gap-1.5">
                         <button
                           onClick={() => handleSelectPlan(item.title)}
@@ -427,7 +434,7 @@ export default function CoachingView({
                   ))}
                 </ul>
                 <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
-                  <span className="font-serif text-2xl">₹{courses[0].price.toLocaleString('en-IN')}</span>
+                  <span className="font-serif text-2xl">{displayPrice(courses[0].price)}</span>
                   <button
                     onClick={() => handleAddProduct(courseToProduct(courses[0]))}
                     className="inline-flex items-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"

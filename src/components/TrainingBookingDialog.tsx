@@ -41,6 +41,7 @@ import {
 } from '../lib/training';
 import { authedFetch } from '../lib/api';
 import { fetchTrainingAvailability } from '../lib/trainingAvailability';
+import { consultationTitle, serviceNames, type ServiceId } from '../lib/sakethServices';
 import { useSiteContent } from './SiteContentProvider';
 import BrandMark from './BrandMark';
 import TrainingCalendar from './TrainingCalendar';
@@ -49,6 +50,7 @@ import { LoadingLabel, Skeleton } from './Skeleton';
 type BookingStep = 'details' | 'payment' | 'confirmed';
 
 interface TrainingBookingDialogProps {
+  serviceInterests?: ServiceId[];
   trainingPackage: TrainingPackage;
   /** A slot picked from the consultation calendar, preselected in the dialog. */
   initialSlot?: Pick<TrainingSlot, 'date' | 'time'> | null;
@@ -71,6 +73,7 @@ const FOCUSABLE =
 
 export default function TrainingBookingDialog({
   trainingPackage,
+  serviceInterests = [],
   initialSlot,
   userName,
   userEmail,
@@ -81,6 +84,9 @@ export default function TrainingBookingDialog({
 }: TrainingBookingDialogProps) {
   const { content } = useSiteContent();
   const coachId = normalizeCoachId(trainingPackage.coachId, 'akash');
+  const isSaketh = coachId === 'saketh';
+  const bookingTitle = consultationTitle(trainingPackage.title, serviceInterests, content.pages.Consultation);
+  const backLabel = isSaketh ? 'Back to Saketh' : 'Back to packages';
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<BookingStep>('details');
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
@@ -397,7 +403,7 @@ export default function TrainingBookingDialog({
         id: `demo_training_${Date.now()}`,
         coachId,
         packageId: trainingPackage.id,
-        packageTitle: trainingPackage.title,
+        packageTitle: bookingTitle,
         clientName: clientName.trim(),
         phone: phone.trim(),
         clientEmail: email.trim().toLowerCase(),
@@ -435,6 +441,7 @@ export default function TrainingBookingDialog({
       const createResponse = await authedFetch('/api/training/create-order', {
         method: 'POST',
         body: JSON.stringify({
+          serviceInterests,
           expectedFee: content.consultationFee,
           packageId: trainingPackage.id,
           coachId,
@@ -655,8 +662,8 @@ export default function TrainingBookingDialog({
                     active ? 'text-white' : done ? 'text-white/55' : 'text-white/30'
                   }`}
                 >
-                  <span className="min-[360px]:hidden">{bookingStep.shortLabel}</span>
-                  <span className="max-[359px]:hidden">{bookingStep.label}</span>
+                  <span className="min-[360px]:hidden">{isSaketh && index === 0 ? 'Call' : bookingStep.shortLabel}</span>
+                  <span className="max-[359px]:hidden">{isSaketh && index === 0 ? 'Consultation' : bookingStep.label}</span>
                   {done && <span className="sr-only"> completed</span>}
                 </span>
                 {index < BOOKING_STEPS.length - 1 && (
@@ -676,11 +683,20 @@ export default function TrainingBookingDialog({
                   <div className="flex items-start justify-between gap-4 border border-white/15 bg-white/[0.03] p-5">
                     <div className="min-w-0">
                       <p className="text-[8px] font-semibold uppercase tracking-[0.2em] text-white/35">
-                        Selected program
+                        {isSaketh ? 'Selected consultation' : 'Selected program'}
                       </p>
                       <h3 className="mt-1.5 font-serif text-2xl leading-tight">
                         {trainingPackage.title}
                       </h3>
+                      {serviceInterests.length > 0 && (
+                        <ul className="my-3 space-y-1 text-sm text-orange-200" aria-label="Selected services">
+                          {serviceNames(serviceInterests, content.pages.Consultation).map((label, i) => (
+                            <li key={serviceInterests[i]} className="flex items-start gap-2">
+                              <Check size={15} className="mt-0.5 shrink-0" />{label}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <p className="mt-1 text-[11px] text-white/45">
                         {trainingPackage.duration} &middot; {trainingPackage.sessions}
                       </p>
@@ -949,10 +965,10 @@ export default function TrainingBookingDialog({
                     <dl className="mt-5 divide-y divide-white/10 border border-white/10">
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
                         <dt className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/35">
-                          Program
+                          {isSaketh ? 'Consultation' : 'Program'}
                         </dt>
                         <dd className="text-right">
-                          <p className="text-sm text-white/85">{trainingPackage.title}</p>
+                          <p className="text-sm text-white/85">{bookingTitle}</p>
                           <p className="mt-0.5 text-[10px] text-white/40">
                             {trainingPackage.duration} &middot; {trainingPackage.sessions}
                           </p>
@@ -991,11 +1007,11 @@ export default function TrainingBookingDialog({
                         What happens next
                       </p>
                       <ul className="mt-3 space-y-2">
-                        {[
+                        {(isSaketh ? trainingPackage.features.slice(0, 3) : [
                           'A 1:1 consultation with the coaching team',
                           'Review of your training history and goals',
                           'A program recommendation before you commit',
-                        ].map((line) => (
+                        ]).map((line) => (
                           <li
                             key={line}
                             className="flex items-start gap-2 text-[11px] leading-relaxed text-white/55"
@@ -1098,7 +1114,7 @@ export default function TrainingBookingDialog({
                     ['Client', confirmedBooking.clientName],
                     ['Phone', confirmedBooking.phone],
                     ['Email', confirmedBooking.clientEmail || email.trim()],
-                    ['Program', confirmedBooking.packageTitle],
+                    [isSaketh ? 'Consultation' : 'Program', confirmedBooking.packageTitle],
                     [
                       'Consultation fee',
                       isDemo
@@ -1215,12 +1231,12 @@ export default function TrainingBookingDialog({
                   <button
                     type="button"
                     onClick={onChangePackage}
-                    aria-label="Back to packages"
+                    aria-label={backLabel}
                     className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span className="sm:hidden">Back</span>
-                    <span className="hidden sm:inline">Back to packages</span>
+                    <span className="hidden sm:inline">{backLabel}</span>
                   </button>
                   <button
                     type="submit"

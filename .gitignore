@@ -10,3 +10,6 @@ coverage/
 !.env.example
 
 *.tsbuildinfo
+
+# Private testimonial source PDFs
+/testomonial/

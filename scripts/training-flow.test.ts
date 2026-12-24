@@ -79,7 +79,10 @@ test('Saketh calendar: bundled ₹299 call uses its own slot and keeps coach att
     coachId: 'saketh',
   };
 
-  const response = await create.POST(request(sakethInput));
+  for (const serviceInterests of [['unknown'], ['diet', 'diet'], 'diet']) {
+    assert.equal((await create.POST(request({ ...sakethInput, serviceInterests }))).status, 400);
+  }
+  const response = await create.POST(request({ ...sakethInput, serviceInterests: ['sessions', 'diet'] }));
   assert.equal(response.status, 200);
   const order = await response.json();
   assert.equal(order.amount, 29900);
@@ -98,7 +101,9 @@ test('Saketh calendar: bundled ₹299 call uses its own slot and keeps coach att
   };
   const verified = await verify.POST(request(body));
   assert.equal(verified.status, 200);
-  assert.equal((await verified.json()).booking.coach_id, 'saketh');
+  const confirmed = (await verified.json()).booking;
+  assert.equal(confirmed.coach_id, 'saketh');
+  assert.equal(confirmed.package_title, 'Saketh consultation · Interested in Diet plans, Individual nutrition and cooking sessions');
   assert.equal(db.tables.training_slots[0].status, 'booked');
   assert.equal((await release.POST(request({ bookingId: order.booking_id }))).status, 409);
 
@@ -227,4 +232,11 @@ test('published fee requires agreement and survives a later change before captur
   assert.equal(verified.status, 200);
   assert.equal(ctx.db.tables.training_bookings[0].deposit_amount, 499);
   assert.equal(ctx.db.tables.training_bookings[0].refund_status, 'not_due');
+});
+
+test('Saketh interests cannot be attached to an Akash booking', async () => {
+  const ctx = await setup();
+  const response = await ctx.create.POST(request({ ...input, serviceInterests: ['coaching'] }));
+  assert.equal(response.status, 400);
+  assert.equal(ctx.db.tables.training_slots[0].status, 'open');
 });

@@ -92,6 +92,19 @@ export const PAGE_COPY = {
     "youAreOnTheList": "You are on the list. Welcome in."
   },
   "Consultation": {
+    askAboutDates: "Ask about dates",
+    callSummary: "Tell Saketh what you eat on a typical day, how much time you have to cook and what you want to change. Together, you’ll identify practical changes and decide what support fits your routine.",
+    servicesHeading: "Explore Saketh’s services",
+    selectAllServices: "Select all",
+    servicesNote: "Choose what you’d like to discuss with Saketh. Your selections won’t change the call fee. Leave them blank if you’re unsure.",
+    dietSummary: "Choose a meal plan you can follow on your own, based on your goals and food preferences.",
+    coachingTitle: "Ongoing nutrition coaching",
+    coachingSummary: "Get weekly check-ins, feedback on your meals and adjustments as you progress.",
+    sessionTitle: "Individual nutrition and cooking sessions",
+    sessionSummary: "Work on one topic in depth, from a nutrition review to grocery shopping, cooking or weekly meal prep.",
+    learningTitle: "Video courses and cookbooks",
+    learningSummary: "Learn at your own pace with cooking lessons and recipes for everyday meals.",
+    businessTitle: "Restaurant and recipe consulting",
     "dietGoals": "Fat loss\nMuscle gain\nLean bulk\nCutting\nMaintenance\nPCOS-friendly\nDiabetes-friendly\nStudent budget\nOffice worker\nHigh-protein Indian",
     "trainingPerformance": "Training & performance",
     "akash": "Akash",
@@ -333,7 +346,7 @@ export const PAGE_COPY = {
     "cookbooks": "Cookbooks",
     "consultation": "Consultation",
     "ourCoaches": "Our coaches",
-    "clients": "Clients",
+    "testimonials": "Testimonials",
     "trainingPrograms": "Training Programs",
     "text11Coaching": "1:1 Coaching",
     "consultations": "Consultations",
@@ -355,6 +368,6 @@ export const PAGE_COPY = {
     "cookbooks": "Cookbooks",
     "consultation": "Consultation",
     "ourCoaches": "Our coaches",
-    "clients": "Clients"
+    "testimonials": "Testimonials",
   }
 };

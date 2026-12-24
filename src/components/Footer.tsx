@@ -19,7 +19,7 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
     { label: copy.cookbooks, tab: 'cookbooks' },
     { label: copy.consultation, tab: 'training' },
     { label: copy.ourCoaches, tab: 'about' },
-    { label: copy.clients, tab: 'clients' },
+    { label: copy.testimonials, tab: 'testimonials' },
   ];
   const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
     { label: copy.trainingPrograms, tab: 'training' },

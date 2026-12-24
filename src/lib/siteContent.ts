@@ -1,3 +1,5 @@
+import type { Festival } from './promo';
+import { clientStories } from './clientStories';
 import { PAGE_COPY } from './pageCopy';
 import { TRAINING_DEPOSIT, validFee } from './consultation';
 import { ASSET_IMAGES, FAQ_DATA } from '../data';
@@ -160,6 +162,8 @@ export interface SiteContent {
     inquiryHeading: string;
     inquirySuccess: string;
   };
+  festivals: Festival[];
+  clientStories: typeof clientStories;
   testimonials: Testimonial[];
   faqs: FaqItem[];
 }
@@ -309,11 +313,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     closingSecondary: 'Explore the library',
   },
   clients: {
-    eyebrow: 'Client stories',
+    eyebrow: 'Testimonials',
     titleLine1: 'Change you can',
     titleLine2: 'actually keep.',
     intro:
-      'Progress is more than a before-and-after photo. Explore our approach to training, nutrition and accountability, with approved client stories added as they become available.',
+      'Clients share how coaching fit into their lives, from school football to family meals and busy workweeks.',
     facts: [
       { label: 'Format', value: '1:1' },
       { label: 'Program length', value: '1–6 months' },
@@ -398,6 +402,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     inquiryHeading: 'Request a quote',
     inquirySuccess: 'Inquiry received. We reply within 48 hours on your registered email.',
   },
+  festivals: [],
+  clientStories,
   testimonials: [],
   faqs: FAQ_DATA,
 };

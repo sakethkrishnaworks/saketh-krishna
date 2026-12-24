@@ -1,5 +1,7 @@
 'use client';
 
+import { indiaDay, validFestival } from '../lib/promo';
+import { hasPublicPhotos } from '../lib/clientStories';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import {
   ChevronDown,
@@ -35,6 +37,7 @@ type ContentTab =
   | 'global'
   | 'home'
   | 'story'
+  | 'festivals'
   | 'clients'
   | 'training'
   | 'services'
@@ -45,10 +48,11 @@ const TABS: Array<{ id: ContentTab; label: string; description: string }> = [
   { id: 'global', label: 'Brand & contact', description: 'Name, footer, social links and core imagery' },
   { id: 'home', label: 'Home', description: 'Hero, method, coaching, testimonials and FAQ' },
   { id: 'story', label: 'Story', description: 'About page narrative, portrait and values' },
-  { id: 'clients', label: 'Clients', description: 'Results page copy and transformations' },
+  { id: 'festivals', label: 'Festival discounts', description: 'Schedule automatic store offers' },
+  { id: 'clients', label: 'Testimonials', description: 'Client stories, transformations and page copy' },
   { id: 'training', label: 'Booking fee & calendar', description: 'Training hero, calendar and deposit copy' },
   { id: 'services', label: 'Services', description: 'Business services, pricing and inquiry copy' },
-  { id: 'answers', label: 'Testimonials & FAQ', description: 'Shared social proof and question bank' },
+  { id: 'answers', label: 'FAQ', description: 'Home page questions and answers' },
 ];
 
 const inputClass =
@@ -76,7 +80,7 @@ function Field({
   onChange: (value: string) => void;
   textarea?: boolean;
   rows?: number;
-  type?: 'text' | 'number';
+  type?: 'text' | 'number' | 'date';
   placeholder?: string;
   help?: string;
   disabled?: boolean;
@@ -143,7 +147,7 @@ function ListEditor<T>({
       <div className="flex flex-col gap-3 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/60">{title}</p>
-          {description && <p className="mt-1 text-[10px] leading-relaxed text-white/30">{description}</p>}
+          {description && <p className="mt-1 text-xs leading-relaxed text-white/65">{description}</p>}
         </div>
         <button
           type="button"
@@ -345,16 +349,19 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const [page, setPage] = useState('Home');
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase().replaceAll(',', '');
-  const sections = Object.entries(draft.pages).flatMap(([name, fields]) => {
+  const pageLabel = (name: string) => name === 'Clients' ? 'Testimonials' : name;
+  const sections = Object.entries(DEFAULT_SITE_CONTENT.pages).flatMap(([name, fields]) => {
     if (!search && page !== name) return [];
-    const matches = Object.entries(fields).filter(([key, value]) =>
-      !search || [name, key, value, DEFAULT_SITE_CONTENT.pages[name][key]]
+    const matches = Object.keys(fields).map(key => [key, draft.pages[name][key]] as const).filter(([key, value]) =>
+      !search || [pageLabel(name), key, value, DEFAULT_SITE_CONTENT.pages[name][key]]
         .join(' ').toLowerCase().replaceAll(',', '').includes(search)
     );
     return matches.length ? [{ name, matches }] : [];
   });
   const [loading, setLoading] = useState(!isDemo);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [newStory, setNewStory] = useState<number>();
+  const [uploads, setUploads] = useState(0);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
@@ -398,6 +405,17 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const handleSave = async () => {
     if (isDemo) {
       toast('Demo mode: content is read-only until Supabase is connected.', 'warning');
+      return;
+    }
+    if (uploads) return;
+    if (draft.festivals.some(f => f.enabled && !validFestival(f))) {
+      setActiveTab('festivals');
+      toast('Enabled offers need a name, a whole percentage from 1 to 99 and a valid date range.', 'error');
+      return;
+    }
+    if (draft.clientStories.some(story => story.visible && (!story.name.trim() || !story.quote.trim()))) {
+      setActiveTab('clients');
+      toast('Add a name and feedback before showing a testimonial.', 'error');
       return;
     }
     if (!validFee(draft.consultationFee)) {
@@ -469,7 +487,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
             </button>
             <button
               onClick={() => void handleSave()}
-              disabled={saving || loading || loadFailed || isDemo}
+              disabled={uploads > 0 || saving || loading || loadFailed || isDemo}
               className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -523,7 +541,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                         setPage(event.target.value);
                         setQuery('');
                       }}>
-                        {Object.keys(draft.pages).map(name => <option key={name}>{name}</option>)}
+                        {Object.keys(DEFAULT_SITE_CONTENT.pages).map(name => <option key={name} value={name}>{pageLabel(name)}</option>)}
                       </select>
                     </label>
                     <label>
@@ -540,7 +558,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                   {!sections.length && <p>No matches. Check the hero, contact and catalog sections as well.</p>}
                   {sections.map(({ name, matches }) => (
                     <section key={name}>
-                      <h3 className="mb-4 border-b border-white/15 pb-3 font-serif text-2xl">{name} <small className="text-sm text-white/60">{matches.length} {matches.length === 1 ? 'field' : 'fields'}</small></h3>
+                      <h3 className="mb-4 border-b border-white/15 pb-3 font-serif text-2xl">{pageLabel(name)} <small className="text-sm text-white/60">{matches.length} {matches.length === 1 ? 'field' : 'fields'}</small></h3>
                       <div className="grid gap-5 xl:grid-cols-2">
                         {matches.map(([key, value]) => {
                           const original: string = DEFAULT_SITE_CONTENT.pages[name][key];
@@ -558,7 +576,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                       </div>
                     </section>
                   ))}
-                  <button disabled={saving || loading || loadFailed || isDemo} onClick={() => void handleSave()}
+                  <button disabled={uploads > 0 || saving || loading || loadFailed || isDemo} onClick={() => void handleSave()}
                     className="rounded bg-white px-5 py-3 text-sm font-semibold text-black disabled:opacity-40">
                     {saving ? 'Publishing…' : 'Publish content'}
                   </button>
@@ -755,9 +773,46 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                 </div>
               )}
 
+              {activeTab === 'festivals' && (
+                <ListEditor title="Festival discounts" addLabel="Add offer" disabled={isDemo}
+                  description="Offers apply to all cart purchases worldwide, excluding separate trainer bookings. Dates include both days in India time. The largest offer or promo code wins. The minimum payment is ₹1."
+                  items={draft.festivals} onChange={items => update(next => { next.festivals = items; })}
+                  create={() => ({ name: '', percent: 10, start: '', end: '', enabled: false })}
+                  renderItem={(offer, patch) => (
+                    <div className="space-y-4">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label><span className={labelClass}>Festival preset</span>
+                          <select className={inputClass} value="" disabled={isDemo}
+                            onChange={event => patch({ name: event.target.value })}>
+                            <option value="" disabled>Choose a festival or enter a name</option>
+                            <optgroup label="India">
+                              {['Pongal', 'Makar Sankranti', 'Republic Day', 'Holi', 'Ugadi', 'Tamil New Year', 'Independence Day', 'Onam', 'Ganesh Chaturthi', 'Navratri', 'Dussehra', 'Diwali'].map(name => <option key={name}>{name}</option>)}
+                            </optgroup>
+                            <optgroup label="International">
+                              {['New Year', 'Lunar New Year', 'Valentine’s Day', 'Ramadan', 'Eid al-Fitr', 'Easter', 'Thanksgiving', 'Black Friday', 'Cyber Monday', 'Christmas'].map(name => <option key={name}>{name}</option>)}
+                            </optgroup>
+                          </select>
+                        </label>
+                        <Field label="Offer name" value={offer.name} disabled={isDemo} onChange={name => patch({ name: name.slice(0, 60) })} />
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <Field label="Discount (%)" type="number" value={String(offer.percent || '')} disabled={isDemo} onChange={v => patch({ percent: Number(v) })} />
+                        <Field label="Starts (IST)" type="date" value={offer.start} disabled={isDemo} onChange={start => patch({ start })} />
+                        <Field label="Ends (IST)" type="date" value={offer.end} disabled={isDemo} onChange={end => patch({ end })} />
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-3 text-sm">
+                        <label><input type="checkbox" disabled={isDemo} checked={offer.enabled}
+                          onChange={e => patch({ enabled: e.target.checked })} /> Enable offer</label>
+                        <span className="text-orange-200">{!offer.enabled ? 'Disabled' : !validFestival(offer) ? 'Check offer details' : offer.start > indiaDay() ? 'Scheduled' : offer.end < indiaDay() ? 'Ended' : 'Active on save'}</span>
+                      </div>
+                    </div>
+                  )}
+                />
+              )}
+
               {activeTab === 'clients' && (
                 <div className="space-y-8">
-                  <SectionHeader eyebrow="01 — Results" title="Clients page" />
+                  <SectionHeader eyebrow="01 — Results" title="Testimonials page" />
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Eyebrow" value={draft.clients.eyebrow} onChange={(value) => update((next) => { next.clients.eyebrow = value; })} disabled={isDemo} />
                     <Field label="Title line 1" value={draft.clients.titleLine1} onChange={(value) => update((next) => { next.clients.titleLine1 = value; })} disabled={isDemo} />
@@ -766,6 +821,82 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                       <Field label="Intro" value={draft.clients.intro} textarea onChange={(value) => update((next) => { next.clients.intro = value; })} disabled={isDemo} />
                     </div>
                   </div>
+                  <SectionHeader eyebrow="Client stories" title="Photo testimonials" />
+                  <p className="text-sm text-orange-200">Uploads become public immediately. Only upload approved images. Blur faces before uploading if requested. Hiding a story does not revoke its photo links.</p>
+                  <button type="button" disabled={isDemo || saving} className="rounded-lg bg-orange-200 px-4 py-3 text-sm font-semibold text-black"
+                    onClick={() => {
+                      const id = Date.now();
+                      setNewStory(id);
+                      update(next => { next.clientStories.unshift({ id, name: '', quote: '', photos: [], visible: false }); });
+                    }}>+ Add photo testimonial</button>
+                  {draft.clientStories.map((story, index) => (
+                    <details className="rounded-lg border border-white/15 p-4" key={story.id} open={newStory === story.id}>
+                      <summary className="cursor-pointer font-medium">{index + 1}. {story.name || 'New testimonial'} · {story.visible ? 'Visible' : 'Hidden'}</summary>
+                      <div className={hasPublicPhotos(story.id) ? "mt-4 grid gap-4 md:grid-cols-[160px_1fr]" : "mt-4 grid gap-4 lg:grid-cols-2"}>
+                        <div className="flex flex-wrap gap-y-3">
+                          {hasPublicPhotos(story.id) ? [0, 1].map(n => <img key={n} loading="lazy" className="max-h-40 w-1/2 object-contain"
+                            alt={`Progress photo ${n + 1}`} src={`/testimonials/${story.id}-${n}.webp`} />) : [0, 1].map(n => (
+                              <div key={n} className="w-full">
+                                <ImageUploadField label={n ? 'Second photo (optional)' : 'First photo'} folder="testimonials"
+                                  disabled={isDemo || saving} value={story.photos?.[n] ?? ''}
+                                  onUploadState={busy => setUploads(count => count + (busy ? 1 : -1))}
+                                  onChange={url => update(next => {
+                                    const target = next.clientStories.find(item => item.id === story.id);
+                                    if (target) (target.photos ??= ['', ''])[n] = url;
+                                  })}/>
+                              </div>
+                            ))}
+                        </div>
+                        <div className="space-y-3">
+                          <Field label="Display name" value={story.name} disabled={isDemo}
+                            onChange={value => update(next => { next.clientStories[index].name = value; })}/>
+                          <Field label="Client feedback" value={story.quote} textarea rows={4} disabled={isDemo}
+                            onChange={value => update(next => { next.clientStories[index].quote = value; })}/>
+                          <label className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" disabled={isDemo} checked={story.visible}
+                              onChange={event => update(next => { next.clientStories[index].visible = event.target.checked; })}/>
+                            Show on Testimonials
+                          </label>
+                          {!hasPublicPhotos(story.id) && <button type="button" disabled={isDemo || uploads > 0}
+                            className="block text-sm text-red-300" onClick={() => {
+                              if (window.confirm('Remove this testimonial from the site? Uploaded files will remain on Drive.')) {
+                                update(next => { next.clientStories = next.clientStories.filter(item => item.id !== story.id); });
+                              }
+                            }}>Remove testimonial</button>}
+                        </div>
+                      </div>
+                    </details>
+                  ))}
+                  <SectionHeader eyebrow="01 — Testimonials" title="Text testimonials">
+                    <p className="mt-2 text-[11px] leading-relaxed text-white/35">
+                      These entries appear on the Testimonials page.
+                    </p>
+                  </SectionHeader>
+                  <ListEditor
+                    title="Testimonials"
+                    items={draft.testimonials}
+                    onChange={(items) => update((next) => { next.testimonials = items; })}
+                    create={() => ({
+                      id: `test-${Date.now()}`,
+                      quote: '',
+                      name: 'New client',
+                      role: 'Client',
+                      initials: 'NC',
+                    })}
+                    addLabel="Add testimonial"
+                    disabled={isDemo}
+                    renderItem={(item: Testimonial, patch) => (
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Field label="Name" value={item.name} onChange={(value) => patch({ name: value })} disabled={isDemo} />
+                        <Field label="Role" value={item.role} onChange={(value) => patch({ role: value })} disabled={isDemo} />
+                        <Field label="Initials" value={item.initials} onChange={(value) => patch({ initials: value })} disabled={isDemo} />
+                        <div className="sm:col-span-3">
+                          <Field label="Quote" value={item.quote} textarea onChange={(value) => patch({ quote: value })} disabled={isDemo} />
+                        </div>
+                      </div>
+                    )}
+                  />
+
                   <StatList
                     title="Client facts"
                     items={draft.clients.facts}
@@ -962,37 +1093,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
               {activeTab === 'answers' && (
                 <div className="space-y-8">
-                  <SectionHeader eyebrow="01 — Testimonials" title="Shared social proof">
-                    <p className="mt-2 text-[11px] leading-relaxed text-white/35">
-                      These entries appear on the home page and the clients page.
-                    </p>
-                  </SectionHeader>
-                  <ListEditor
-                    title="Testimonials"
-                    items={draft.testimonials}
-                    onChange={(items) => update((next) => { next.testimonials = items; })}
-                    create={() => ({
-                      id: `test-${Date.now()}`,
-                      quote: '',
-                      name: 'New client',
-                      role: 'Client',
-                      initials: 'NC',
-                    })}
-                    addLabel="Add testimonial"
-                    disabled={isDemo}
-                    renderItem={(item: Testimonial, patch) => (
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <Field label="Name" value={item.name} onChange={(value) => patch({ name: value })} disabled={isDemo} />
-                        <Field label="Role" value={item.role} onChange={(value) => patch({ role: value })} disabled={isDemo} />
-                        <Field label="Initials" value={item.initials} onChange={(value) => patch({ initials: value })} disabled={isDemo} />
-                        <div className="sm:col-span-3">
-                          <Field label="Quote" value={item.quote} textarea onChange={(value) => patch({ quote: value })} disabled={isDemo} />
-                        </div>
-                      </div>
-                    )}
-                  />
-
-                  <SectionHeader eyebrow="02 — FAQ" title="Question bank">
+                  <SectionHeader eyebrow="FAQ" title="Question bank">
                     <p className="mt-2 text-[11px] leading-relaxed text-white/35">
                       These questions appear in the home page accordion.
                     </p>

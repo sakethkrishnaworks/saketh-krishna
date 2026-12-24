@@ -5,7 +5,8 @@ import { X, Trash2, Plus, Minus, Sparkles, BookOpen, CheckCircle, Loader2 } from
 import { CartItem, PurchasePayload } from '../types';
 import { kindLabel } from '../lib/products';
 import { authedFetch } from '../lib/api';
-import { evaluatePromo, paiseToRupees } from '../lib/promo';
+import { useSiteContent } from './SiteContentProvider';
+import { bestOffer, offerAmounts, rupeesToPaise, evaluatePromo, paiseToRupees } from '../lib/promo';
 import SmartImage from './SmartImage';
 import BrandMark from './BrandMark';
 
@@ -73,12 +74,12 @@ export default function CartDrawer({
     };
   }, [isOpen, onClose]);
 
+  const { content, day, refresh } = useSiteContent();
   if (!isOpen) return null;
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
-  const promo = evaluatePromo(promoApplied ? promoCode : null);
-  const appliedDiscount = subtotal * promo.rate;
-  const total = Math.max(0, subtotal - appliedDiscount);
+  const promo = bestOffer(content.festivals, promoApplied ? promoCode : undefined, day);
+  const { discount: appliedDiscount, total } = offerAmounts(subtotal, promo.rate);
 
   const handleApplyPromo = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +123,11 @@ export default function CartDrawer({
       const order = await createResponse.json();
       if (!createResponse.ok || !order.order_id) {
         throw new Error(order.error || 'Failed to create your order. Please try again.');
+      }
+
+      if (Number(order.amount) !== rupeesToPaise(total)) {
+        await refresh();
+        throw new Error('The price changed. Review your cart and try again.');
       }
 
       // 2. Open the Razorpay Standard Checkout modal.
@@ -308,10 +314,11 @@ export default function CartDrawer({
 
               {/* Promo Code */}
               <div className="pt-4 border-t border-[#262626]">
+                {promo.festival && <p className="mb-3 text-sm text-orange-200">{promo.label} applied automatically. Only the best offer applies.</p>}
                 {promoApplied ? (
                   <div className="bg-white/10 border border-white/20 px-4 py-3 rounded-lg text-xs text-white flex justify-between items-center">
                     <div className="flex items-center gap-1.5 font-bold text-[10px] uppercase">
-                      <Sparkles className="w-3.5 h-3.5" /> {promo.label} Applied
+                      <Sparkles className="w-3.5 h-3.5" /> {promo.festival ? 'Better festival offer applied' : promo.label + ' applied'}
                     </div>
                     <button onClick={() => { setPromoApplied(false); setPromoCode(''); }}
                       className="text-[#ffffff] underline text-[10px]">Remove</button>
@@ -346,7 +353,7 @@ export default function CartDrawer({
                 <span>Subtotal</span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
-              {promoApplied && (
+              {promo.valid && (
                 <div className="flex justify-between text-white">
                   <span>Discount ({promo.label})</span>
                   <span>-₹{appliedDiscount.toLocaleString('en-IN')}</span>

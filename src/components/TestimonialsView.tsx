@@ -1,18 +1,37 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, Quote } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { storyPhotos } from '../lib/clientStories';
+import { ArrowRight, ArrowUpRight, Quote, Maximize2, X } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { useSiteContent } from './SiteContentProvider';
 import SmartImage from './SmartImage';
 
-interface ClientsViewProps {
+interface TestimonialsViewProps {
   onNavigate: (tab: ActiveTab) => void;
 }
 
-export default function ClientsView({ onNavigate }: ClientsViewProps) {
+export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) {
   const { content } = useSiteContent();
   const copy = content.pages.Clients;
   const clients = content.clients;
+  const stories = content.clientStories.filter(item => item.visible).map(item => ({ ...item, images: storyPhotos(item) }));
+  const [selected, setSelected] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const current = stories.find(item => item.id === selected);
+
+  useEffect(() => {
+    if (!current) return;
+    const modal = dialog.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    modal.showModal();
+    return () => {
+      modal.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [current?.id]);
+
   const go = (tab: ActiveTab) => {
     onNavigate(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -70,14 +89,42 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
           </p>
         </div>
 
-        {clients.transformations.length === 0 && (
-          <div className="mt-8 border border-white/15 bg-[#151515] p-8 md:p-12">
-            <h3 className="text-2xl font-semibold">{copy.realStoriesTakeRealContext}</h3>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/60">{copy.approvedClientStoriesWillAppear}</p>
-            <button className="coaching-button mt-6" onClick={() => go('about')}>{copy.meetYourCoaches}</button>
+        {stories.length > 0 && <>
+          <div className="mt-8 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {stories.map((story, index) => (
+              <figure key={story.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#121212]">
+                {story.images.length > 0 && <button className="group relative grid w-full grid-flow-col auto-cols-fr gap-1 bg-black p-2 focus-visible:outline-offset-[-4px]"
+                  aria-label={`View photos for ${story.name}, story ${index + 1}`} onClick={() => setSelected(story.id)}>
+                  {story.images.map((url, n) => (
+                    <SmartImage key={n} src={url} alt={`${story.name} progress photo ${n + 1}`}
+                      eager={index < 2} className="h-full max-h-[360px] w-full rounded-lg bg-[#191919] object-contain" />
+                  ))}
+                  <span className="absolute bottom-3 right-3 rounded-full bg-black/75 p-2 group-hover:text-orange-300"><Maximize2 size={16}/></span>
+                </button>}
+                <figcaption className="flex items-center justify-between px-6 pt-5">
+                  <span className="font-serif text-2xl">{story.name}</span><Quote size={21} className="text-orange-300"/>
+                </figcaption>
+                <blockquote className="px-6 pb-7 pt-3 text-[15px] leading-7 text-white/80">{story.quote}</blockquote>
+              </figure>
+            ))}
           </div>
-        )}
+          <dialog ref={dialog} aria-label="Client photos" onCancel={() => setSelected(null)}
+            className="fixed inset-0 m-auto max-h-[94dvh] w-[min(94vw,960px)] rounded-2xl border border-white/15 bg-[#111] p-4 text-white backdrop:bg-black/90">
+            {current && <>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-serif text-3xl">{current.name}</h2>
+                <button className="rounded-full bg-white/10 p-3" aria-label="Close photos" onClick={() => setSelected(null)}><X size={20}/></button>
+              </div>
+              <div className={current.images.length === 2 ? "grid gap-2 sm:grid-cols-2" : "grid"}>
+                {current.images.map((url, n) => <SmartImage key={n} eager src={url}
+                  alt={`${current.name} progress photo ${n + 1}`} className="max-h-[65dvh] w-full object-contain" />)}
+              </div>
+              <blockquote className="mx-auto max-w-2xl py-4 leading-7 text-white/85">{current.quote}</blockquote>
+            </>}
+          </dialog>
+        </>}
 
+        {clients.transformations.length > 0 && (
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           {clients.transformations.map((item) => (
             <article key={item.name} className="border border-white/10 bg-[#0b0b0b]">
@@ -111,6 +158,7 @@ export default function ClientsView({ onNavigate }: ClientsViewProps) {
             </article>
           ))}
         </div>
+        )}
       </section>
 
       {content.testimonials.length > 0 && (<>

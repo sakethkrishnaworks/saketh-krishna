@@ -48,7 +48,7 @@ export default function Header({
     { label: copy.cookbooks, tab: 'cookbooks' },
     { label: copy.consultation, tab: 'training' },
     { label: copy.ourCoaches, tab: 'about' },
-    { label: copy.clients, tab: 'clients' },
+    { label: copy.testimonials, tab: 'testimonials' },
   ];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -149,7 +149,7 @@ export default function Header({
                 key={item.tab}
                 onClick={() => navigate(item.tab)}
                 aria-current={isActive(activeTab, item.tab) ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-2 text-[10px] 2xl:px-4 font-medium uppercase tracking-[0.18em] transition-colors ${
                   isActive(activeTab, item.tab)
                     ? 'bg-white text-[#080808]'
                     : 'text-white/70 hover:text-white'

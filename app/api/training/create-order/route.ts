@@ -1,3 +1,4 @@
+import { consultationTitle, parseServices } from '../../../../src/lib/sakethServices';
 import { validFee } from '../../../../src/lib/consultation';
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -27,6 +28,7 @@ const MAX_NAME = 80;
 const MAX_PHONE = 24;
 
 interface CreateOrderBody {
+  serviceInterests?: unknown;
   expectedFee?: number;
   packageId?: string;
   coachId?: string;
@@ -88,6 +90,10 @@ export async function POST(request: NextRequest) {
     return fail('Please choose a valid coach calendar.');
   }
   const coachId: CoachId = isCoachId(suppliedCoachId) ? suppliedCoachId : 'akash';
+  const interests = parseServices(body.serviceInterests);
+  if (!interests || (coachId !== 'saketh' && interests.length)) {
+    return fail('Please choose valid services for this coach.');
+  }
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   const suppliedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -187,7 +193,7 @@ export async function POST(request: NextRequest) {
     user_id: userId,
     coach_id: coachId,
     package_id: pkg.id,
-    package_title: pkg.title,
+    package_title: consultationTitle(pkg.title, interests, settings?.content?.pages?.Consultation),
     client_name: name,
     phone,
     client_email: email,

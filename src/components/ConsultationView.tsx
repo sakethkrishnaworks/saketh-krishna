@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CalendarDays,
   Check,
   ChefHat,
@@ -13,8 +12,7 @@ import {
   Mail,
   ShoppingBag,
   Sparkles,
-  Store,
-  Utensils,
+  ChevronDown,
   Video,
 } from 'lucide-react';
 import { COACHING_PLANS, CONSULTATIONS, COURSES, DIET_PLANS } from '../data';
@@ -48,6 +46,7 @@ import {
   courseToProduct,
   dietPlanToProduct,
 } from '../lib/products';
+import { serviceIds, type ServiceId } from '../lib/sakethServices';
 import { supabase } from '../lib/supabase';
 import { useSiteContent } from './SiteContentProvider';
 import SmartImage from './SmartImage';
@@ -80,7 +79,7 @@ function scrollToId(id: string) {
 
 function availabilityRange(): { start: string; end: string } {
   const start = new Date();
-  const end = new Date(start.getTime() + 40 * 86_400_000);
+  const end = new Date(start.getTime() + 41 * 86_400_000);
   return { start: toLocalDateString(start), end: toLocalDateString(end) };
 }
 
@@ -217,7 +216,7 @@ function AkashPanel({
 }) {
   const { content } = useSiteContent();
   const copy = content.pages.Consultation;
-  const firstPackage = packages[0];
+
 
   return (
     <div>
@@ -335,96 +334,98 @@ function AkashPanel({
           )}
         </section>
 
-        <section id="consultation-availability" className="scroll-mt-24">
-          <SectionHeading
-            index="02 — Calendar"
-            title={copy.liveAvailability}
-            body={copy.publishedSlotsForTheNext}
-            bodySize="text-[13px]"
-          />
-
-          {availabilityLoading ? (
-            <div className="space-y-2" aria-busy="true">
-              <LoadingLabel label={copy.loadingConsultationAvailability} />
-              {[0, 1, 2].map((key) => (
-                <Skeleton key={key} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : availabilityError ? (
-            <div className="border border-white/15 bg-[#080808] p-4">
-              <p className="text-[11px] leading-relaxed text-white/55">{availabilityError}</p>
-              <button
-                type="button"
-                onClick={onRetryAvailability}
-                className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-              >{copy.retryAvailability} </button>
-            </div>
-          ) : availability.length === 0 ? (
-            <div className="border border-white/10 bg-[#080808] p-4">
-              <p className="text-[11px] leading-relaxed text-white/50">{copy.noPublishedSlotsInThe} </p>
-              {firstPackage && (
-                <button
-                  type="button"
-                  onClick={() => onBook(firstPackage)}
-                  className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                >{copy.openTheFullCalendar} <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="space-y-2">
-                {availability.map(({ date, slots }) => (
-                  <div
-                    key={date}
-                    className="flex flex-col gap-2 border border-white/10 bg-[#080808] p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <CalendarDays className="h-4 w-4 flex-none text-white/35" />
-                      <div>
-                        <p className="text-[11px] font-semibold text-white/80">
-                          {formatTrainingDate(date)}
-                        </p>
-                        <p className="text-[8px] uppercase tracking-[0.14em] text-white/35">
-                          {slots.length} {copy.open} {slots.length === 1 ? 'time' : 'times'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                      {slots.map((slot) => (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          onClick={() => onBook(firstPackage ?? packages[0], slot)}
-                          className="border border-white/20 px-2.5 py-1.5 font-mono text-[9px] text-white/65 transition-colors hover:border-[#ff6b2c] hover:bg-[#ff6b2c] hover:text-[#080808]"
-                        >
-                          {formatTrainingTime(slot.time)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {firstPackage && (
-                <button
-                  type="button"
-                  onClick={() => onBook(firstPackage)}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 border border-white/25 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                >{copy.openTheFullCalendar} <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </>
-          )}
-
-          <p className="mt-4 flex items-start gap-2 border border-white/10 bg-white/[0.02] p-3 text-[10px] leading-relaxed text-white/45">
-            <Clock3 className="mt-0.5 h-3.5 w-3.5 flex-none text-white/35" />{copy.theFeeConsultationFeeIs} </p>
-        </section>
+        <CoachCalendar
+          bookingPackage={packages[0]}
+          availability={availability}
+          loading={availabilityLoading}
+          error={availabilityError}
+          onRetry={onRetryAvailability}
+          onBook={onBook}
+        />
       </div>
     </div>
   );
 }
 
+function CoachCalendar({ bookingPackage, availability, loading, error, onRetry, onBook }: {
+  bookingPackage: TrainingPackage;
+  availability: CoachAvailability;
+  loading: boolean;
+  error: string;
+  onRetry: () => void;
+  onBook: (pkg: TrainingPackage, slot?: TrainingSlot) => void;
+}) {
+  const { content } = useSiteContent();
+  const copy = content.pages.Consultation;
+  const [selected, setSelected] = useState('');
+  const day = availability.find(item => item.date === selected) ?? availability[0];
+  const saketh = bookingPackage?.coachId === 'saketh';
+
+  return (
+    <section id={saketh ? 'saketh-availability' : 'consultation-availability'} className="scroll-mt-24">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-serif text-2xl">{copy.liveAvailability}</h3>
+        <span className="flex items-center gap-2 text-xs text-white/70"><Clock3 size={15}/>{copy.timesInIST}</span>
+      </div>
+      <div className="mt-3 text-[13px] leading-relaxed text-white/70" aria-live="polite">
+        {loading ? (
+          <div aria-busy="true">
+            <LoadingLabel label={copy.loadingConsultationAvailability} />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        ) : error ? (
+          <div role="alert">
+            <p>{error}</p>
+            <button onClick={onRetry} className="min-h-11 font-medium text-orange-300 underline">{copy.retryAvailability}</button>
+          </div>
+        ) : !day ? (
+          <p>{saketh ? copy.noPublishedSlotsInTheAlt : copy.noPublishedSlotsInThe}</p>
+        ) : (
+          <>
+            <p>{copy.publishedSlotsForTheNext}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Available dates">
+              {availability.map(({ date, slots }) => (
+                <button key={date} aria-pressed={day.date === date} onClick={() => setSelected(date)}
+                  className="rounded-lg border border-white/15 p-2 text-white hover:border-orange-300 aria-pressed:border-orange-300 aria-pressed:bg-orange-300/10 aria-pressed:text-orange-200">
+                  <span className="block font-semibold">{formatTrainingDate(date)}</span>
+                  <span className="text-xs opacity-80">{slots.length} {copy.open} {slots.length === 1 ? 'time' : 'times'}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={formatTrainingDate(day.date)}>
+              {day.slots.map(slot => (
+                <button key={slot.id} disabled={!bookingPackage} onClick={() => onBook(bookingPackage, slot)}
+                  className="min-h-11 rounded-lg border border-white/20 px-4 font-medium text-white transition-colors hover:bg-orange-300 hover:text-black">
+                  {formatTrainingTime(slot.time)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm font-medium text-orange-300">
+        {bookingPackage && (
+          <button onClick={() => onBook(bookingPackage)} className="flex min-h-11 items-center gap-2 hover:underline">
+            <CalendarDays size={16}/>{copy.openTheFullCalendar}<ArrowRight size={15}/>
+          </button>
+        )}
+        {!loading && (!day || error) && content.contact.email && (
+          <a className="flex min-h-11 items-center gap-2 hover:underline"
+            href={`mailto:${content.contact.email}?subject=${encodeURIComponent('Consultation availability with ' + (saketh ? copy.sakethKrishna : copy.akash))}`}>
+            <Mail size={16}/>{copy.askAboutDates}
+          </a>
+        )}
+      </div>
+      <p className="mt-2 border-t border-white/10 pt-4 text-[13px] leading-relaxed text-white/65">
+        {saketh ? copy.theFeeFeeIsCredited : copy.theFeeConsultationFeeIs}
+      </p>
+    </section>
+  );
+}
+
 function SakethPanel({
+  selected,
+  onSelect,
   dietPlans,
   coachingPlans,
   consultations,
@@ -442,6 +443,8 @@ function SakethPanel({
   onBook,
   onNavigate,
 }: {
+  selected: ServiceId[];
+  onSelect: (ids: ServiceId[]) => void;
   dietPlans: DietPlan[];
   coachingPlans: CoachingPlan[];
   consultations: Consultation[];
@@ -461,402 +464,149 @@ function SakethPanel({
 }) {
   const { content } = useSiteContent();
   const copy = content.pages.Consultation;
-  const mailto = (subject: string) => `mailto:${content.contact.email}?subject=${encodeURIComponent(subject)}`;
-  const [showDiets, setShowDiets] = useState(false);
-  const course = courses[0];
+  const allSelected = selected.length === serviceIds.length;
+  const [expanded, setExpanded] = useState('');
+  const call = SAKETH_CONSULTATION_PACKAGE;
+  const groups = [
+    {
+      id: 'diet', title: copy.dietPlans, summary: copy.dietSummary,
+      items: dietPlans.map(plan => ({ product: dietPlanToProduct(plan), description: plan.description, duration: plan.period, features: [] })),
+      canBuy: canBuyDiet,
+    },
+    {
+      id: 'coaching', title: copy.coachingTitle, summary: copy.coachingSummary,
+      items: coachingPlans.map(plan => ({ product: coachingPlanToProduct(plan), description: plan.description, duration: plan.duration, features: plan.features ?? [] })),
+      canBuy: canBuyCoaching,
+    },
+    {
+      id: 'sessions', title: copy.sessionTitle, summary: copy.sessionSummary,
+      items: consultations.map(item => ({ product: consultationToProduct(item), description: item.description, duration: item.duration, features: [] })),
+      canBuy: canBuyConsultations,
+    },
+    {
+      id: 'learn', title: copy.learningTitle, summary: copy.learningSummary,
+      items: courses.map(course => ({ product: courseToProduct(course), description: course.description, duration: copy.oneTimePaymentLifetimeAccess, features: course.features ?? [] })),
+      canBuy: canBuyCourses,
+    },
+    {
+      id: 'business', title: copy.businessTitle, summary: copy.menuEngineeringRecipeDevelopmentAnd,
+      items: [], canBuy: false,
+    },
+  ] as const;
+  const projects = [
+    [copy.restaurantConsulting, copy.starting10000, copy.menuEngineeringRecipeDevelopmentHealthy],
+    [copy.recipeDevelopment, copy.text300015000Per, copy.healthyRecipesAirFryerRecipes],
+  ];
 
   return (
     <div>
-      <div className="border-b border-white/10 p-5 md:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-[#ff996c]">{copy.founderNutritionFood} </p>
-            <h2 className="mt-2 font-serif text-3xl leading-none md:text-4xl">{copy.sakethKrishna}<span className="text-[#ff6b2c]">.</span>
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-white/55">{copy.cookbooksRecipesDietPlans} </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 border border-white/15 px-2.5 py-1.5 text-[8px] font-semibold uppercase tracking-[0.16em] text-white/55">
-            <ChefHat className="h-3 w-3" /> {copy.kitchenFirst} </span>
+      <section className="border-b border-white/10 bg-gradient-to-br from-[#291c15] to-[#101010] p-5 md:p-7">
+        <p className="text-xs font-semibold tracking-wider text-orange-300">{copy.founderNutritionFood}</p>
+        <h2 className="mt-3 font-serif text-3xl leading-tight md:text-4xl">{copy.bookACallWithSaketh}</h2>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/85">
+          <span className="flex items-center gap-2"><Video size={16} />{call.sessions}</span>
+          <span className="flex items-center gap-2"><Clock3 size={16} />{call.duration}</span>
+          <strong className="text-lg text-orange-200">₹{content.consultationFee.toLocaleString('en-IN')}</strong>
         </div>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/50">{copy.founderNutritionistChefAndMeal} </p>
-        <ul className="mt-4 flex flex-wrap gap-1.5">
-          {[copy.highProteinRecipes, copy.practicalNutrition, copy.mealPrepSystems].map((item) => (
-            <li
-              key={item}
-              className="border border-white/15 px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-white/50"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
+        <p className="mt-4 max-w-prose text-sm leading-6 text-white/80">{copy.callSummary}</p>
+      </section>
 
-      <div className="space-y-8 p-5 md:p-7">
-        <section>
-          <SectionHeading
-            index="01 — Diet plans"
-            title={copy.foodBuiltAroundYourGoal}
-            body={copy.fatLossMuscleGainPCOS}
-          />
-          <div className="flex flex-wrap gap-1.5">
-            {copy.dietGoals.split('\n').filter(Boolean).map((goal) => (
-              <span
-                key={goal}
-                className="border border-white/12 bg-[#080808] px-2.5 py-1.5 text-[8px] uppercase tracking-[0.1em] text-white/55"
-              >
-                {goal}
-              </span>
-            ))}
-          </div>
-          {isCatalogLoading ? (
-            <div className="mt-4 space-y-2" aria-busy="true">
-              <LoadingLabel label={copy.loadingDietPlans} />
-              {[0, 1].map((key) => (
-                <Skeleton key={key} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : dietPlans.length > 0 ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowDiets((open) => !open)}
-                aria-expanded={showDiets}
-                className="mt-4 flex w-full items-center justify-between border border-white/20 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-              >
-                {showDiets ? 'Hide the plan list' : `Browse ${dietPlans.length} diet plans`}
-                <ArrowRight
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    showDiets ? 'rotate-90' : ''
-                  }`}
-                />
-              </button>
-              {showDiets && (
-                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                  {dietPlans.map((plan) => (
-                    <article
-                      key={plan.id}
-                      className="flex items-center justify-between gap-2 border border-white/10 bg-[#080808] px-3 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-[11px] text-white/75">{plan.title}</p>
-                        {plan.badge && (
-                          <p className="mt-0.5 text-[7px] uppercase tracking-[0.14em] text-white/35">
-                            {plan.badge}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-none items-center gap-2">
-                        <span className="font-mono text-[10px] text-white/55">
-                          ₹{plan.price.toLocaleString('en-IN')}
-                        </span>
-                        {canBuyDiet ? (
-                          <button
-                            type="button"
-                            onClick={() => onAdd(dietPlanToProduct(plan))}
-                            aria-label={`Add ${plan.title} to cart`}
-                            className="flex h-7 w-7 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                          >
-                            <ShoppingBag className="h-3 w-3" />
-                          </button>
-                        ) : (
-                          <a
-                            href={mailto(`Diet plan enquiry: ${plan.title}`)}
-                            aria-label={`Enquire about ${plan.title}`}
-                            className="flex h-7 w-7 items-center justify-center border border-white/20 text-white/60 transition-colors hover:border-white hover:text-white"
-                          >
-                            <Mail className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-                    </article>
+      <section className="border-t border-white/10 p-5 md:p-7">
+        <h3 className="font-serif text-2xl">{copy.servicesHeading}</h3>
+        <p className="mt-2 text-sm leading-6 text-white/65">{copy.servicesNote}</p>
+        <div className="mt-3 flex items-center justify-between border-b border-white/15">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" className="size-5 accent-orange-400" checked={allSelected}
+              ref={node => { if (node) node.indeterminate = selected.length > 0 && !allSelected; }}
+              onChange={event => onSelect(event.target.checked ? [...serviceIds] : [])} />
+            {copy.selectAllServices}
+          </label>
+          <span aria-live="polite" className="text-xs text-orange-200">{selected.length} / {serviceIds.length} selected</span>
+        </div>
+        <div className="divide-y divide-white/10">
+          {groups.map(({ id, title, summary, items, canBuy }) => {
+            const open = expanded === id;
+            return (
+              <div key={id}>
+                <div className="flex items-start gap-2">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-4">
+                    <input type="checkbox" checked={selected.includes(id)} aria-label={title}
+                      className="mt-0.5 size-5 shrink-0 accent-orange-400"
+                      onChange={event => onSelect(event.target.checked ? [...selected, id] : selected.filter(key => key !== id))} />
+                    <span>
+                      <span className={`block text-base font-semibold ${selected.includes(id) ? 'text-orange-200' : ''}`}>{title}</span>
+                      <span className="mt-1 block text-[13px] leading-5 text-white/65">{summary}</span>
+                    </span>
+                  </label>
+                  <button type="button" aria-label={`Details for ${title}`} aria-expanded={open} aria-controls={`saketh-${id}`}
+                  onClick={event => {
+                    setExpanded(open ? '' : id);
+                    if (!open && expanded) {
+                      const trigger = event.currentTarget;
+                      requestAnimationFrame(() => trigger.scrollIntoView({ block: 'nearest' }));
+                    }
+                  }}
+                    className="mt-1.5 flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg text-sm text-orange-200 hover:bg-white/10">
+                    <span className="hidden sm:inline">{open ? 'Hide' : 'Details'}</span>
+                    <ChevronDown size={18} className={open ? 'rotate-180' : ''} />
+                  </button>
+                </div>
+                <div id={`saketh-${id}`} hidden={!open} className="space-y-3 pb-5">
+                  {open && (id === 'business' ? (
+                    <>
+                      {projects.map(([name, price, detail]) => (
+                        <article className="rounded-xl bg-white/5 p-4" key={name}>
+                          <h4 className="font-semibold">{name}</h4>
+                          <p className="mt-1 text-sm text-orange-200">{price}</p>
+                          <p className="mt-2 text-sm leading-6 text-white/75">{detail}</p>
+
+                        </article>
+                      ))}
+                      <button className="flex min-h-11 items-center gap-2 text-sm text-orange-300" onClick={() => onNavigate('services')}>{copy.services}<ArrowRight size={16}/></button>
+                    </>
+                  ) : isCatalogLoading ? (
+                    <Skeleton className="h-24 w-full" />
+                  ) : (
+                    <>
+                      {items.map(({ product, description, duration, features }) => (
+                        <article key={product.id} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
+                          <h4 className="font-semibold">{product.title}</h4>
+                          {duration && <p className="mt-1 text-xs text-orange-200">{duration}</p>}
+                          <p className="mt-2 text-sm leading-6 text-white/75">{description}</p>
+                          {features.length > 0 && <ul className="mt-3 space-y-2">
+                            {features.map(feature => <li key={feature} className="flex gap-2 text-[13px] text-white/75">
+                              <Check size={15} className="mt-0.5 shrink-0 text-orange-300"/>{feature}
+                            </li>)}
+                          </ul>}
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                            <strong>₹{product.price.toLocaleString('en-IN')}</strong>
+                            {canBuy && (
+                              <button className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/25 px-4 text-sm hover:bg-white/10"
+                                onClick={() => onAdd(product)} aria-label={`${copy.addToCart} · ${product.title}`}>
+                                <ShoppingBag size={15}/>{copy.addToCart}
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                      {id === 'learn' && <button className="flex min-h-11 items-center gap-2 text-sm text-orange-300" onClick={() => onNavigate('cookbooks')}>{copy.theCookbookLibrary}<ArrowRight size={16}/></button>}
+                    </>
                   ))}
                 </div>
-              )}
-            </>
-          ) : (
-            <p className="mt-4 text-[11px] text-white/45">{copy.dietPlansWillAppearHere} </p>
-          )}
-        </section>
-
-        <section>
-          <SectionHeading
-            index="02 — 1:1 nutrition coaching"
-            title={copy.weeklySupportRealFood}
-            body={copy.everyTierIncludesWeeklyCheck}
-          />
-          {isCatalogLoading ? (
-            <Skeleton className="h-40 w-full" />
-          ) : (
-            <div className="grid gap-2.5 xl:grid-cols-3">
-              {coachingPlans.map((plan) => (
-                <article
-                  key={plan.id}
-                  className="flex flex-col border border-white/10 bg-[#080808] p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-white/35">
-                      {plan.duration}
-                    </p>
-                    {plan.badge && (
-                      <span className="bg-white px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.12em] text-[#080808]">
-                        {plan.badge}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="mt-3 font-serif text-xl leading-tight">{plan.title}</h4>
-                  <p className="mt-1 font-serif text-2xl">₹{plan.price.toLocaleString('en-IN')}</p>
-                  <p className="mt-2 line-clamp-3 text-[10px] leading-relaxed text-white/45">
-                    {plan.description}
-                  </p>
-                  {canBuyCoaching ? (
-                    <button
-                      type="button"
-                      onClick={() => onAdd(coachingPlanToProduct(plan))}
-                      className="mt-auto inline-flex items-center justify-center gap-1.5 border border-white/20 px-3 py-2.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                    >
-                      <ShoppingBag className="h-3 w-3" /> {copy.addToCart} </button>
-                  ) : (
-                    <a
-                      href={mailto(`Nutrition coaching enquiry: ${plan.title}`)}
-                      className="mt-auto inline-flex items-center justify-center gap-1.5 border border-white/20 px-3 py-2.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                    >
-                      <Mail className="h-3 w-3" /> {copy.enquire} </a>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section>
-          <SectionHeading
-            index="03 — Single consultations"
-            title={copy.oneFocusedSession}
-            body={copy.nutritionHealthyCookingMealPrep}
-          />
-          {isCatalogLoading ? (
-            <Skeleton className="h-36 w-full" />
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {consultations.map((item) => (
-                <article
-                  key={item.id}
-                  className="flex items-start justify-between gap-3 border border-white/10 bg-[#080808] p-3.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[8px] uppercase tracking-[0.14em] text-white/35">
-                      {item.duration} {copy.text11Alt} </p>
-                    <h4 className="mt-1 text-[12px] font-semibold leading-snug text-white/85">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-white/40">
-                      {item.description}
-                    </p>
-                  </div>
-                  <div className="flex flex-none flex-col items-end gap-2">
-                    <span className="font-mono text-[10px] text-white/65">
-                      ₹{item.price.toLocaleString('en-IN')}
-                    </span>
-                    {canBuyConsultations ? (
-                      <button
-                        type="button"
-                        onClick={() => onAdd(consultationToProduct(item))}
-                        aria-label={`Add ${item.title} to cart`}
-                        className="flex h-7 w-7 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                      >
-                        <ShoppingBag className="h-3 w-3" />
-                      </button>
-                    ) : (
-                      <a
-                        href={mailto(`Consultation enquiry: ${item.title}`)}
-                        aria-label={`Enquire about ${item.title}`}
-                        className="flex h-7 w-7 items-center justify-center border border-white/20 text-white/60 transition-colors hover:border-white hover:text-white"
-                      >
-                        <Mail className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section id="saketh-availability">
-          <SectionHeading
-            index="04 — Consultation calendar"
-            title={copy.bookACallWithSaketh}
-            body={copy.a30MinuteVideoConsultation}
-          />
-          {availabilityLoading ? (
-            <div className="space-y-2" aria-busy="true">
-              <LoadingLabel label={copy.loadingSakethSConsultationCalendar} />
-              {[0, 1, 2].map((key) => (
-                <Skeleton key={key} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : availabilityError ? (
-            <div className="border border-white/15 bg-[#080808] p-4">
-              <p className="text-[11px] leading-relaxed text-white/55">{availabilityError}</p>
-              <button
-                type="button"
-                onClick={onRetryAvailability}
-                className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-              >{copy.retryAvailability} </button>
-            </div>
-          ) : availability.length === 0 ? (
-            <div className="border border-white/10 bg-[#080808] p-4">
-              <p className="text-[11px] leading-relaxed text-white/50">{copy.noPublishedSlotsInTheAlt} </p>
-              <button
-                type="button"
-                onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE)}
-                className="mt-3 inline-flex items-center gap-1.5 border border-white/25 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-              >{copy.openTheFullCalendar} <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-2">
-                {availability.map(({ date, slots }) => (
-                  <div
-                    key={date}
-                    className="flex flex-col gap-2 border border-white/10 bg-[#080808] p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <CalendarDays className="h-4 w-4 flex-none text-white/35" />
-                      <div>
-                        <p className="text-[11px] font-semibold text-white/80">
-                          {formatTrainingDate(date)}
-                        </p>
-                        <p className="text-[8px] uppercase tracking-[0.14em] text-white/35">
-                          {slots.length} {copy.open} {slots.length === 1 ? 'time' : 'times'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                      {slots.map((slot) => (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE, slot)}
-                          className="border border-[#ff6b2c]/40 px-2.5 py-1.5 font-mono text-[9px] text-white/70 transition-colors hover:border-[#ff6b2c] hover:bg-[#ff6b2c] hover:text-[#080808]"
-                        >
-                          {formatTrainingTime(slot.time)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => onBook(SAKETH_CONSULTATION_PACKAGE)}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 border border-white/25 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-              >{copy.openTheFullCalendar} <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
-          <p className="mt-4 flex items-start gap-2 border border-white/10 bg-white/[0.02] p-3 text-[10px] leading-relaxed text-white/45">
-            <Clock3 className="mt-0.5 h-3.5 w-3.5 flex-none text-white/35" />{copy.theFeeFeeIsCredited} </p>
-        </section>
-
-        <section>
-          <SectionHeading
-            index="05 — Food projects"
-            title={copy.forKitchensWithABigger}
-            body={copy.menuEngineeringRecipeDevelopmentAnd}
-          />
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <article className="flex flex-col border border-white/10 bg-[#080808] p-4">
-              <Store className="h-4 w-4 text-white/45" />
-              <h4 className="mt-3 font-serif text-xl">{copy.restaurantConsulting}</h4>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/35">{copy.starting10000} </p>
-              <p className="mt-2 text-[10px] leading-relaxed text-white/45">{copy.menuEngineeringRecipeDevelopmentHealthy} </p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                <a
-                  href={mailto('Restaurant consulting enquiry')}
-                  className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                >
-                  <Mail className="h-3 w-3" /> {copy.enquire} </a>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('services')}
-                  className="inline-flex items-center gap-1.5 px-1 py-2 text-[8px] font-bold uppercase tracking-[0.14em] text-white/50 transition-colors hover:text-white"
-                >{copy.services} <ArrowRight className="h-3 w-3" />
-                </button>
-              </div>
-            </article>
-            <article className="flex flex-col border border-white/10 bg-[#080808] p-4">
-              <Utensils className="h-4 w-4 text-white/45" />
-              <h4 className="mt-3 font-serif text-xl">{copy.recipeDevelopment}</h4>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/35">{copy.text300015000Per} </p>
-              <p className="mt-2 text-[10px] leading-relaxed text-white/45">{copy.healthyRecipesAirFryerRecipes} </p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                <a
-                  href={mailto('Recipe development enquiry')}
-                  className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                >
-                  <Mail className="h-3 w-3" /> {copy.enquire} </a>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        {course && (
-          <section>
-            <SectionHeading
-              index="06 — Learn at your pace"
-              title={copy.mealPrepCourse}
-              body={copy.aSelfPacedVideoCourse}
-            />
-            <article className="flex flex-col gap-4 border border-white/10 bg-[#080808] p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <Video className="mt-0.5 h-4 w-4 flex-none text-white/45" />
-                <div>
-                  <h4 className="font-serif text-xl">{course.title}</h4>
-                  <p className="mt-1 max-w-md text-[10px] leading-relaxed text-white/45">
-                    {course.description}
-                  </p>
-                  <p className="mt-1 text-[8px] uppercase tracking-[0.14em] text-white/30">{copy.oneTimePaymentLifetimeAccess} </p>
-                </div>
-              </div>
-              <div className="flex flex-none items-center gap-3 sm:flex-col sm:items-end">
-                <span className="font-serif text-2xl">₹{course.price.toLocaleString('en-IN')}</span>
-                {canBuyCourses ? (
-                  <button
-                    type="button"
-                    onClick={() => onAdd(courseToProduct(course))}
-                    className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                  >
-                    <ShoppingBag className="h-3 w-3" /> {copy.addCourse} </button>
-                ) : (
-                  <a
-                    href={mailto(`Meal prep course enquiry: ${course.title}`)}
-                    className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                  >
-                    <Mail className="h-3 w-3" /> {copy.enquire} </a>
-                )}
-              </div>
-            </article>
-          </section>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onNavigate('cookbooks')}
-          className="group flex w-full items-center justify-between gap-4 border border-[#ff6b2c]/50 bg-[#ff6b2c]/[0.07] p-4 text-left transition-colors hover:border-[#ff6b2c]"
-        >
-          <span className="flex items-start gap-3">
-            <BookOpen className="mt-0.5 h-4 w-4 flex-none text-[#ff996c]" />
-            <span>
-              <span className="block font-serif text-xl leading-tight">{copy.theCookbookLibrary} </span>
-              <span className="mt-1 block text-[10px] leading-relaxed text-white/45">{copy.highProteinIndianRecipesAir} </span>
-            </span>
-          </span>
-          <span className="inline-flex flex-none items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#ff996c]">{copy.browse} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
+            );
+          })}
+        </div>
+        <button onClick={() => onBook(call)}
+          className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#ff985e] px-6 text-sm font-semibold text-black transition-colors hover:bg-orange-200 sm:w-auto">
+          {copy.bookConsultation}<ArrowUpRight size={17} />
         </button>
+      </section>
+      <div className="p-5 md:p-7">
+        <CoachCalendar bookingPackage={call} availability={availability} loading={availabilityLoading}
+          error={availabilityError} onRetry={onRetryAvailability} onBook={onBook} />
       </div>
+
     </div>
   );
 }
@@ -885,6 +635,7 @@ export default function ConsultationView({
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [availabilityError, setAvailabilityError] = useState('');
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+  const [interests, setInterests] = useState<ServiceId[]>([]);
   const [booking, setBooking] = useState<{
     trainingPackage: TrainingPackage;
     slot?: TrainingSlot;
@@ -977,6 +728,7 @@ export default function ConsultationView({
   const groupedAvailability = useMemo(() => {
     const groups = new Map<string, TrainingSlot[]>();
     for (const slot of availability) {
+      if (normalizeCoachId(slot.coachId) !== coach) continue;
       if (slot.status !== 'open' || isTrainingSlotPast(slot.date, slot.time)) continue;
       const list = groups.get(slot.date) ?? [];
       list.push(slot);
@@ -989,7 +741,7 @@ export default function ConsultationView({
         date,
         slots: [...slots].sort((a, b) => a.time.localeCompare(b.time)),
       }));
-  }, [availability]);
+  }, [availability, coach]);
 
   const selectCoach = (id: CoachId) => {
     setCoach(id);
@@ -1146,6 +898,8 @@ export default function ConsultationView({
                 />
               ) : (
                 <SakethPanel
+                  selected={interests}
+                  onSelect={setInterests}
                   dietPlans={dietPlans.length ? dietPlans : DIET_PLANS}
                   coachingPlans={coachingPlans.length ? coachingPlans : COACHING_PLANS}
                   consultations={consultations.length ? consultations : CONSULTATIONS}
@@ -1235,6 +989,7 @@ export default function ConsultationView({
       {booking && (
         <TrainingBookingDialog
           key={`${booking.trainingPackage.id}-${booking.slot?.id ?? 'calendar'}`}
+          serviceInterests={booking.trainingPackage.coachId === 'saketh' ? serviceIds.filter(id => interests.includes(id)) : undefined}
           trainingPackage={booking.trainingPackage}
           initialSlot={booking.slot}
           userName={userName}

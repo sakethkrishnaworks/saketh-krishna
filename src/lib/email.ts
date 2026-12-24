@@ -264,7 +264,7 @@ export async function sendNewBookingAdminEmail(
 
   const body = `
     <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:600;color:#111;">New consultation booked</h1>
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.75;color:#444;">${esc(booking.clientName)} has paid ₹${booking.depositAmount} for a ${esc(booking.packageTitle)} consultation.</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.75;color:#444;">${esc(booking.clientName)} has paid ₹${booking.depositAmount} for a consultation.</p>
     ${detailsTable(booking)}
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:8px 0 0;">
       <tr><td style="padding:9px 0;border-bottom:1px solid #eee9e1;color:#777;font-size:12px;width:38%;">Phone</td><td style="padding:9px 0;border-bottom:1px solid #eee9e1;font-size:13px;font-weight:600;"><a href="tel:${esc(booking.phone)}" style="color:#111;">${esc(booking.phone)}</a></td></tr>

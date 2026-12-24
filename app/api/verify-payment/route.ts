@@ -1,3 +1,4 @@
+import { readCart, KIND_TABLES } from '../../../src/lib/orderNotes';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     let cart: unknown;
     try {
-      cart = JSON.parse(typeof order.notes.cart === 'string' ? order.notes.cart : 'null');
+      cart = readCart(order.notes);
     } catch {
       return failure('Order details are unavailable. Please contact support; do not pay again.', 409);
     }
@@ -127,6 +128,24 @@ export async function POST(request: NextRequest) {
       Number(order.amount_paid) !== amount || Number(order.amount_due) !== 0
     ) {
       return failure('Payment is not confirmed as captured and paid. Please retry verification later or contact support; do not pay again.', 409);
+    }
+
+    // Only hydrate display and delivery fields. The verified order fixes the price.
+    if (typeof order.notes.cart !== 'string') {
+      for (const kind of new Set(items.map(item => item.kind))) {
+        const group = items.filter(item => item.kind === kind);
+        const table = supabase.from(KIND_TABLES[kind]);
+        const query = kind === 'cookbook' ? table.select('id, title, image, pdfurl') : table.select('id, title, image');
+        const { data, error } = await query.in('id', group.map(item => item.id));
+        if (error) return failure('Payment received. Please retry verification without paying again.', 503);
+        for (const item of group) {
+          const row = data?.find(row => row.id === item.id);
+          if (!row?.title) return failure('Payment received. Contact support with your order ID for access.', 409);
+          item.title = row.title;
+          item.image = row.image ?? null;
+          item.pdf_url = 'pdfurl' in row && typeof row.pdfurl === 'string' ? row.pdfurl : null;
+        }
+      }
     }
 
     const rows = items.map((item) => ({

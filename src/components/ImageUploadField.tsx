@@ -12,6 +12,7 @@ interface ImageUploadFieldProps {
   /** Drive app-properties folder label, e.g. "training-packages". */
   folder?: string;
   help?: string;
+  onUploadState?: (busy: boolean) => void;
   disabled?: boolean;
 }
 
@@ -25,6 +26,7 @@ export default function ImageUploadField({
   onChange,
   folder = 'site-content',
   help,
+  onUploadState,
   disabled = false,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +37,7 @@ export default function ImageUploadField({
     if (!file) return;
     setError('');
     setUploading(true);
+    onUploadState?.(true);
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -55,6 +58,7 @@ export default function ImageUploadField({
       setError(err instanceof Error ? err.message : 'Image upload failed.');
     } finally {
       setUploading(false);
+      onUploadState?.(false);
       if (inputRef.current) inputRef.current.value = '';
     }
   };

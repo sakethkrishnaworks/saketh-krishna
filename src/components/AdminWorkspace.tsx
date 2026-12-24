@@ -7,7 +7,7 @@ import type { ActiveTab } from '../types';
 
 const previewPages = {
   home: 'Home', about: 'Our coaches', training: 'Consultation', cookbooks: 'Cookbooks',
-  clients: 'Clients', coaching: 'Coaching', services: 'Services', resources: 'Resources',
+  testimonials: 'Testimonials', coaching: 'Coaching', services: 'Services', resources: 'Resources',
 };
 
 const steps = [

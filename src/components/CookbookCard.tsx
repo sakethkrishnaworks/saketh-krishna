@@ -4,6 +4,7 @@ import React, { useId, useState } from 'react';
 import { Check, ChevronDown, ShoppingBag } from 'lucide-react';
 import { COOKBOOKS_DATA } from '../data';
 import { Cookbook } from '../types';
+import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
 import SmartImage from './SmartImage';
 
@@ -22,7 +23,10 @@ export default function CookbookCard({ book, onAdd, added = false }: {
   added?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const copy = useSiteContent().content.pages.Cookbooks;
+  const { content, day } = useSiteContent();
+  const copy = content.pages.Cookbooks;
+  const offer = bestOffer(content.festivals, undefined, day);
+  const { total } = offerAmounts(book.price, offer.rate);
   const details = useId();
   const discount = book.oldPrice > book.price;
   const handleCardPointerMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -70,7 +74,8 @@ export default function CookbookCard({ book, onAdd, added = false }: {
           </button>
           <div className="edition-buy">
             {onAdd ? <>
-            <div>₹{book.price.toLocaleString('en-IN')} {discount && <s>₹{book.oldPrice.toLocaleString('en-IN')}</s>}</div>
+            {offer.valid && <div className="w-full break-words text-xs text-orange-200">{offer.label}</div>}
+            <div>₹{total.toLocaleString('en-IN')} {(offer.valid || discount) && <s>₹{(offer.valid ? book.price : book.oldPrice).toLocaleString('en-IN')}</s>}</div>
             <button className="cookbook-add" onClick={onAdd} aria-label={`Add ${book.title} to cart`}>
               {added ? <Check size={16}/> : <ShoppingBag size={16}/>} {added ? copy.added : copy.add}
             </button>

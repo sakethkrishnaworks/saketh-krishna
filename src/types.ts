@@ -3,7 +3,7 @@ export type ActiveTab =
   | 'cookbooks'
   | 'training'
   | 'about'
-  | 'clients'
+  | 'testimonials'
   | 'coaching'
   | 'resources'
   | 'services'
