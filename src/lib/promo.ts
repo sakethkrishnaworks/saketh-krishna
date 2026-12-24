@@ -30,6 +30,8 @@ export const MIN_PAISE = 100;
 export const CURRENCY = 'INR';
 
 export interface Festival {
+  preset?: string;
+  days?: number;
   name: string;
   percent: number;
   start: string;

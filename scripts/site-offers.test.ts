@@ -55,3 +55,30 @@ test('testimonial upload requires admin access and returns a Drive image', async
   assert.match((await response.json()).imageUrl, /thumbnail\?id=example/);
   assert.deepEqual(published, ['example']);
 });
+
+import { duration, schedule, withPresets } from '../src/lib/festivalPresets';
+
+test('campaign presets start disabled and retain edits after publishing', () => {
+  const presets = withPresets([]);
+  assert.equal(presets.length, 34);
+  assert.ok(presets.every(f => !f.enabled));
+  const diwali = presets.find(f => f.name === 'Deepavali')!;
+  assert.equal(diwali.percent, 30);
+  assert.equal(duration(diwali), 7);
+  const updated = { ...diwali, name: 'Diwali sale', enabled: true, percent: 22, ...schedule('2027-10-30', 4) };
+  const restored = withPresets([updated, offer]);
+  assert.equal(restored.length, presets.length);
+  assert.equal(restored[0].end, '2027-11-02');
+  assert.equal(bestOffer(restored, undefined, '2027-11-02').rate, 0.22);
+  assert.equal(bestOffer(restored, undefined, '2027-11-03').rate, 0);
+  assert.deepEqual(restored[1], offer);
+  assert.equal(duration(offer), 2);
+});
+
+test('campaign durations are inclusive across calendar boundaries', () => {
+  assert.equal(schedule('2027-12-31', 1).end, '2027-12-31');
+  assert.equal(schedule('2027-12-31', 10).end, '2028-01-09');
+  assert.equal(schedule('2028-02-28', 2).end, '2028-02-29');
+  assert.equal(schedule('', 5).end, '');
+  assert.equal(schedule('2027-12-31', 0).end, '');
+});

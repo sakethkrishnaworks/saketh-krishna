@@ -1,5 +1,6 @@
 'use client';
 
+import { duration, schedule, withPresets } from '../lib/festivalPresets';
 import { indiaDay, validFestival } from '../lib/promo';
 import { hasPublicPhotos } from '../lib/clientStories';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
@@ -342,11 +343,16 @@ function SectionHeader({ eyebrow, title, children }: { eyebrow: string; title: s
   );
 }
 
+function adminDraft(content: SiteContent) {
+  return { ...content, festivals: withPresets(content.festivals) };
+}
+
 export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const { toast, confirm } = useToast();
-  const [draft, setDraft] = useState<SiteContent>(() => clone(DEFAULT_SITE_CONTENT));
+  const [draft, setDraft] = useState<SiteContent>(() => adminDraft(clone(DEFAULT_SITE_CONTENT)));
   const [activeTab, setActiveTab] = useState<ContentTab>('pages');
   const [page, setPage] = useState('Home');
+  const [festivalSearch, setFestivalSearch] = useState('');
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase().replaceAll(',', '');
   const pageLabel = (name: string) => name === 'Clients' ? 'Testimonials' : name;
@@ -367,7 +373,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
   const load = useCallback(async () => {
     if (isDemo) {
-      setDraft(clone(DEFAULT_SITE_CONTENT));
+      setDraft(adminDraft(clone(DEFAULT_SITE_CONTENT)));
       setLoading(false);
       return;
     }
@@ -382,10 +388,10 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
     if (error) {
       console.error('Site content fetch failed:', error);
       toast('Site content could not be loaded; showing bundled copy.', 'error');
-      setDraft(clone(DEFAULT_SITE_CONTENT));
+      setDraft(adminDraft(clone(DEFAULT_SITE_CONTENT)));
       return;
     }
-    setDraft(normalizeSiteContent(data?.content));
+    setDraft(adminDraft(normalizeSiteContent(data?.content)));
     setSavedAt(data?.updated_at ? new Date(data.updated_at) : null);
   }, [isDemo, toast]);
 
@@ -446,7 +452,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
   const handleReset = async () => {
     const ok = await confirm('Replace the draft with the bundled defaults? Nothing publishes until you save.');
     if (!ok) return;
-    setDraft(clone(DEFAULT_SITE_CONTENT));
+    setDraft(adminDraft(clone(DEFAULT_SITE_CONTENT)));
     toast('Draft reset to bundled defaults.', 'info');
   };
 
@@ -774,40 +780,62 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
               )}
 
               {activeTab === 'festivals' && (
-                <ListEditor title="Festival discounts" addLabel="Add offer" disabled={isDemo}
-                  description="Offers apply to all cart purchases worldwide, excluding separate trainer bookings. Dates include both days in India time. The largest offer or promo code wins. The minimum payment is ₹1."
-                  items={draft.festivals} onChange={items => update(next => { next.festivals = items; })}
-                  create={() => ({ name: '', percent: 10, start: '', end: '', enabled: false })}
-                  renderItem={(offer, patch) => (
-                    <div className="space-y-4">
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label><span className={labelClass}>Festival preset</span>
-                          <select className={inputClass} value="" disabled={isDemo}
-                            onChange={event => patch({ name: event.target.value })}>
-                            <option value="" disabled>Choose a festival or enter a name</option>
-                            <optgroup label="India">
-                              {['Pongal', 'Makar Sankranti', 'Republic Day', 'Holi', 'Ugadi', 'Tamil New Year', 'Independence Day', 'Onam', 'Ganesh Chaturthi', 'Navratri', 'Dussehra', 'Diwali'].map(name => <option key={name}>{name}</option>)}
-                            </optgroup>
-                            <optgroup label="International">
-                              {['New Year', 'Lunar New Year', 'Valentine’s Day', 'Ramadan', 'Eid al-Fitr', 'Easter', 'Thanksgiving', 'Black Friday', 'Cyber Monday', 'Christmas'].map(name => <option key={name}>{name}</option>)}
-                            </optgroup>
-                          </select>
-                        </label>
-                        <Field label="Offer name" value={offer.name} disabled={isDemo} onChange={name => patch({ name: name.slice(0, 60) })} />
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-3">
-                        <Field label="Discount (%)" type="number" value={String(offer.percent || '')} disabled={isDemo} onChange={v => patch({ percent: Number(v) })} />
-                        <Field label="Starts (IST)" type="date" value={offer.start} disabled={isDemo} onChange={start => patch({ start })} />
-                        <Field label="Ends (IST)" type="date" value={offer.end} disabled={isDemo} onChange={end => patch({ end })} />
-                      </div>
-                      <div className="flex flex-wrap justify-between gap-3 text-sm">
-                        <label><input type="checkbox" disabled={isDemo} checked={offer.enabled}
-                          onChange={e => patch({ enabled: e.target.checked })} /> Enable offer</label>
-                        <span className="text-orange-200">{!offer.enabled ? 'Disabled' : !validFestival(offer) ? 'Check offer details' : offer.start > indiaDay() ? 'Scheduled' : offer.end < indiaDay() ? 'Ended' : 'Active on save'}</span>
-                      </div>
-                    </div>
-                  )}
-                />
+                <div className="space-y-5">
+                  <SectionHeader eyebrow="Store promotions" title="Festival discounts">
+                    <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
+                      Choose a start date in India time. The first day counts toward the duration.
+                      Publish content to save changes. The best single offer applies worldwide to cart purchases, excluding trainer bookings. Minimum payment ₹1.
+                    </p>
+                  </SectionHeader>
+                  <div className="flex flex-wrap gap-3">
+                    <input className={inputClass + ' min-w-40 flex-1'} type="search" aria-label="Search festivals"
+                      placeholder="Search festivals" value={festivalSearch} onChange={event => setFestivalSearch(event.target.value)} />
+                    <button type="button" disabled={isDemo} className="rounded-lg bg-orange-200 px-4 py-2 text-sm font-semibold text-black"
+                      onClick={() => {
+                        setFestivalSearch('');
+                        update(next => { next.festivals.unshift({name: '', percent: 15, days: 3, enabled: false, start: '', end: ''}); });
+                      }}>+ Custom offer</button>
+                  </div>
+                  <div className="divide-y divide-white/10 rounded-xl border border-white/15">
+                    {draft.festivals.map((offer, index) => {
+                      const aliases: Record<string, string> = {
+                        'Ganesh Chaturthi': 'Vinayaka Chaturthi', 'Deepavali': 'Diwali',
+                        'Tamil New Year & Vishu': 'Puthandu', 'Ramadan & Eid': 'Eid al-Fitr',
+                        'Pongal & Sankranti': 'Makar Sankranti', 'Navaratri & Dussehra': 'Navratri Dasara',
+                      };
+                      const preset = offer.preset || '';
+                      if (![offer.name, preset, aliases[preset] || ''].join(' ').toLowerCase().includes(festivalSearch.trim().toLowerCase())) return null;
+                      const patch = (changes: Partial<typeof offer>) => update(next => Object.assign(next.festivals[index], changes));
+                      const days = duration(offer);
+                      const status = !offer.enabled ? 'Disabled' : !validFestival(offer) ? 'Check details' :
+                        offer.start > indiaDay() ? 'Scheduled' : offer.end < indiaDay() ? 'Ended' : 'Active';
+                      return (
+                        <details key={preset || index} className="group p-4">
+                          <summary className="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
+                            <ChevronDown size={16} className="group-open:rotate-180"/>
+                            <span className="min-w-36 flex-1 break-words font-medium">{offer.name || 'New custom offer'}</span>
+                            <span className="text-white/70">{offer.percent}% off · {days} {days === 1 ? 'day' : 'days'}</span>
+                            <span className={offer.enabled ? 'text-orange-200' : 'text-white/50'}>{status}</span>
+                          </summary>
+                          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <Field label="Offer name" value={offer.name} disabled={isDemo} onChange={name => patch({name: name.slice(0,60)})} />
+                            <Field label="Discount (%)" type="number" value={String(offer.percent || '')} disabled={isDemo} onChange={v => patch({percent:Number(v)})} />
+                            <Field label="Starts (IST)" type="date" value={offer.start} disabled={isDemo} onChange={start => patch(schedule(start, days))} />
+                            <Field label="Duration (days)" type="number" value={String(days || '')} disabled={isDemo} onChange={v => patch(schedule(offer.start, Number(v)))} />
+                          </div>
+                          <div className="mt-4 flex flex-wrap items-center gap-5 text-sm">
+                            <Field label="Ends (IST)" type="date" value={offer.end} disabled={isDemo}
+                              onChange={end => patch({ end, days: undefined })} />
+                            <label><input type="checkbox" disabled={isDemo} checked={offer.enabled}
+                              onChange={event => patch({enabled:event.target.checked})} /> Enable offer</label>
+                            {offer.enabled && !validFestival(offer) && <span className="text-orange-200">Check the name, percentage and dates before publishing.</span>}
+                            {!preset && <button type="button" disabled={isDemo} className="text-red-300" onClick={() => update(next => { next.festivals.splice(index,1); })}>Remove custom offer</button>}
+                          </div>
+                        </details>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
               {activeTab === 'clients' && (

@@ -904,3 +904,27 @@ button, a {
 @media (max-width:420px) {
   .workspace-bar button { font-size:.8rem; padding:.5rem; }
 }
+
+.festival-ribbon {
+  position: relative; overflow: hidden; display: inline-flex; flex-wrap: wrap;
+  align-items: center; gap: .4rem 1rem; margin-bottom: 1.25rem; max-width: 100%;
+  padding: .8rem 1rem; border-radius: .65rem; background: #ffcd97; color: #191109;
+  font-size: .85rem; font-weight: 650; text-align: left; overflow-wrap: anywhere;
+}
+.festival-ribbon span:last-child { font-size: .75rem; font-weight: 500; }
+.festival-ribbon:hover { background: #ffdfbd; }
+@media (prefers-reduced-motion: no-preference) {
+  .coaching-hero-copy > h1, .coaching-hero-copy > .coaching-hero-promise,
+  .coaching-hero-copy > .coaching-actions, .festival-ribbon {
+    animation: fitkaizen-rise .65s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .coaching-hero-copy > .coaching-hero-promise { animation-delay: .12s; }
+  .coaching-hero-copy > .coaching-actions { animation-delay: .22s; }
+  .festival-ribbon::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg,transparent 35%,#ffffff8a 50%,transparent 65%);
+    animation: festival-light 1.5s .5s 2 both;
+  }
+}
+@keyframes fitkaizen-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes festival-light { from { transform: translateX(-110%); } to { transform: translateX(110%); } }

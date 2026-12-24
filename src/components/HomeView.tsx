@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Minus, Dumbbell, Utensils, Activity } from 'lucide-react';
 import { ActiveTab, Cookbook, PurchasableProduct } from '../types';
+import { bestOffer } from '../lib/promo';
 import { cookbookToProduct } from '../lib/products';
 import { useSiteContent } from './SiteContentProvider';
 import CookbookCard, { cookbookRow } from './CookbookCard';
@@ -25,7 +26,8 @@ interface HomeViewProps {
 const HERO_ROTATION_MS = 6000;
 
 export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading }: HomeViewProps) {
-  const { content } = useSiteContent();
+  const { content, day } = useSiteContent();
+  const offer = bestOffer(content.festivals, undefined, day);
   const copy = content.pages.Home;
   const [openFaq, setOpenFaq] = useState<string | null>(null);
   const secondaryHero = content.global.secondaryHeroImage;
@@ -52,6 +54,11 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
     <div className="coaching-public">
       <section className="coaching-hero">
         <div className="coaching-hero-copy">
+          {offer.festival && (
+            <button className="festival-ribbon" onClick={() => go('cookbooks')}>
+              <span>{offer.label}</span><span>Shop cookbooks →</span>
+            </button>
+          )}
           <p className="coaching-eyebrow">{content.home.eyebrow}</p>
           <h1>{content.home.titleLine1}<br /><span>{content.home.titleLine2}</span></h1>
           <p className="coaching-hero-promise">{copy.buildABodyThatPerforms}</p>
