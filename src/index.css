@@ -928,3 +928,12 @@ button, a {
 }
 @keyframes fitkaizen-rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes festival-light { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+
+#main-content .member-dashboard { padding-top: 2.5rem; }
+@media print {
+  body:has([data-print-payment]) *:not(:has([data-print-payment])):not([data-print-payment]):not([data-print-payment] *) { display: none !important; }
+  body:has([data-print-payment]), body:has([data-print-payment]) * {
+    color: black !important; background: white !important; min-height: 0 !important;
+  }
+  body [data-print-payment] summary span { white-space: normal; }
+}

@@ -29,6 +29,8 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
     { label: copy.services, tab: 'services' },
     { label: copy.myDashboard, tab: 'dashboard' },
     { label: copy.myLibrary, tab: 'library' },
+    { label: 'Billing history', tab: 'billing' },
+    { label: 'Help & support', tab: 'support' },
   ];
   const [email, setEmail] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);

@@ -17,8 +17,9 @@ export function cookbookRow(books: Cookbook[]) {
   return entries.concat(candidates.slice(-(3 - books.length)).map(book => ({ book, preview: true })));
 }
 
-export default function CookbookCard({ book, onAdd, added = false }: {
+export default function CookbookCard({ book, onAdd, onLibrary, added = false }: {
   book: Cookbook;
+  onLibrary?: () => void;
   onAdd?: () => void;
   added?: boolean;
 }) {
@@ -73,7 +74,7 @@ export default function CookbookCard({ book, onAdd, added = false }: {
             {expanded ? copy.collapse : copy.inside} <ChevronDown size={16} />
           </button>
           <div className="edition-buy">
-            {onAdd ? <>
+            {onLibrary ? <button className="cookbook-add" onClick={onLibrary} aria-label={`Find ${book.title} in My Library`}><Check size={16}/> In My Library</button> : onAdd ? <>
             {offer.valid && <div className="w-full break-words text-xs text-orange-200">{offer.label}</div>}
             <div>₹{total.toLocaleString('en-IN')} {(offer.valid || discount) && <s>₹{(offer.valid ? book.price : book.oldPrice).toLocaleString('en-IN')}</s>}</div>
             <button className="cookbook-add" onClick={onAdd} aria-label={`Add ${book.title} to cart`}>

@@ -33,7 +33,7 @@ export default function PurchaseLibraryView({
 
   if (!isSignedIn) {
     return (
-      <div className="min-h-screen bg-[#080808] px-5 pb-16 pt-28 safe-bottom md:px-8 md:pt-36 lg:px-10">
+      <div className="mx-auto max-w-6xl px-5 py-10 md:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 border-b border-white/10 pb-8">
             <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">Your collection</p>
@@ -61,7 +61,7 @@ export default function PurchaseLibraryView({
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] px-5 pb-16 pt-28 safe-bottom md:px-8 md:pt-36 lg:px-10">
+    <div className="mx-auto max-w-6xl px-5 py-10 md:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Title */}
         <div className="mb-10 border-b border-white/10 pb-8">
@@ -130,16 +130,16 @@ export default function PurchaseLibraryView({
                       <SmartImage
                         src={latestCookbook?.image ?? purchase.image ?? ''}
                         alt={purchase.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="flex-1 min-w-0 p-4 flex flex-col justify-between">
                       <div>
-                        <span className="text-[8px] font-sans font-bold tracking-wider text-[#ffffff] uppercase">{kindLabel(kind)}</span>
+                        <span className="text-xs font-sans font-bold tracking-wider text-[#ffffff] uppercase">{kindLabel(kind)}</span>
                         <h3 className="font-serif text-sm md:text-base text-white font-semibold leading-tight line-clamp-1">
                           {purchase.title}
                         </h3>
-                        <span className="text-[8px] font-sans text-[#a3a3a3] mt-1 block">
+                        <span className="text-xs font-sans text-[#a3a3a3] mt-1 block">
                           Purchased{' '}
                           {new Date(purchase.purchased_at).toLocaleDateString('en-US', {
                             month: 'short',
@@ -149,10 +149,10 @@ export default function PurchaseLibraryView({
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                        {pdfUrl && purchase.cookbook_id ? (
+                        {kind === 'cookbook' && productId && (pdfUrl || !includedBooks.length) ? (
                           <button
                             type="button"
-                            onClick={() => setReaderTarget({ purchase, cookbookId: purchase.cookbook_id as string, title: purchase.title })}
+                            onClick={() => setReaderTarget({ purchase, cookbookId: productId, title: purchase.title })}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#ffffff] text-[#080808] rounded-lg font-sans text-[10px] font-bold tracking-wider uppercase hover:bg-[#d4d4d4] transition-all"
                           >
                             <BookOpen className="w-3 h-3" aria-hidden="true" /> Read Book

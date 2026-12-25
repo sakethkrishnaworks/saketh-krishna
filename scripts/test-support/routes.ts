@@ -42,6 +42,7 @@ export function database(seed: Record<string, any[]>) {
         upsert(value: any, options?: { onConflict?: string }) { operation = 'upsert'; values = value; conflict = options?.onConflict || 'id'; return query; },
         update(value: any) { operation = 'update'; values = value; return query; },
         delete() { operation = 'delete'; return query; },
+        is(key: string, value: null) { filters.push(row => row[key] === value); return query; },
         eq(key: string, value: any) { filters.push(row => row[key] === value); return query; },
         in(key: string, values: any[]) { filters.push(row => values.includes(row[key])); return query; },
         lt(key: string, value: any) { filters.push(row => row[key] != null && row[key] < value); return query; },

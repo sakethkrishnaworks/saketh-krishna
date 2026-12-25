@@ -9,6 +9,8 @@ export type ActiveTab =
   | 'services'
   | 'dashboard'
   | 'library'
+  | 'billing'
+  | 'support'
   | 'admin';
 
 export interface Subscriber {

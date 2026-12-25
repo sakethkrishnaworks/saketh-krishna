@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { AccountNav, Billing, Support, sections } from './components/Account';
+import { BUNDLE_CONTENTS } from './lib/products';
 import MemberDashboard from './components/MemberDashboard';
 import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
@@ -63,12 +65,32 @@ function AppContent() {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  useEffect(() => {
+    const openSection = () => {
+      const tab = new URLSearchParams(window.location.search).get('account');
+      setActiveTab(sections.find(section => section.tab === tab)?.tab ?? 'home');
+    };
+    openSection();
+    window.addEventListener('popstate', openSection);
+    return () => window.removeEventListener('popstate', openSection);
+  }, []);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<{ id: string; admin: boolean; failed: boolean } | null>(null);
   const [retryRole, setRetryRole] = useState(0);
   const checkingRole = Boolean(user && role?.id !== user.id);
   const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
+  useEffect(() => {
+    if (loading || checkingRole || isAdmin) return;
+    const url = new URL(window.location.href);
+    const current = url.searchParams.get('account');
+    const target = sections.find(section => section.tab === activeTab)?.tab;
+    if (target) {
+      window.scrollTo(0, 0);
+      url.searchParams.set('account', target);
+    } else url.searchParams.delete('account');
+    if ((target ?? null) !== current) window.history.pushState(null, '', url);
+  }, [activeTab, loading, checkingRole, isAdmin]);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample' | 'unavailable'>('loading');
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
@@ -82,6 +104,8 @@ function AppContent() {
   const [consultations, setConsultations] = useState<Consultation[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [purchaseError, setPurchaseError] = useState(false);
+  const [purchaseAttempt, setPurchaseAttempt] = useState(0);
   const [isPurchasesLoading, setIsPurchasesLoading] = useState<boolean>(true);
 
   const [savedItems, setCartItems] = useState<CartItem[]>([]);
@@ -193,9 +217,10 @@ function AppContent() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (user?.id && sessionStorage.getItem('saketh_auth_return_tab') === 'dashboard') {
+    const target = sections.find(s => s.tab === sessionStorage.getItem('saketh_auth_return_tab'));
+    if (user?.id && target) {
       sessionStorage.removeItem('saketh_auth_return_tab');
-      setActiveTab('dashboard');
+      setActiveTab(target.tab);
     }
   }, [user?.id]);
 
@@ -391,12 +416,14 @@ function AppContent() {
       throw new Error('Could not load your library. Please refresh or contact support; do not pay again.');
     }
     const loaded = (data ?? []).map(normalizePurchase);
+    setPurchaseError(false);
     setPurchases(loaded);
     return loaded;
   }, [user?.id, isAdmin]);
 
   useEffect(() => {
     setPurchases([]);
+    setPurchaseError(false);
     if (!user?.id) {
       setIsPurchasesLoading(false);
       return;
@@ -406,8 +433,8 @@ function AppContent() {
     const controller = new AbortController();
     setIsPurchasesLoading(true);
     void refreshPurchases(controller.signal)
-      .catch(() => toast('Could not load your library. Please refresh or contact support.', 'error'))
-      .finally(() => setIsPurchasesLoading(false));
+      .catch(() => { if (!controller.signal.aborted) setPurchaseError(true); })
+      .finally(() => { if (!controller.signal.aborted) setIsPurchasesLoading(false); });
 
     const purchasesChannel = supabase
       .channel('realtime-purchases')
@@ -423,7 +450,7 @@ function AppContent() {
       controller.abort();
       supabase.removeChannel(purchasesChannel);
     };
-  }, [user?.id, isAdmin, checkingRole, refreshPurchases]);
+  }, [user?.id, isAdmin, checkingRole, refreshPurchases, purchaseAttempt]);
 
   const handleSaveCart = (updatedCart: CartItem[]) => {
     setCartItems(updatedCart);
@@ -603,6 +630,11 @@ function AppContent() {
 
   const previewNotice = () => toast('This action is unavailable in the read-only preview.', 'info');
   const visitor = isAdmin ? null : user;
+  const owned = new Set(purchases.flatMap(row => {
+    const id = row.cookbook_id || row.product_id;
+    return visitor && row.user_id === visitor.id && row.status === 'paid' && row.product_kind === 'cookbook' && id
+      ? [id, ...(BUNDLE_CONTENTS[id] ?? [])] : [];
+  }));
   const login = isAdmin ? previewNotice : handleLogin;
   const add = isAdmin ? previewNotice : handleAddToCart;
   const subscribe = isAdmin ? async () => { previewNotice(); return false; } : handleSubscribe;
@@ -614,6 +646,8 @@ function AppContent() {
           <HomeView
             onNavigate={navigate}
             cookbooks={cookbooks}
+            owned={owned}
+            onLibrary={() => navigate('library')}
             onAddToCart={add}
             isLoading={isCatalogLoading}
           />
@@ -642,6 +676,8 @@ function AppContent() {
         {page === 'cookbooks' && (
           <CookbooksView
             cookbooks={cookbooks}
+            owned={owned}
+            onLibrary={() => navigate('library')}
             onAddToCart={add}
             onSubscribe={subscribe}
             isLoading={isCatalogLoading}
@@ -662,21 +698,27 @@ function AppContent() {
             userId={visitor?.id}
           />
         )}
-        {!isAdmin && page === 'dashboard' && (
-          <MemberDashboard userId={visitor?.id} onNavigate={navigate} onLogin={() => {
-            sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
-            void handleLogin();
-          }} />
-        )}
-        {!isAdmin && page === 'library' && (
-          <PurchaseLibraryView
-            purchases={purchases}
-            cookbooks={cookbooks}
-            isSignedIn={Boolean(visitor)}
-            isLoading={isPurchasesLoading}
-            onLogin={login}
-            onBrowseCookbooks={() => setActiveTab('cookbooks')}
-          />
+        {!isAdmin && sections.some(section => section.tab === page) && <AccountNav page={page} navigate={navigate} email={visitor?.email}/>}
+        {!isAdmin && page === 'support' && <Support navigate={navigate}/>}
+        {!isAdmin && page === 'dashboard' && <MemberDashboard key={visitor?.id} userId={visitor?.id} onNavigate={navigate} onLogin={() => {
+          sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
+          login();
+        }}/>}
+        {!isAdmin && (page === 'library' || page === 'billing') && (
+          visitor && purchaseError ? <div role="alert" className="mx-auto max-w-6xl p-8 text-white">
+            Purchase history could not load. If you paid, please don’t pay again.
+            <button className="ml-4 underline" onClick={() => setPurchaseAttempt(n => n+1)}>Retry</button>
+            <button className="ml-4 underline" onClick={() => navigate('support')}>Get help</button>
+          </div> : page === 'billing' ? !visitor ?
+            <div className="p-12 text-center text-white"><h1 className="mb-6 text-3xl">Sign in to view billing history</h1>
+              <button className="coaching-button" onClick={() => { sessionStorage.setItem('saketh_auth_return_tab', 'billing'); login(); }}>Sign in with Google</button>
+            </div> : isPurchasesLoading ? <p role="status" className="p-10 text-center text-white">Loading payments…</p> :
+            <Billing key={visitor.id} email={visitor.email} purchases={purchases.filter(row => row.user_id === visitor.id)} navigate={navigate}/> :
+            <PurchaseLibraryView key={visitor?.id}
+              purchases={purchases.filter(row => row.user_id === visitor?.id && row.status === 'paid')}
+              cookbooks={cookbooks} isSignedIn={Boolean(visitor)} isLoading={isPurchasesLoading}
+              onLogin={() => { sessionStorage.setItem('saketh_auth_return_tab', 'library'); login(); }}
+              onBrowseCookbooks={() => navigate('cookbooks')}/>
         )}
         {page === 'resources' && (
           <ResourcesView />

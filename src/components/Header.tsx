@@ -14,6 +14,7 @@ import {
 import { ActiveTab } from '../types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { useSiteContent } from './SiteContentProvider';
+import { AccountMenu, sections } from './Account';
 import BrandMark from './BrandMark';
 
 interface HeaderProps {
@@ -166,7 +167,7 @@ export default function Header({
 
           {/* Utility actions */}
           <div className="flex flex-none items-center gap-1.5 md:gap-2">
-            <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title={copy.myDashboard} className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>
+            {user ? <AccountMenu navigate={navigate} logout={onLogout}/> : <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title={copy.myDashboard} className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>}
             {isAdmin && (
               <button
                 onClick={() => navigate('admin')}
@@ -178,14 +179,7 @@ export default function Header({
               </button>
             )}
 
-            {user ? (
-              <button
-                onClick={onLogout}
-                className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 transition-colors hover:border-white/40 hover:text-white sm:flex"
-                title={copy.signOut}
-              >
-                <LogOut className="h-3.5 w-3.5" />{copy.signOut} </button>
-            ) : (
+            {!user && (
               <button
                 onClick={onLogin}
                 className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 transition-colors hover:border-white/40 hover:text-white sm:flex"
@@ -254,7 +248,7 @@ export default function Header({
         </nav>
 
         <div className="mt-8 space-y-3">
-          <button onClick={() => navigate('dashboard')} className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white">{copy.myDashboard}<LayoutDashboard className="h-4 w-4" /></button>
+          {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => navigate(tab)} className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-sm font-semibold text-white">{label}<Icon size={16}/></button>)}
           <button
             onClick={bookConsultation}
             className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"

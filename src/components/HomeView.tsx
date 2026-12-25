@@ -18,6 +18,8 @@ function rows(text: string) {
 interface HomeViewProps {
   onNavigate: (tab: ActiveTab) => void;
   cookbooks: Cookbook[];
+  owned?: Set<string>;
+  onLibrary?: () => void;
   onAddToCart: (product: PurchasableProduct) => void;
   isLoading?: boolean;
 }
@@ -25,7 +27,7 @@ interface HomeViewProps {
 
 const HERO_ROTATION_MS = 6000;
 
-export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading }: HomeViewProps) {
+export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAddToCart, isLoading }: HomeViewProps) {
   const { content, day } = useSiteContent();
   const offer = bestOffer(content.festivals, undefined, day);
   const copy = content.pages.Home;
@@ -150,7 +152,7 @@ export default function HomeView({ onNavigate, cookbooks, onAddToCart, isLoading
               </>
             ) : (
               cookbookRow(cookbooks).slice(0, 3).map(({ book, preview }) => (
-                <CookbookCard key={book.id} book={book} onAdd={preview ? undefined : () => onAddToCart(cookbookToProduct(book))} />
+                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} onAdd={preview ? undefined : () => onAddToCart(cookbookToProduct(book))} />
               ))
             )}
           </div>

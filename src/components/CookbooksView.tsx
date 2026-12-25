@@ -10,13 +10,15 @@ import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface CookbooksViewProps {
   cookbooks: Cookbook[];
+  owned?: Set<string>;
+  onLibrary?: () => void;
   onAddToCart: (product: PurchasableProduct) => void;
   onSubscribe: (email: string) => Promise<boolean>;
   isLoading?: boolean;
 }
 
 export default function CookbooksView({
-  cookbooks,
+  cookbooks, owned, onLibrary,
   onAddToCart,
   onSubscribe,
   isLoading,
@@ -122,7 +124,7 @@ export default function CookbooksView({
               </>
             )
             : filteredCookbooks.map(({ book, preview }) => (
-                <CookbookCard key={book.id} book={book} added={addedItem === book.id} onAdd={preview ? undefined : () => triggerAddToCart(book)} />
+                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} added={addedItem === book.id} onAdd={preview ? undefined : () => triggerAddToCart(book)} />
               ))}
         </div>
 
