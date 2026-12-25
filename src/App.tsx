@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AccountNav, Billing, Support, sections } from './components/Account';
 import { BUNDLE_CONTENTS } from './lib/products';
+import { changePath, paths, pageAt, fitnessPages, type FitnessPage } from './lib/pages';
+import Fitness from './components/Fitness';
 import MemberDashboard from './components/MemberDashboard';
 import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
@@ -64,15 +66,27 @@ function applyRealtimeUpdate<T extends { id: string }>(
 function AppContent() {
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [activeTab, showTab] = useState<ActiveTab>('home');
+  const setActiveTab = useCallback((tab: ActiveTab) => {
+    changePath(paths[tab]);
+    showTab(tab);
+    window.scrollTo(0,0);
+  }, []);
   useEffect(() => {
     const openSection = () => {
       const tab = new URLSearchParams(window.location.search).get('account');
-      setActiveTab(sections.find(section => section.tab === tab)?.tab ?? 'home');
+      const page = pageAt(location.pathname);
+      const legacy = page === 'home' && sections.find(section => section.tab === tab);
+      if (legacy) changePath(paths[legacy.tab], true);
+      showTab(legacy ? legacy.tab : page);
     };
     openSection();
+    window.addEventListener('pageshow', openSection);
     window.addEventListener('popstate', openSection);
-    return () => window.removeEventListener('popstate', openSection);
+    return () => {
+      window.removeEventListener('pageshow', openSection);
+      window.removeEventListener('popstate', openSection);
+    };
   }, []);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<{ id: string; admin: boolean; failed: boolean } | null>(null);
@@ -80,17 +94,6 @@ function AppContent() {
   const checkingRole = Boolean(user && role?.id !== user.id);
   const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
-  useEffect(() => {
-    if (loading || checkingRole || isAdmin) return;
-    const url = new URL(window.location.href);
-    const current = url.searchParams.get('account');
-    const target = sections.find(section => section.tab === activeTab)?.tab;
-    if (target) {
-      window.scrollTo(0, 0);
-      url.searchParams.set('account', target);
-    } else url.searchParams.delete('account');
-    if ((target ?? null) !== current) window.history.pushState(null, '', url);
-  }, [activeTab, loading, checkingRole, isAdmin]);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample' | 'unavailable'>('loading');
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
@@ -700,6 +703,12 @@ function AppContent() {
         )}
         {!isAdmin && sections.some(section => section.tab === page) && <AccountNav page={page} navigate={navigate} email={visitor?.email}/>}
         {!isAdmin && page === 'support' && <Support navigate={navigate}/>}
+        {!isAdmin && fitnessPages.includes(page as FitnessPage) && (visitor ?
+          <Fitness key={visitor.id + page} area={page as FitnessPage} navigate={navigate}/> :
+          <div className="p-12 text-center text-white"><button className="coaching-button" onClick={() => {
+            sessionStorage.setItem('saketh_auth_return_tab',page); login();
+          }}>Sign in with Google to continue</button></div>)}
+        {!isAdmin && page === 'admin' && <div className="p-32 text-center text-white">{visitor ? 'Administrator access required.' : <button className="coaching-button" onClick={login}>Administrator sign in</button>}</div>}
         {!isAdmin && page === 'dashboard' && <MemberDashboard key={visitor?.id} userId={visitor?.id} onNavigate={navigate} onLogin={() => {
           sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
           login();

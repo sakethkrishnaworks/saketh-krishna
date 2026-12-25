@@ -3,6 +3,7 @@ import test from 'node:test';
 
 const base = process.env.APP_TEST_URL || 'http://127.0.0.1:3001';
 const checks = [
+  ...['workouts','nutrition','messages','membership','reports','tickets','inbox'].map(area=>[area+' requires authentication','/api/fitness/'+area,null,401]),
   ['billing requires login', '/api/member/billing', null, 401],
   ['member dashboard requires login', '/api/member', null, 401],
   ['weight logging requires login', '/api/member/weights', {}, 401],

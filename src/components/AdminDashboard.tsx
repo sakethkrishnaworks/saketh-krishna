@@ -52,6 +52,8 @@ import { useToast } from './ToastProvider';
 import SmartImage from './SmartImage';
 import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
 import { TourSection } from './AdminWorkspace';
+import { changePath } from '../lib/pages';
+import { FitnessAdmin } from './Fitness';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -69,6 +71,7 @@ import {
 import { User } from '@supabase/supabase-js';
 
 type AdminSection =
+  | 'fitness'
   | 'members'
   | 'overview'
   | 'content'
@@ -89,6 +92,7 @@ interface AdminNavItem {
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
+  { id: 'fitness', label: 'Coaching desk', description: 'Plans, messages & tickets', icon: Dumbbell },
   { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
@@ -101,6 +105,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 ];
 
 const SECTION_META: Record<AdminSection, { title: string; description: string }> = {
+  fitness: { title: 'Coaching desk', description: 'Manage training, daily targets, renewals, conversations and support.' },
   members: { title: 'Member dashboards', description: 'Activate client programs after consultation and review their private weight and photo journals.' },
   overview: {
     title: 'Overview',
@@ -449,6 +454,16 @@ export default function AdminDashboard({
   const { toast, confirm } = useToast();
   const tourSection = React.useContext(TourSection);
   const [activeTab, setActiveTab] = useState<AdminSection>('overview');
+  useEffect(() => {
+    const sync = () => {
+      const match = ADMIN_NAV_ITEMS.find(item=>location.pathname==='/admin/'+item.id);
+      setActiveTab(match?.id ?? 'overview');
+      if (!match && location.pathname !== '/admin/preview') changePath('/admin',true);
+    };
+    sync();
+    window.addEventListener('popstate',sync);
+    return () => window.removeEventListener('popstate',sync);
+  }, []);
   const [trainingUnseen, setTrainingUnseen] = useState(0);
   const [trainingBookings, setTrainingBookings] = useState<TrainingBooking[]>([]);
   const [trainingLoading, setTrainingLoading] = useState(true);
@@ -491,6 +506,7 @@ export default function AdminDashboard({
   }, [activeTab]);
 
   const openSection = (section: AdminSection) => {
+    changePath('/admin/'+section);
     setActiveTab(section);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2034,6 +2050,7 @@ export default function AdminDashboard({
 
               {/* ------------------------------------------------ Site content */}
               {activeTab === 'members' && <MembersAdmin />}
+              {activeTab === 'fitness' && <FitnessAdmin/>}
               {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 
               {/* ------------------------------------------------- Diet plans */}

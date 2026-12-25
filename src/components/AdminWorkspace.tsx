@@ -2,6 +2,7 @@
 
 import { createContext, ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, Eye, LayoutDashboard, LogOut, X } from 'lucide-react';
+import { changePath } from '../lib/pages';
 import BrandMark from './BrandMark';
 import type { ActiveTab } from '../types';
 
@@ -16,6 +17,7 @@ const steps = [
   ['cookbooks', 'Manage the catalog', 'Add cookbook covers, prices and PDFs in Cookbooks. Use Coaching plans and Services for plans, courses and sessions.'],
   ['training', 'Run consultations', 'Choose a coach in Training to publish available times, check bookings, send meeting links and record attendance.'],
   ['members', 'Support your members', 'After a consultation, activate the client in Members. Review their weight entries, monthly photos and check-ins here.'],
+  ['fitness', 'Manage coaching', 'Choose a member in Coaching desk to set a schedule, targets and renewal date. Review monthly reports and reply to messages or tickets.'],
   ['preview', 'Check the published site', 'Choose Preview site to browse public pages without leaving this workspace. Return to Dashboard to continue where you left off.'],
 ] as const;
 
@@ -114,6 +116,13 @@ export default function AdminWorkspace({ userId, onLogout, children, renderPrevi
   const [preview, setPreview] = useState(false);
   const [page, setPage] = useState<ActiveTab>('home');
   const position = useRef(0);
+  const previousPath = useRef('/admin');
+  useEffect(() => {
+    const sync=()=>setPreview(location.pathname==='/admin/preview');
+    sync();
+    window.addEventListener('popstate',sync);
+    return ()=>window.removeEventListener('popstate',sync);
+  },[]);
   function navigate(next: ActiveTab) {
     if (!(next in previewPages)) return;
     setPage(next);
@@ -121,7 +130,8 @@ export default function AdminWorkspace({ userId, onLogout, children, renderPrevi
   }
   function switchView(next: boolean) {
     if (preview === next) return;
-    if (next) position.current = window.scrollY;
+    if (next) { position.current = window.scrollY; previousPath.current=location.pathname; }
+    changePath(next ? '/admin/preview' : previousPath.current);
     setPreview(next);
     requestAnimationFrame(() => window.scrollTo({ top: next ? 0 : position.current, behavior: 'instant' }));
   }

@@ -45,6 +45,8 @@ export function database(seed: Record<string, any[]>) {
         is(key: string, value: null) { filters.push(row => row[key] === value); return query; },
         eq(key: string, value: any) { filters.push(row => row[key] === value); return query; },
         in(key: string, values: any[]) { filters.push(row => values.includes(row[key])); return query; },
+        gte(key: string, value: any) { filters.push(row => row[key] >= value); return query; },
+        lte(key: string, value: any) { filters.push(row => row[key] <= value); return query; },
         lt(key: string, value: any) { filters.push(row => row[key] != null && row[key] < value); return query; },
         order(key: string, options?: { ascending?: boolean }) { ordering.push({ key, ascending: options?.ascending !== false }); return query; },
         limit(value: number) { limit = value; return query; },

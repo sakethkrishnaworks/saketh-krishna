@@ -11,6 +11,7 @@ export type ActiveTab =
   | 'library'
   | 'billing'
   | 'support'
+  | 'workouts' | 'nutrition' | 'messages' | 'membership' | 'reports' | 'tickets'
   | 'admin';
 
 export interface Subscriber {

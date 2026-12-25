@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
+import { Renewal } from './Fitness';
+import { Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, Ticket, BookOpen, CalendarDays, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
 import type { ActiveTab, PurchaseRecord } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { storePayments, type PaymentRecord } from '../lib/billing';
@@ -11,6 +12,12 @@ export const sections = [
   { tab: 'library', label: 'My Library', Icon: BookOpen },
   { tab: 'billing', label: 'Billing history', Icon: ReceiptText },
   { tab: 'dashboard', label: 'My training', Icon: CalendarDays },
+  { tab: 'workouts', label: 'Workouts', Icon: Dumbbell },
+  { tab: 'nutrition', label: 'Nutrition', Icon: Utensils },
+  { tab: 'reports', label: 'Progress', Icon: ChartLine },
+  { tab: 'membership', label: 'Membership', Icon: BadgeCheck },
+  { tab: 'messages', label: 'Messages', Icon: MessageCircle },
+  { tab: 'tickets', label: 'My tickets', Icon: Ticket },
   { tab: 'support', label: 'Help & support', Icon: LifeBuoy },
 ] as const;
 
@@ -31,7 +38,7 @@ export function AccountMenu({ navigate, logout }: { navigate: Navigate; logout: 
     <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-semibold text-white">
       <CircleUserRound size={16} className="hidden sm:block"/>Account<ChevronDown size={14}/>
     </button>
-    {open && <nav aria-label="Account shortcuts" className="absolute -right-16 top-12 w-56 rounded-2xl border border-white/15 bg-[#151515] p-2 shadow-xl sm:right-0">
+    {open && <nav aria-label="Account shortcuts" className="absolute -right-16 top-12 max-h-[72dvh] overflow-y-auto w-56 rounded-2xl border border-white/15 bg-[#151515] p-2 shadow-xl sm:right-0">
       {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => { setOpen(false); navigate(tab); }}
         className="flex w-full items-center gap-3 rounded-xl p-3 text-sm text-white hover:bg-white/10"><Icon size={17} color="#ff804c"/>{label}</button>)}
     <button className="w-full border-t border-white/15 p-3 text-left text-sm text-white/70" onClick={() => { setOpen(false); logout(); }}>Sign out</button>
@@ -45,12 +52,13 @@ export function AccountNav({ page, navigate, email }: { page: ActiveTab; navigat
       <span className="text-xs font-bold uppercase tracking-[.2em] text-[#ff804c]">My account</span>
       <span className="truncate text-sm text-white/65">{email}</span>
     </div>
-    <nav aria-label="My account" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 sm:grid-cols-4">
+    <nav aria-label="My account" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 sm:grid-cols-5">
       {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => { navigate(tab); window.scrollTo(0,0); }}
         aria-current={page === tab ? 'page' : undefined}
         className="flex min-h-12 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-white/75 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:text-black md:text-sm">
         <Icon size={16}/>{label}</button>)}
     </nav>
+    {email && <Renewal key={email} navigate={navigate}/>}
   </div>;
 }
 
@@ -76,6 +84,7 @@ export function Support({ navigate }: { navigate: Navigate }) {
         <button onClick={() => navigate(tab)} className="text-sm font-semibold text-[#ff804c]">{label} →</button>
       </details>)}</div>
       <aside className="rounded-2xl border border-white/10 bg-[#151515] p-6">
+        <button onClick={()=>navigate('tickets')} className="mb-6 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-black">Create or track a ticket →</button>
         <Mail color="#ff804c"/><h2 className="my-3 text-xl">Contact the team</h2>
         <a className="break-all text-sm underline underline-offset-4" href={emailLink(contact.email,'Account support')}>{contact.email}</a>
         <p className="mt-4 text-sm leading-6 text-white/65">For order issues, use the support link on your payment record. Never send passwords, OTPs or card details.</p>
