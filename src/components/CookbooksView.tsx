@@ -12,8 +12,6 @@ interface CookbooksViewProps {
   cookbooks: Cookbook[];
   onAddToCart: (product: PurchasableProduct) => void;
   onSubscribe: (email: string) => Promise<boolean>;
-  isSignedIn: boolean;
-  onLogin: () => void;
   isLoading?: boolean;
 }
 
@@ -21,8 +19,6 @@ export default function CookbooksView({
   cookbooks,
   onAddToCart,
   onSubscribe,
-  isSignedIn,
-  onLogin,
   isLoading,
 }: CookbooksViewProps) {
   const { content: site } = useSiteContent();
@@ -39,7 +35,7 @@ export default function CookbooksView({
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [addedItem, setAddedItem] = useState<string | null>(null);
-  const [authPrompt, setAuthPrompt] = useState<string>('');
+
 
   const filteredCookbooks =
     selectedCategory === 'all'
@@ -60,13 +56,6 @@ export default function CookbooksView({
   };
 
   const triggerAddToCart = (book: Cookbook) => {
-    if (!isSignedIn) {
-      setAuthPrompt('Sign in to add this cookbook to your library.');
-      onLogin();
-      return;
-    }
-
-    setAuthPrompt('');
     onAddToCart(cookbookToProduct(book));
     setAddedItem(book.id);
     window.setTimeout(() => setAddedItem(null), 1800);
@@ -111,12 +100,6 @@ export default function CookbooksView({
             {filteredCookbooks.length} {filteredCookbooks.length === 1 ? 'edition' : 'editions'}
           </p>
         </div>
-
-        {authPrompt && (
-          <div className="mt-6 border border-white/20 bg-white/[0.04] px-4 py-3 text-[11px] text-white/75">
-            {authPrompt}
-          </div>
-        )}
 
         <div
           className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3"

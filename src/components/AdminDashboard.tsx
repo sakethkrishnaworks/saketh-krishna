@@ -55,6 +55,7 @@ import { TourSection } from './AdminWorkspace';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
+import { summarizeSales } from '../lib/sales';
 import SiteContentAdmin from './SiteContentAdmin';
 import {
   TRAINING_UPDATED_EVENT,
@@ -416,6 +417,8 @@ interface AdminStatus {
   serviceRole: boolean;
   razorpayKey: boolean;
   razorpaySecret: boolean;
+  razorpayConnection: string;
+  webhookConfigured: boolean;
   razorpayMode: 'live' | 'test' | 'unset' | string;
   googleDrive: boolean;
   adminVerification: boolean;
@@ -621,8 +624,8 @@ export default function AdminDashboard({
   /* Analytics                                                          */
   /* ------------------------------------------------------------------ */
 
+  const { orders: paid, lines } = useMemo(() => summarizeSales(purchases), [purchases]);
   const analytics = useMemo(() => {
-    const paid = purchases.filter((purchase) => (purchase.status ?? 'paid') === 'paid');
     const totalRevenue = paid.reduce((sum, purchase) => sum + Number(purchase.amount_paid ?? 0), 0);
     const orderCount = paid.length;
     const unitsSold = paid.reduce((sum, purchase) => sum + Number(purchase.quantity ?? 1), 0);
@@ -642,7 +645,7 @@ export default function AdminDashboard({
               ? day.toLocaleDateString('en-US', { weekday: 'short' })
               : day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
           revenue: Math.round(rows.reduce((sum, purchase) => sum + Number(purchase.amount_paid ?? 0), 0)),
-          sales: rows.reduce((sum, purchase) => sum + Number(purchase.quantity ?? 1), 0),
+          sales: rows.length,
         });
       }
       return days;
@@ -651,8 +654,9 @@ export default function AdminDashboard({
     const productMap = new Map<string, { title: string; units: number; revenue: number }>();
     const cookbookSales = new Map<string, { units: number; revenue: number }>();
 
-    for (const purchase of paid) {
-      const key = purchase.product_id || purchase.cookbook_id || purchase.title || 'untitled';
+    for (const purchase of lines) {
+      if ((purchase.status ?? 'paid') !== 'paid') continue;
+      const key = [purchase.product_kind, purchase.product_id || purchase.cookbook_id || purchase.title].join(':');
       const existing = productMap.get(key) ?? {
         title: purchase.title || 'Untitled product',
         units: 0,
@@ -662,6 +666,7 @@ export default function AdminDashboard({
       existing.revenue += Number(purchase.amount_paid ?? 0);
       productMap.set(key, existing);
 
+      if (purchase.product_kind && purchase.product_kind !== 'cookbook') continue;
       const keys = new Set(
         [purchase.cookbook_id, purchase.product_id].filter(Boolean) as string[]
       );
@@ -692,7 +697,7 @@ export default function AdminDashboard({
       topProducts,
       cookbookSales,
     };
-  }, [purchases]);
+  }, [paid, lines]);
 
   const chartSeries = chartRange === 7 ? analytics.series7 : analytics.series30;
   const chartTotal = chartSeries.reduce(
@@ -744,8 +749,8 @@ export default function AdminDashboard({
 
   const handleExportRevenue = () => {
     const header =
-      'Order ID,Payment ID,Product,Kind,Qty,Amount,Currency,Purchased At,Status';
-    const rows = purchases.map((purchase) =>
+      'Order ID,Payment ID,Product,Kind,Qty,Allocated Amount,Currency,Purchased At,Status';
+    const rows = lines.map((purchase) =>
       [
         purchase.razorpay_order_id ?? '',
         purchase.razorpay_payment_id ?? '',
@@ -2633,9 +2638,16 @@ export default function AdminDashboard({
                                   : 'Not configured',
                           },
                           {
-                            label: 'Razorpay secret',
-                            ok: adminStatus.razorpaySecret,
-                            detail: 'Server-side signature verification',
+                            label: 'Razorpay connection',
+                            ok: adminStatus.razorpayConnection === 'connected',
+                            detail: adminStatus.razorpayConnection === 'connected' ? 'Razorpay accepted the server credentials'
+                              : adminStatus.razorpayConnection === 'rejected' ? 'Credentials rejected. Check the key pair and redeploy.'
+                              : !adminStatus.razorpaySecret ? 'Missing payment secret' : 'Unable to verify. Retry the check.',
+                          },
+                          {
+                            label: 'Payment webhook secret',
+                            ok: adminStatus.webhookConfigured,
+                            detail: 'Provider registration and delivery must be checked in Razorpay',
                           },
                           {
                             label: 'Google Drive',

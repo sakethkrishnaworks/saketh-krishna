@@ -1,3 +1,4 @@
+import { paymentKeys, checkPaymentConnection } from '../../../../src/lib/razorpayServer';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
@@ -74,8 +75,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
-  const schema = await checkSchema();
+  const { keyId: razorpayKey, keySecret } = paymentKeys();
+  const [schema, razorpayConnection] = await Promise.all([checkSchema(), checkPaymentConnection()]);
   const missingTables = schema
     .filter((check) => check.status !== 'ok')
     .map((check) => check.table);
@@ -88,7 +89,9 @@ export async function GET(request: Request) {
       supabaseAnonKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
       serviceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
       razorpayKey: Boolean(razorpayKey),
-      razorpaySecret: Boolean(process.env.RAZORPAY_KEY_SECRET),
+      razorpaySecret: Boolean(keySecret),
+      razorpayConnection,
+      webhookConfigured: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET?.trim()),
       razorpayMode: razorpayKey.startsWith('rzp_live_')
         ? 'live'
         : razorpayKey.startsWith('rzp_test_')

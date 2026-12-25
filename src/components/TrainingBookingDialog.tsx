@@ -458,6 +458,7 @@ export default function TrainingBookingDialog({
       }
 
       await new Promise<void>((resolve, reject) => {
+        let verifying = false;
         let settled = false;
 
         const finish = () => {
@@ -467,7 +468,7 @@ export default function TrainingBookingDialog({
         };
 
         const options = {
-          key: order.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          key: order.key_id,
           amount: order.amount,
           currency: order.currency,
           order_id: order.order_id,
@@ -480,6 +481,8 @@ export default function TrainingBookingDialog({
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            verifying = true;
+            setError('');
             try {
               const verifyResponse = await authedFetch('/api/training/verify', {
                 method: 'POST',
@@ -517,6 +520,7 @@ export default function TrainingBookingDialog({
           },
           modal: {
             ondismiss: () => {
+              if (settled || verifying) return;
               void releasePendingBooking(order.booking_id);
               setPaymentMessage('Payment cancelled. Your consultation slot was released.');
               finish();
@@ -526,9 +530,8 @@ export default function TrainingBookingDialog({
 
         const razorpay = new window.Razorpay(options);
         razorpay.on('payment.failed', (failure) => {
-          void releasePendingBooking(order.booking_id);
-          setError(failure.error?.description || 'Payment failed. Please try another method.');
-          finish();
+          // Checkout can retry on the same order. Keep the reservation until dismissal.
+          if (!verifying) setError(failure.error?.description || 'Payment failed. Please try another method.');
         });
         razorpay.open();
       });

@@ -62,6 +62,8 @@ export async function POST(request: NextRequest) {
 
   if (!released) return fail('This booking has already been processed and cannot be released.', 409);
 
+  if (booking.reserved_until) return NextResponse.json({ released: true }, { headers: { 'Cache-Control': 'private, no-store' } });
+
   const bookingCoach = normalizeCoachId(
     booking.coach_id,
     booking.package_id === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash'

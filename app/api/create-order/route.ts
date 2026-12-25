@@ -1,3 +1,4 @@
+import { paymentKeys } from '../../../src/lib/razorpayServer';
 import { cartNotes, KIND_TABLES } from '../../../src/lib/orderNotes';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
@@ -70,6 +71,14 @@ export async function POST(request: NextRequest) {
       items.push({ id: item.id, kind, quantity });
     }
 
+    const books = items.filter(item => item.kind === 'cookbook').map(item => item.id);
+    if (books.length) {
+      const { data: owned, error } = await supabase.from('purchases').select('cookbook_id')
+        .eq('user_id', userData.user.id).eq('status', 'paid').in('cookbook_id', books).limit(1);
+      if (error) return NextResponse.json({ error: 'Could not check your library. Please try again.' }, { status: 503 });
+      if (owned?.length) return NextResponse.json({ error: 'Remove cookbooks already in My Library before checkout.' }, { status: 409 });
+    }
+
     const rowsByKind = new Map<string, Map<string, { id: string; title: string; price: unknown }>>();
     for (const item of items) {
       if (rowsByKind.has(item.kind)) continue;
@@ -119,8 +128,7 @@ export async function POST(request: NextRequest) {
       return badRequest('Order amount must be valid and at least ₹1.00.');
     }
 
-    const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const { keyId, keySecret } = paymentKeys();
     if (!keyId || !keySecret) {
       return NextResponse.json({ error: 'Checkout is temporarily unavailable.' }, { status: 503 });
     }
@@ -147,6 +155,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       order_id: order.id,
+      key_id: keyId,
       amount: order.amount,
       currency: order.currency,
       receipt: order.receipt,

@@ -35,6 +35,10 @@ for (const kind of ['cookbook', 'diet', 'coaching', 'consultation', 'course']) {
       assert.equal(confirmation.status, 200);
       assert.equal((await confirmation.json()).recorded, true);
     }
+    if (kind === 'cookbook') {
+      const duplicate = await create.POST(request({ items: [{ id: 'product', kind, quantity: 1 }] }));
+      assert.equal(duplicate.status, 409);
+    }
     assert.equal(db.tables.purchases.length, 1);
     assert.equal(db.tables.purchases[0].user_id, 'buyer');
     assert.equal(db.tables.purchases[0].product_kind, kind);

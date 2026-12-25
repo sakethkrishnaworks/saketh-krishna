@@ -195,11 +195,6 @@ export default function CoachingView({
   };
 
   const handleAddProduct = (product: PurchasableProduct) => {
-    if (!isSignedIn) {
-      setAuthPrompt('Please sign in to purchase.');
-      onLogin();
-      return;
-    }
     onAddToCart(product);
   };
 

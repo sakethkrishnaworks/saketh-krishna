@@ -15,6 +15,7 @@ import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
 import TestimonialsView from './components/TestimonialsView';
 import ConsultationView from './components/ConsultationView';
+import ScrollButton from './components/ScrollButton';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import PurchaseLibraryView from './components/PurchaseLibraryView';
@@ -34,12 +35,12 @@ import {
 } from './data';
 import { isAuthorizedAdminEmail } from './lib/admins';
 import { normalizeCookbook, normalizeEvent, normalizePurchase } from './lib/normalize';
-import { normalizeCartItems } from './lib/products';
+import { normalizeCartItems, mergeCart, cookbookToProduct, dietPlanToProduct, coachingPlanToProduct, consultationToProduct, courseToProduct } from './lib/products';
 import { User } from '@supabase/supabase-js';
 
 function cartStorageKey(userId?: string | null): string {
   // Carts are scoped per account so a shared browser can't leak items between
-  // two signed-in users. Anonymous browsing keeps the shared guest cart.
+  // two signed-in users. Guest selections stay in session storage for this tab.
   return userId ? `saketh_cart_${userId}` : 'saketh_cart';
 }
 
@@ -69,7 +70,7 @@ function AppContent() {
   const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
-  const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample'>('loading');
+  const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample' | 'unavailable'>('loading');
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // State synchronized with Supabase
@@ -83,7 +84,15 @@ function AppContent() {
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [isPurchasesLoading, setIsPurchasesLoading] = useState<boolean>(true);
 
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [savedItems, setCartItems] = useState<CartItem[]>([]);
+  const catalog = new Map([
+    ...cookbooks.map(cookbookToProduct), ...dietPlans.map(dietPlanToProduct),
+    ...coachingPlans.map(coachingPlanToProduct), ...consultations.map(consultationToProduct),
+    ...courses.map(courseToProduct),
+  ].map(product => [product.kind + ':' + product.id, product]));
+  const cartItems = savedItems.map(({product, quantity}) => ({
+    product: catalog.get(product.kind + ':' + product.id) ?? product, quantity,
+  }));
 
   const refreshCatalog = useCallback(() => {
     setCatalogRefreshKey((key) => key + 1);
@@ -190,10 +199,8 @@ function AppContent() {
     }
   }, [user?.id]);
 
-  // Sync catalog state with Supabase. The storefront must still render when the
-  // backend is unreachable (stale project URL, offline preview, paused project),
-  // so one failed probe falls back to the bundled sample catalog instead of
-  // firing six failing queries and leaving every list empty.
+  // Bundled samples are for offline development, never a production checkout.
+  const allowSamples = process.env.NODE_ENV === 'development';
   useEffect(() => {
     let cancelled = false;
 
@@ -201,6 +208,11 @@ function AppContent() {
       const reachable = await probeSupabase();
       if (cancelled) return;
 
+      if (!reachable && !allowSamples) {
+        setCatalogSource('unavailable');
+        setIsCatalogLoading(false);
+        return;
+      }
       if (!reachable) {
         setCookbooks(COOKBOOKS_DATA);
         setEvents(EVENTS_DATA);
@@ -245,7 +257,7 @@ function AppContent() {
       ): T[] {
         if (result.error) {
           failures.push(label);
-          return fallback;
+          return allowSamples ? fallback : [];
         }
         return (result.data ?? []).map(normalize);
       }
@@ -260,8 +272,8 @@ function AppContent() {
       setIsCatalogLoading(false);
 
       if (failures.length > 0) {
-        setCatalogSource('sample');
-        console.info(`[catalog] Live data unavailable for ${failures.join(', ')}; using bundled sample content.`);
+        setCatalogSource(allowSamples ? 'sample' : 'unavailable');
+        console.info(`[catalog] Live data unavailable for ${failures.join(', ')}.`);
       } else {
         setCatalogSource('live');
       }
@@ -345,8 +357,15 @@ function AppContent() {
   useEffect(() => {
     const key = cartStorageKey(user?.id);
     try {
-      const savedCart = localStorage.getItem(key);
-      setCartItems(savedCart ? normalizeCartItems(JSON.parse(savedCart)) : []);
+      const guest = normalizeCartItems(JSON.parse(sessionStorage.getItem(cartStorageKey()) || '[]'));
+      const account = user?.id ? normalizeCartItems(JSON.parse(localStorage.getItem(key) || '[]')) : [];
+      const restored = mergeCart(account, guest);
+      setCartItems(restored);
+      if (user?.id && guest.length) {
+        localStorage.setItem(key, JSON.stringify(restored));
+        sessionStorage.removeItem(cartStorageKey());
+        setIsCartOpen(true);
+      }
     } catch (e) {
       console.error('Failed to parse cart items:', e);
       setCartItems([]);
@@ -408,30 +427,21 @@ function AppContent() {
 
   const handleSaveCart = (updatedCart: CartItem[]) => {
     setCartItems(updatedCart);
-    localStorage.setItem(cartStorageKey(user?.id), JSON.stringify(updatedCart));
+    try {
+      (user?.id ? localStorage : sessionStorage).setItem(cartStorageKey(user?.id), JSON.stringify(updatedCart));
+    } catch {
+      toast('Allow browser storage to keep your cart through sign-in.', 'warning');
+    }
   };
 
   const handleAddToCart = (product: PurchasableProduct) => {
-    if (!user) {
-      handleLogin();
+    if (product.kind === 'cookbook' && purchases.some(row =>
+      row.cookbook_id === product.id && row.status === 'paid' && row.user_id === user?.id)) {
+      toast('You already own this cookbook. Open it in My Library.', 'info');
+      setActiveTab('library');
       return;
     }
-
-    const existingIndex = cartItems.findIndex(
-      (item) => item.product.kind === product.kind && item.product.id === product.id
-    );
-    let updatedCart: CartItem[];
-
-    if (existingIndex > -1) {
-      // Immutable update — never mutate the existing state object.
-      updatedCart = cartItems.map((item, index) =>
-        index === existingIndex ? { ...item, quantity: item.quantity + 1 } : item
-      );
-    } else {
-      updatedCart = [...cartItems, { product, quantity: 1 }];
-    }
-
-    handleSaveCart(updatedCart);
+    handleSaveCart(mergeCart(cartItems, [{product, quantity: 1}]));
     setIsCartOpen(true);
   };
 
@@ -624,7 +634,7 @@ function AppContent() {
             onAddToCart={add}
             userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
             userEmail={visitor?.email || ''}
-            isDemo={catalogSource !== 'live'}
+            isDemo={catalogSource === 'sample'}
             onPreviewBooking={isAdmin ? previewNotice : undefined}
             isCatalogLoading={isCatalogLoading}
           />
@@ -634,8 +644,6 @@ function AppContent() {
             cookbooks={cookbooks}
             onAddToCart={add}
             onSubscribe={subscribe}
-            isSignedIn={Boolean(visitor)}
-            onLogin={login}
             isLoading={isCatalogLoading}
           />
         )}
@@ -684,6 +692,7 @@ function AppContent() {
         )}
       </main>
       <Footer onNavigate={navigate} onSubscribe={subscribe} />
+      <ScrollButton />
     </>
   );
 
@@ -727,11 +736,18 @@ function AppContent() {
         </div>
       )}
 
+      {catalogSource === 'unavailable' && (
+        <div role="status" className="fixed bottom-5 left-4 z-[85] max-w-[70vw] rounded-xl bg-neutral-900 p-4 text-sm text-white">
+          Some catalog items are unavailable. <button className="underline" onClick={refreshCatalog}>Retry</button>
+        </div>
+      )}
       <DailyCheckin userId={user?.id} />
 
       {renderPage(activeTab, setActiveTab)}
 
       <CartDrawer
+        key={user?.id || 'guest'}
+        onRefreshCatalog={refreshCatalog}
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}

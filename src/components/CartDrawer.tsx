@@ -11,6 +11,7 @@ import SmartImage from './SmartImage';
 import BrandMark from './BrandMark';
 
 interface CartDrawerProps {
+  onRefreshCatalog: () => void;
   isOpen: boolean;
   onClose: () => void;
   cartItems: CartItem[];
@@ -26,6 +27,7 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({
+  onRefreshCatalog,
   isOpen,
   onClose,
   cartItems,
@@ -126,14 +128,16 @@ export default function CartDrawer({
       }
 
       if (Number(order.amount) !== rupeesToPaise(total)) {
+        onRefreshCatalog();
         await refresh();
         throw new Error('The price changed. Review your cart and try again.');
       }
 
       // 2. Open the Razorpay Standard Checkout modal.
       await new Promise<void>((resolve, reject) => {
+        let verifying = false;
         const options = {
-          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          key: order.key_id,
           amount: order.amount,
           currency: order.currency,
           order_id: order.order_id,
@@ -142,6 +146,8 @@ export default function CartDrawer({
           prefill: { name: userName, email: userEmail },
           theme: { color: '#080808' },
           handler: async (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
+            verifying = true;
+            setCheckoutError('');
             try {
               // 3. Verify the signature server-side.
               const verifyResponse = await authedFetch('/api/verify-payment', {
@@ -178,6 +184,7 @@ export default function CartDrawer({
           },
           modal: {
             ondismiss: () => {
+              if (verifying) return;
               setCheckoutError('Payment cancelled. Your cart is saved.');
               resolve();
             },
@@ -186,8 +193,7 @@ export default function CartDrawer({
 
         const razorpay = new window.Razorpay(options);
         razorpay.on('payment.failed', (failure: { error: { description?: string } }) => {
-          setCheckoutError(failure.error?.description || 'Payment failed. Please try another method.');
-          resolve();
+          if (!verifying) setCheckoutError(failure.error?.description || 'Payment failed. Please try another method.');
         });
         razorpay.open();
       });
@@ -293,6 +299,7 @@ export default function CartDrawer({
                       </button>
                     </div>
                     <div className="flex justify-between items-center">
+                      {item.product.kind === 'cookbook' ? <span className="text-xs text-white/60">Digital edition</span> :
                       <div className="flex items-center bg-[#080808] rounded-lg border border-[#262626]">
                         <button onClick={() => onUpdateQuantity(item.product.kind, item.product.id, -1)}
                           className="px-2 py-1 text-[#a3a3a3] hover:text-white transition-colors">
@@ -303,7 +310,7 @@ export default function CartDrawer({
                           className="px-2 py-1 text-[#a3a3a3] hover:text-white transition-colors">
                           <Plus className="w-3 h-3" />
                         </button>
-                      </div>
+                      </div>}
                       <span className="font-serif text-sm font-bold text-white">
                         ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
                       </span>

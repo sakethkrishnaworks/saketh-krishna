@@ -72,3 +72,13 @@ export function normalizeCartItems(raw: unknown): CartItem[] {
   }
   return out;
 }
+
+export function mergeCart(account: CartItem[], guest: CartItem[]) {
+  const merged = new Map<string, CartItem>();
+  for (const { product, quantity } of [...account, ...guest]) {
+    const key = product.kind + ':' + product.id;
+    const count = quantity + (merged.get(key)?.quantity ?? 0);
+    merged.set(key, { product, quantity: product.kind === 'cookbook' ? 1 : Math.min(100, count) });
+  }
+  return [...merged.values()];
+}

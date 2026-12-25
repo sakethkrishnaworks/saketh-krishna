@@ -1,3 +1,4 @@
+import { paymentKeys } from '../../../../src/lib/razorpayServer';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { validFee } from '../../../../src/lib/consultation';
@@ -31,8 +32,7 @@ export async function POST(request: NextRequest) {
   const supabase = createServerClient(true);
   if (!supabase) return fail('Refunds are temporarily unavailable.', 503);
 
-  const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const { keyId, keySecret } = paymentKeys();
 
   const body = (await request.json().catch(() => null)) as RefundBody | null;
   const bookingId = typeof body?.bookingId === 'string' ? body.bookingId.trim() : '';

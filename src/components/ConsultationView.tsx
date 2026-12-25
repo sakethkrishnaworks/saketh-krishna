@@ -756,10 +756,6 @@ export default function ConsultationView({
   };
 
   const addProduct = (product: PurchasableProduct) => {
-    if (!isSignedIn) {
-      onLogin();
-      return;
-    }
     onAddToCart(product);
   };
 

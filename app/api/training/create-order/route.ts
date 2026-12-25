@@ -1,3 +1,4 @@
+import { paymentKeys } from '../../../../src/lib/razorpayServer';
 import { consultationTitle, parseServices } from '../../../../src/lib/sakethServices';
 import { validFee } from '../../../../src/lib/consultation';
 import { randomUUID } from 'crypto';
@@ -75,8 +76,7 @@ export async function POST(request: NextRequest) {
     return fail('Consultation payments are temporarily unavailable.', 503);
   }
 
-  const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const { keyId, keySecret } = paymentKeys();
   if (!keyId || !keySecret) {
     return fail('Consultation payments are temporarily unavailable.', 503);
   }
@@ -188,7 +188,10 @@ export async function POST(request: NextRequest) {
   }
 
   const bookingId = `trn_${randomUUID()}`;
+  const atomic = process.env.TRAINING_ATOMIC_HOLDS === 'true';
+  const holdExpiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
   const bookingRow: Record<string, unknown> = {
+    ...(atomic ? { reserved_until: holdExpiresAt } : {}),
     id: bookingId,
     user_id: userId,
     coach_id: coachId,
@@ -213,6 +216,10 @@ export async function POST(request: NextRequest) {
     const result = await supabase.from('training_bookings').insert(bookingRow);
     insertError = result.error;
     if (!insertError) break;
+    if (atomic) {
+      if (insertError.code === 'P0001') return fail('Slot no longer available. Please choose another time.', 409);
+      break;
+    }
 
     let stripped = false;
     if ('client_email' in bookingRow && missingColumn(insertError, 'client_email')) {
@@ -236,19 +243,20 @@ export async function POST(request: NextRequest) {
     return fail('Could not create the booking. Please try again.', 500);
   }
 
-  // Atomic hold: only succeeds while the slot is still open.
-  const holdExpiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
-  const { data: held, error: holdError } = await supabase
-    .from('training_slots')
-    .update({ status: 'held', hold_expires_at: holdExpiresAt })
-    .eq('id', slotId)
-    .eq('status', 'open')
-    .select('id')
-    .maybeSingle();
+  // Older schemas use a conditional update until the reservation trigger is installed.
+  if (!atomic) {
+    const { data: held, error: holdError } = await supabase
+      .from('training_slots')
+      .update({ status: 'held', hold_expires_at: holdExpiresAt })
+      .eq('id', slotId)
+      .eq('status', 'open')
+      .select('id')
+      .maybeSingle();
 
-  if (holdError || !held) {
-    await supabase.from('training_bookings').delete().eq('id', bookingId);
-    return fail('That consultation slot has just been taken. Please choose another time.', 409);
+    if (holdError || !held) {
+      await supabase.from('training_bookings').delete().eq('id', bookingId);
+      return fail('That consultation slot has just been taken. Please choose another time.', 409);
+    }
   }
 
   try {
@@ -284,9 +292,9 @@ export async function POST(request: NextRequest) {
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {
-    console.error('Training deposit order creation failed:', error);
-    await supabase.from('training_slots').update({ status: 'open', hold_expires_at: null }).eq('id', slotId).eq('status', 'held');
-    await supabase.from('training_bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+    console.error('Training deposit order creation failed:', Number((error as { statusCode?: number })?.statusCode) || 'unavailable');
+    if (!atomic) await supabase.from('training_slots').update({ status: 'open', hold_expires_at: null }).eq('id', slotId).eq('status', 'held').eq('hold_expires_at', holdExpiresAt);
+    await supabase.from('training_bookings').update({ status: 'cancelled' }).eq('id', bookingId).eq('status', 'pending_payment');
     return fail('Could not start the consultation payment. Please try again.', 500);
   }
 }

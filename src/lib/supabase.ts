@@ -94,8 +94,11 @@ async function checkSupabaseReachability(): Promise<boolean> {
     }
 }
 
-/** One probe per page load. A false result means the backend is unreachable. */
+/** Share in-flight probes. Allow a retry after a transient outage. */
 export function probeSupabase(): Promise<boolean> {
-    if (!supabaseReachability) supabaseReachability = checkSupabaseReachability();
+    if (!supabaseReachability) supabaseReachability = checkSupabaseReachability().then(ok => {
+        if (!ok) supabaseReachability = null;
+        return ok;
+    });
     return supabaseReachability;
 }
