@@ -1,6 +1,7 @@
 'use client';
 
-import {useEffect,useState,type FormEvent} from 'react';
+import {useLiveUpdates} from '../lib/useLiveUpdates';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {ActiveTab} from '../types';
 import {fitnessPages,type FitnessPage} from '../lib/pages';
 import {memberRequest} from '../lib/memberApi';
@@ -25,6 +26,7 @@ function PlanEditor({data,save}:{data:FitnessData;save:Save}){
       <label>Reminder lead time (days)<input type="number" min="0" max="90" value={plan.remind} onChange={e=>set({...plan,remind:Number(e.target.value)})}/></label>
       {metrics.map(([k,label,u])=><label key={k}>Daily {label.toLowerCase()} ({u})<input type="number" min="0" value={plan[k]||''} placeholder="No target" onChange={e=>set({...plan,[k]:Number(e.target.value)})}/></label>)}
     </div>
+    <label className="!flex items-center gap-2"><input type="checkbox" checked={plan.emailReminder!==false} onChange={e=>set({...plan,emailReminder:e.target.checked})}/>Email once per renewal date during the reminder window</label>
     <label>Renewal instructions<textarea value={plan.note} maxLength={1000} onChange={e=>set({...plan,note:e.target.value})}/></label>
     <h3>Repeating weekly schedule</h3><p>Assign one or more exercises per day. Use YouTube, Vimeo or Google Drive for optional video links.</p>
     {plan.exercises.map((e,i)=><fieldset key={i} className="fk-grid">
@@ -71,6 +73,8 @@ function Journal({area,data,save}:{area:FitnessPage;data:FitnessData;save:Save})
 
 function Conversation({posts,tickets,admin,save}:{posts:Post[];tickets:boolean;admin:boolean;save:Save}){
   const [selected,select]=useState('');
+  const log=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[selected,posts.at(-1)?.id]);
   const threads=[...new Map(posts.map(p=>[p.ticket,p])).values()].sort((a,b)=>b.date.localeCompare(a.date));
   const thread=threads.find(p=>p.ticket===selected);
   async function send(e:FormEvent<HTMLFormElement>){
@@ -83,7 +87,7 @@ function Conversation({posts,tickets,admin,save}:{posts:Post[];tickets:boolean;a
     {tickets && <><h3>{threads.length} support {threads.length===1?'ticket':'tickets'}</h3>
       <div className="fk-actions">{!admin && <button aria-pressed={!selected} onClick={()=>select('')}>New ticket</button>}
       {threads.map(t=><button key={t.id} aria-pressed={t.ticket===selected} onClick={()=>select(t.ticket)}>{t.subject} · {t.status}</button>)}</div></>}
-    <div className="fk-thread" ref={node=>{ if(node)node.scrollTop=node.scrollHeight; }}>
+    <div className="fk-thread" role="log" aria-live="polite" ref={log}>
       {posts.filter(p=>!tickets||p.ticket===selected).map(p=><article className={p.author===(admin?'Team':'Member')?'mine':''} key={p.id}>
         <small>{p.author} · {new Date(p.date).toLocaleString('en-IN')} {p.status && ' · '+p.status}</small><p>{p.text}</p>
       </article>)}
@@ -127,12 +131,19 @@ export default function Fitness({area,member,navigate}:{area:FitnessPage;member?
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const [version,refresh]=useState(0);
+  const cursor=useRef('');
+  const conversation=area==='tickets'||area==='messages';
+  const online=useLiveUpdates(data?.topic,()=>refresh(n=>n+1));
   const url='/api/fitness/'+area+'?month='+month+(member?'&member='+encodeURIComponent(member):'');
   useEffect(()=>{
     const controller=new AbortController();
     setError('');
-    memberRequest<FitnessData>(url,{signal:controller.signal}).then(result=>{
-      if(!controller.signal.aborted)setData(result);
+    const after=conversation && cursor.current?'&after='+encodeURIComponent(cursor.current):'';
+    memberRequest<FitnessData>(url+after,{signal:controller.signal}).then(result=>{
+      if(controller.signal.aborted)return;
+      cursor.current=result.cursor||'';
+      setData(previous=>result.incremental && previous ?
+        {...result,posts:[...previous.posts,...result.posts].slice(-100)} : result);
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
     return ()=>controller.abort();
   },[url,version]);
@@ -148,7 +159,7 @@ export default function Fitness({area,member,navigate}:{area:FitnessPage;member?
   return <div className="fk-space">
     <div className="fk-actions"><h2 className="mr-auto">{titles[area]}</h2>
       {area==='reports' && <input aria-label="Report month" type="month" value={month} max={memberToday().slice(0,7)} onChange={e=>{if(e.target.value && e.target.value!==month){setMonth(e.target.value);setData(undefined);}}}/>}
-      <button disabled={busy} onClick={()=>refresh(n=>n+1)}><RefreshCw size={16}/>Refresh</button>
+      {conversation && data?<small className={online?'text-green-300':''}>{online?'● Live':'Connecting · automatic sync'}</small>:<button disabled={busy} onClick={()=>refresh(n=>n+1)}><RefreshCw size={16}/>Refresh</button>}
     </div>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {data && ['workouts','nutrition'].includes(area) && <p>{data.program} · {data.name} {data.plan.coach && ' · Coach '+data.plan.coach}</p>}
@@ -182,8 +193,10 @@ export function Renewal({navigate}:{navigate:(tab:ActiveTab)=>void}){
   return label?<button className="mt-3 w-full rounded-xl bg-[#ff804c] p-3 text-sm font-bold text-black" onClick={()=>navigate('membership')}>{label} · Review renewal →</button>:null;
 }
 
-type Inbox={threads:{member:string;latest:Post}[];more:boolean};
+type Inbox={topic:string;threads:{member:string;latest:Post}[];more:boolean};
 export function FitnessAdmin(){
+  const [setup,setSetup]=useState<{ready:boolean;issue?:string}>();
+  useEffect(()=>{void memberRequest<{ready:boolean;issue?:string}>('/api/renewals').then(setSetup).catch(()=>setSetup({ready:false,issue:'Unable to check email service'}));},[]);
   const [members,setMembers]=useState<CoachingMember[]>([]);
   const [member,choose]=useState('');
   const [area,open]=useState<FitnessPage>('membership');
@@ -192,22 +205,30 @@ export function FitnessAdmin(){
   const [inbox,setInbox]=useState<Inbox>();
   const [error,setError]=useState('');
   const messages=area==='messages'||area==='tickets';
+  const live=useLiveUpdates(messages?inbox?.topic:undefined,()=>refresh(n=>n+1));
   useEffect(()=>{
     const controller=new AbortController();
     const signal=controller.signal;
-    setError('');setInbox(undefined);
+    setError('');
     memberRequest<{members:CoachingMember[]}>('/api/admin/members',{signal}).then(d=>{if(!signal.aborted)setMembers(d.members);}).catch(e=>{if(!signal.aborted)setError(e.message);});
-    if(messages)memberRequest<Inbox>('/api/fitness/inbox?page='+page+'&channel='+area,{signal}).then(d=>{if(!signal.aborted)setInbox(d);}).catch(e=>{if(!signal.aborted)setError(e.message);});
+    return ()=>controller.abort();
+  },[]);
+  useEffect(()=>{setInbox(undefined);},[page,area]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const signal=controller.signal;
+    if(messages)memberRequest<Inbox>('/api/fitness/inbox?page='+page+'&channel='+area,{signal}).then(d=>{if(!signal.aborted){setInbox(d);setError('');}}).catch(e=>{if(!signal.aborted)setError(e.message);});
     return ()=>controller.abort();
   },[version,page,area]);
   return <div className="fk-space">
     <div className="fk-actions">{fitnessPages.map(tab=><button key={tab} aria-pressed={tab===area} onClick={()=>{open(tab);setPage(0);}}>{tab==='membership'?'Edit program & renewal':titles[tab]}</button>)}</div>
+    {area==='membership' && setup && <p>Renewal email · {setup.ready?'Configured · daily check at 9:47 am IST':setup.issue}</p>}
     <label>Member<select value={member} onChange={e=>choose(e.target.value)}><option value="">Choose a member</option>
       {members.map(m=><option key={m.user_id} value={m.user_id}>{m.display_name} · {m.email}</option>)}
       {member&&!members.some(m=>m.user_id===member)&&<option value={member}>Account {member.slice(0,8)}</option>}
     </select></label>
     {error && <p role="alert">{error}</p>}
-    {messages && <div className="fk-panel"><div className="fk-actions"><h3>Inbox</h3><button onClick={()=>refresh(n=>n+1)}>Refresh inbox</button></div>
+    {messages && <div className="fk-panel"><div className="fk-actions"><h3>Inbox</h3>{inbox?<small>{live?'● Live':'Connecting · automatic sync'}</small>:<button onClick={()=>refresh(n=>n+1)}>Retry</button>}</div>
       {inbox?.threads.length===0&&<p>No conversations yet.</p>}
       {inbox?.threads.map(({member:id,latest})=><button key={id} className="w-full" aria-pressed={member===id} onClick={()=>choose(id)}>
         {members.find(m=>m.user_id===id)?.display_name || 'Account '+id.slice(0,8)} · {latest?.subject||latest?.text.slice(0,55)} · {latest?.status||latest?.author}

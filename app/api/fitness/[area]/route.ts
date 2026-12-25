@@ -1,3 +1,4 @@
+import {liveTopic, notifyConversation} from '../../../../src/lib/conversationServer';
 import { NextResponse } from 'next/server';
 import { authenticateMember, memberError, MEMBER_PRIVATE_HEADERS } from '../../../../src/lib/memberServer';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
@@ -53,7 +54,8 @@ async function handle(req:Request, {params}:Context) {
       const latest=await files<Post>(channel+'/'+member,1);
       return {member,latest:latest[0]};
     }));
-    return json({threads,more:names.length>20});
+    threads.sort((a,b)=>(b.latest?.date||'').localeCompare(a.latest?.date||''));
+    return json({threads,more:names.length>20,topic:liveTopic(channel,'inbox')});
   }
   if(!fitnessPages.some(p=>p===area)) return memberError('Unknown section.',404);
   const ticket=area==='tickets';
@@ -85,9 +87,20 @@ async function handle(req:Request, {params}:Context) {
       }
     }
     const post:Post={id:ref,date:new Date(timestamp).toISOString(),author:admin?'Team':'Member',text:body.text.trim(),ticket:ticketId,subject,status};
-    return save(folder+'/'+timestamp+'-'+ref+'.json',post,false);
+    const response=await save(folder+'/'+timestamp+'-'+ref+'.json',post,false);
+    await notifyConversation(db,area,id);
+    return response;
   }
-  if(conversation)return json({posts:await files<Post>(folder,100),today,plan:emptyPlan});
+  if(conversation){
+    const topic=liveTopic(area,id);
+    const names=await list(folder,100);
+    const cursor=query.get('after');
+    const index=cursor?names.indexOf(cursor):-1;
+    const batch=index<0?names:names.slice(0,index);
+    const posts:Post[]=[];
+    for(let i=0;i<batch.length;i+=8)posts.push(...await Promise.all(batch.slice(i,i+8).map(n=>read<Post>(folder+'/'+n))));
+    return json({topic,posts:posts.reverse(),cursor:names[0]||'',incremental:index>=0,today,plan:emptyPlan});
+  }
   const {data:member,error}=await db.from('coaching_members').select('*').eq('user_id',id).maybeSingle();
   if(error) throw error;
   if(!member) return memberError('Your coach can activate this space after your consultation.',403);

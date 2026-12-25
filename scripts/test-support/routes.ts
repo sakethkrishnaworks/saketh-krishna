@@ -49,6 +49,7 @@ export function database(seed: Record<string, any[]>) {
         lte(key: string, value: any) { filters.push(row => row[key] <= value); return query; },
         lt(key: string, value: any) { filters.push(row => row[key] != null && row[key] < value); return query; },
         order(key: string, options?: { ascending?: boolean }) { ordering.push({ key, ascending: options?.ascending !== false }); return query; },
+        range(start: number, end: number) { limit = end+1; if(start!==0)throw Error('Unsupported fixture offset'); return query; },
         limit(value: number) { limit = value; return query; },
         single() { single = true; return query; },
         maybeSingle() { single = true; return query; },

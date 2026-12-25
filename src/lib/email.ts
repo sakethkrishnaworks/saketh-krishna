@@ -297,3 +297,24 @@ export async function sendNewBookingAdminEmail(
     replyTo: booking.clientEmail || undefined,
   });
 }
+
+export function renewalSetup(){
+  if(!emailConfigured())return 'Missing RESEND_API_KEY';
+  if(!process.env.RESEND_FROM_EMAIL?.trim() || /@resend\.dev\b/i.test(fromAddress()))return 'Set RESEND_FROM_EMAIL to a verified sender';
+  return null;
+}
+
+export async function sendRenewalEmail(to:string,end:string,key:string){
+  const resend=client();
+  if(!resend || renewalSetup())return false;
+  const subject='Your Fit Kaizen membership ends on '+dateLabel(end);
+  const url='https://www.fitkaizen.in/account/membership';
+  const text=subject+'. Review your membership and message your coach about renewal: '+url;
+  const html=shell(subject,`<h1 style="font-size:24px">${esc(subject)}</h1>
+    <p>To continue your program, review your membership and message your coach about renewal.</p>
+    <p><a style="display:inline-block;background:#ff804c;padding:14px 20px;color:#111;text-decoration:none" href="${url}">Review membership</a></p>
+    <p>If you have already renewed, no further action is needed.</p>`)
+    .replace('you booked a Fit Kaizen consultation','you have a Fit Kaizen coaching membership');
+  const result=await resend.emails.send({from:fromAddress(),to,subject,html,text,replyTo:replyToAddress()},{idempotencyKey:key});
+  return Boolean(result.data?.id && !result.error);
+}

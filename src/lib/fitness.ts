@@ -2,6 +2,7 @@ import {isCalendarDate} from './memberProgress';
 
 export interface Exercise { day:number; title:string; details:string; video:string }
 export interface Plan {
+  emailReminder?:boolean;
   exercises:Exercise[];
   calories:number; protein:number; water:number;
   ends:string; remind:number; coach:string; note:string;
@@ -11,6 +12,7 @@ export interface Food {date:string; meals:string; calories:number; protein:numbe
 export interface Post {id:string; date:string; author:'Team'|'Member'; text:string; ticket:string; subject:string; status:string}
 export interface Day {date:string; done:boolean; title:string}
 export interface FitnessData {
+  topic?:string; cursor?:string; incremental?:boolean;
   today:string; name:string; program:string; starts:string; active:boolean; plan:Plan;
   food:Food[]; days:Day[]; posts:Post[]; weights:{logged_on:string;weight_kg:number}[];
 }
@@ -26,7 +28,7 @@ export function validVideo(url:string){
   } catch {return false;}
 }
 export function validPlan(p:Plan){
-  return !!p && validNumber(p.calories,30000) && validNumber(p.protein,2000) && validNumber(p.water,30000)
+  return !!p && (p.emailReminder===undefined || typeof p.emailReminder==='boolean') && validNumber(p.calories,30000) && validNumber(p.protein,2000) && validNumber(p.water,30000)
     && validNumber(p.remind,90) && validText(p.coach,80) && validText(p.note,1000) && (!p.ends ? p.ends==='' : isCalendarDate(p.ends))
     && Array.isArray(p.exercises) && p.exercises.length<=60 && p.exercises.every(e=>e && validNumber(e.day,6)
       && validText(e.title,100) && e.title.trim() && validText(e.details,500) && validText(e.video,500) && validVideo(e.video));

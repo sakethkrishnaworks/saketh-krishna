@@ -54,7 +54,12 @@ test('coach assignment → member logs → report → conversation and ticket re
     const stats=monthlyStats(await run('reports',undefined,true));
     assert.equal(stats.avgWater,2000);assert.equal(stats.sessions,1);assert.equal(stats.logged,1);
     await run('messages',{text:'QA question',author:'Team'});
+    const before=await run('messages');
     await run('messages',{text:'QA reply'},true);
+    const delta=await route.GET(new Request('https://example.com/api/fitness/messages?after='+encodeURIComponent(before.cursor),{headers:{authorization:'Bearer test-token'}}),{params:Promise.resolve({area:'messages'})});
+    const update=await delta.json();
+    assert.equal(update.incremental,true);
+    assert.deepEqual(update.posts.map((p:any)=>p.text),['QA reply']);
     assert.deepEqual((await run('messages')).posts.map((p:any)=>p.author),['Member','Team']);
     await run('tickets',{subject:'QA',text:'Help'});
     const ticket=(await run('tickets',undefined,true)).posts[0].ticket;
