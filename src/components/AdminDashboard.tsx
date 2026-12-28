@@ -146,13 +146,13 @@ const SECTION_META: Record<AdminSection, { title: string; description: string }>
 };
 
 const inputClass =
-  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none';
+  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/60 focus:border-white focus:outline-none';
 const labelClass =
-  'mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45';
+  'mb-1.5 block admin-caption font-semibold uppercase tracking-[0.07em] text-white/75';
 const primaryButton =
-  'inline-flex items-center justify-center gap-2 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center justify-center gap-2 bg-white px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-40';
 const ghostButton =
-  'inline-flex items-center justify-center gap-2 border border-white/15 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/55 transition-colors hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center justify-center gap-2 border border-white/15 px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
 
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -165,9 +165,9 @@ function formatOrderDate(value: string): string {
 }
 
 function purchaseStatusClasses(status: string): string {
-  if (status === 'paid') return 'border-white bg-white text-[#080808]';
-  if (status === 'refunded') return 'border-white/20 text-white/50';
-  return 'border-dashed border-white/25 text-white/55';
+  if (status === 'paid') return 'border-[#ff6b2c] bg-[#fff3e7] text-[#151515]';
+  if (status === 'refunded') return 'border-white/20 text-white/75';
+  return 'border-dashed border-white/25 text-white/75';
 }
 
 function MetricCard({
@@ -182,13 +182,13 @@ function MetricCard({
   icon: React.ElementType;
 }) {
   return (
-    <div className="bg-[#080808] p-5 md:p-6">
+    <div className="min-w-0 rounded-xl border border-white/15 bg-[#141414] p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
-        <Icon className="h-4 w-4 text-white/25" />
+        <p className="admin-caption uppercase tracking-[0.07em] text-white/75">{label}</p>
+        <Icon className="h-5 w-5 text-[#ff915d]" />
       </div>
-      <p className="mt-4 font-serif text-3xl leading-none md:text-4xl">{value}</p>
-      <p className="mt-2 text-[9px] leading-relaxed text-white/30">{hint}</p>
+      <p className="mt-4 text-3xl font-semibold tabular-nums leading-tight">{value}</p>
+      <p className="mt-2 admin-caption leading-relaxed text-white/75">{hint}</p>
     </div>
   );
 }
@@ -253,10 +253,22 @@ function TrendChart({ data, metric }: { data: TrendPoint[]; metric: TrendMetric 
     : '';
 
   const gridFractions = [0, 0.25, 0.5, 0.75, 1];
-  const labelEvery = data.length <= 8 ? 1 : Math.ceil(data.length / 6);
-  const labelIndices = data
-    .map((_, index) => index)
-    .filter((index) => index % labelEvery === 0 || index === data.length - 1);
+  const axis = React.useRef<HTMLDivElement>(null);
+  const [tickCount, setTickCount] = useState(3);
+  useEffect(() => {
+    const element = axis.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const font = Number.parseFloat(getComputedStyle(element).fontSize);
+      setTickCount(Math.max(2,Math.min(7,Math.floor(entry.contentRect.width / (font * 6)))));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const ticks = Math.min(tickCount, data.length);
+  const labelIndices = Array.from({ length:ticks }, (_,i) =>
+    Math.round(i * (data.length-1) / Math.max(1, ticks-1))
+  );
 
   const hoveredPoint = hovered !== null ? data[hovered] : null;
   const hoveredValue = hoveredPoint ? hoveredPoint[metric] : 0;
@@ -264,11 +276,11 @@ function TrendChart({ data, metric }: { data: TrendPoint[]; metric: TrendMetric 
 
   return (
     <div className="flex gap-2">
-      <div className="relative w-10 flex-none" style={{ height: chartHeight }}>
+      <div className="relative w-[5.5em] flex-none admin-caption" style={{ height: chartHeight }}>
         {gridFractions.map((fraction) => (
           <span
             key={fraction}
-            className="absolute right-0 -translate-y-1/2 font-mono text-[8px] text-white/30"
+            className="absolute right-0 -translate-y-1/2 font-mono admin-caption text-white/75"
             style={{ top: `${(1 - fraction) * 100}%` }}
           >
             {compactValue(max * fraction, metric)}
@@ -355,7 +367,7 @@ function TrendChart({ data, metric }: { data: TrendPoint[]; metric: TrendMetric 
 
           {total === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="border border-dashed border-white/20 bg-[#0b0b0b] px-3 py-1.5 text-[8px] uppercase tracking-[0.14em] text-white/35">
+              <p className="border border-dashed border-white/20 bg-[#0b0b0b] px-3 py-1.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                 No {metric === 'revenue' ? 'revenue' : 'orders'} in this window
               </p>
             </div>
@@ -369,22 +381,25 @@ function TrendChart({ data, metric }: { data: TrendPoint[]; metric: TrendMetric 
                 transform: 'translateX(-50%)',
               }}
             >
-              <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-white/40">
+              <p className="font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                 {hoveredPoint.name}
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-white">
+              <p className="mt-0.5 font-mono text-xs text-white">
                 {compactValue(hoveredValue, metric)}
               </p>
             </div>
           )}
         </div>
 
-        <div className="relative mt-1.5 h-4">
+        <div ref={axis} className="relative mt-2 h-7 admin-caption">
           {labelIndices.map((index) => (
             <span
               key={index}
-              className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.08em] text-white/30"
-              style={{ left: `${(x(index) / width) * 100}%` }}
+              className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-mono admin-caption uppercase tracking-[0.08em] text-white/75"
+              style={{
+                left: `${(x(index) / width) * 100}%`,
+                translate: index === 0 ? '0' : index === data.length-1 ? '-100%' : '-50%',
+              }}
             >
               {data[index].name}
             </span>
@@ -398,8 +413,8 @@ function TrendChart({ data, metric }: { data: TrendPoint[]; metric: TrendMetric 
 function StatusChip({ ok, label }: { ok: boolean; label?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.14em] ${
-        ok ? 'border-white/30 text-white' : 'border-dashed border-white/20 text-white/35'
+      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 admin-caption font-bold uppercase tracking-[0.07em] ${
+        ok ? 'border-white/30 text-white' : 'border-dashed border-white/20 text-white/75'
       }`}
     >
       {ok ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
@@ -453,6 +468,18 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
   const { toast, confirm } = useToast();
   const tourSection = React.useContext(TourSection);
+  const displayKey = 'fitkaizen:admin-display:' + user?.id;
+  const [display, setDisplay] = useState({size:'standard',wide:false});
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(displayKey) || '{}');
+      setDisplay({size:['standard','large','extra'].includes(saved.size) ? saved.size : 'standard', wide:saved.wide === true});
+    } catch { /* Use readable defaults when preferences are unavailable. */ }
+  }, [displayKey]);
+  function updateDisplay(next: typeof display) {
+    setDisplay(next);
+    try { localStorage.setItem(displayKey,JSON.stringify(next)); } catch { /* Session only. */ }
+  }
   const [activeTab, setActiveTab] = useState<AdminSection>('overview');
   useEffect(() => {
     const sync = () => {
@@ -1163,24 +1190,25 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#080808] pb-24 pt-6 safe-bottom md:pt-9">
+    <div className="admin-console relative min-h-screen bg-[#080808] pb-24 pt-6 safe-bottom md:pt-9" data-size={display.size}>
       <div className="mx-auto max-w-[1600px] px-4 md:px-8">
-        <div className="grid gap-8 lg:grid-cols-[248px_minmax(0,1fr)]">
+        <div className={display.wide ? 'grid grid-cols-1' : 'grid gap-6 lg:grid-cols-[266px_minmax(0,1fr)]'}>
+
           {/* Desktop rail */}
-          <aside className="hidden lg:block">
+          <aside className={display.wide ? 'hidden' : 'hidden lg:block'}>
             <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-white/10 bg-[#0b0b0b]">
               <div className="border-b border-white/10 p-5">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   {isDemo ? <WifiOff size={16} /> : <Wifi size={16} className="text-emerald-400" />}
                   {isDemo ? 'Sample workspace' : 'Live workspace'}
                 </p>
-                <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-white/30">
+                <p className="mt-1 admin-caption uppercase tracking-[0.07em] text-white/75">
                   {isDemo ? 'Demo data · no writes' : 'Supabase connected'}
                 </p>
               </div>
 
               <nav className="p-2">
-                {ADMIN_NAV_ITEMS.map((item, index) => {
+                {ADMIN_NAV_ITEMS.map((item) => {
                   const active = activeTab === item.id;
                   const count = catalogCounts[item.id];
                   const badge = item.id === 'training' ? trainingUnseen : count;
@@ -1192,20 +1220,17 @@ export default function AdminDashboard({
                       onClick={() => openSection(item.id)}
                       className={`group flex w-full items-center gap-3 border-l-2 px-3 py-3 text-left transition-colors ${
                         active
-                          ? 'border-white bg-white text-[#080808]'
+                          ? 'border-[#ff6b2c] bg-[#fff3e7] text-[#151515]'
                           : 'border-transparent text-white/75 hover:border-white/30 hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
-                      <span className={`font-mono text-[8px] ${active ? 'text-[#080808]/45' : 'text-white/25'}`}>
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
                       <item.icon className="h-4 w-4 flex-none" />
-                      <span className="flex-1 text-xs font-semibold tracking-wide">
+                      <span className="flex-1 text-sm font-semibold">
                         {item.label}
                       </span>
                       {badge !== undefined && badge > 0 && (
                         <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center px-1 text-[8px] font-bold ${
+                          className={`inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] font-bold ${
                             active ? 'bg-[#080808] text-white' : 'bg-white text-[#080808]'
                           }`}
                         >
@@ -1218,36 +1243,51 @@ export default function AdminDashboard({
               </nav>
 
               <div className="border-t border-white/10 p-4">
-                <p className="truncate text-[10px] text-white/45">{user?.email ?? 'Signed-in admin'}</p>
+                <p className="break-words admin-caption text-white/75">{user?.email ?? 'Signed-in admin'}</p>
               </div>
             </div>
           </aside>
 
           <main className="min-w-0">
-            <label className="mb-6 block text-sm text-white/70 lg:hidden">
+            <div className="admin-display">
+              <label className={display.wide ? 'grow' : 'grow lg:hidden'}>
               Dashboard section
               <select data-tour="sections" value={tourSection && tourSection !== 'preview' ? tourSection : activeTab} onChange={event => openSection(event.target.value as AdminSection)}
-                className="mt-2 block min-h-12 w-full rounded-lg border border-white/20 bg-[#171717] px-3 text-base text-white">
+                className="mt-1 block min-h-11 w-full rounded-lg border border-white/25 bg-[#171717] px-3 text-base text-white">
                 {ADMIN_NAV_ITEMS.map(item => (
                   <option key={item.id} value={item.id}>{item.label}{item.id === 'training' && trainingUnseen ? ` (${trainingUnseen} new)` : ''}</option>
                 ))}
               </select>
-            </label>
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2">Text size
+                  <select value={display.size} onChange={e=>updateDisplay({...display,size:e.target.value})}>
+                    <option value="standard">Standard</option>
+                    <option value="large">Large</option>
+                    <option value="extra">Extra large</option>
+                  </select>
+                </label>
+                <button type="button" className="hidden lg:inline-flex" aria-pressed={display.wide}
+                  onClick={()=>updateDisplay({...display,wide:!display.wide})}>
+                  {display.wide ? 'Show sidebar' : 'Hide sidebar'}
+                </button>
+              </div>
+            </div>
             <div>
               {/* Section header */}
-              <header className="mb-8 flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-end md:justify-between">
+              <header className="mb-8 flex flex-col gap-5 border-b border-white/20 pb-6 xl:flex-row xl:flex-wrap xl:items-end xl:justify-between">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                    <span className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                       Admin / {String(sectionIndex).padStart(2, '0')}
                     </span>
                     <span className="h-1 w-1 rounded-full bg-white/50" />
-                    <span className="text-[9px] uppercase tracking-[0.16em] text-white/30">
+                    <span className="admin-caption uppercase tracking-[0.07em] text-white/75">
                       {isDemo ? 'Sample data' : 'Live data'}
                     </span>
                   </div>
                   <h1 className="mt-3 font-serif text-4xl leading-none md:text-5xl">{meta.title}</h1>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/45">
+                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75">
                     {meta.description}
                   </p>
                 </div>
@@ -1293,7 +1333,7 @@ export default function AdminDashboard({
               </header>
 
               {isDemo && activeTab !== 'training' && (
-                <div className="mb-8 flex items-start gap-3 border border-dashed border-white/20 px-4 py-3 text-[10px] leading-relaxed text-white/40">
+                <div className="mb-8 flex items-start gap-3 border border-dashed border-white/20 px-4 py-3 admin-caption leading-relaxed text-white/75">
                   <WifiOff className="mt-0.5 h-3.5 w-3.5 flex-none" />
                   <span>
                     Sample mode is active. Public pages show bundled content and this console is
@@ -1305,7 +1345,7 @@ export default function AdminDashboard({
               {/* ---------------------------------------------------- Overview */}
               {activeTab === 'overview' && (
                 <div className="space-y-8">
-                  <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="admin-metrics grid gap-3">
                     <MetricCard
                       label="Gross revenue"
                       value={money(analytics.totalRevenue)}
@@ -1332,7 +1372,7 @@ export default function AdminDashboard({
                     />
                   </div>
 
-                  <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="admin-metrics grid gap-3">
                     <MetricCard
                       label="Upcoming consultations"
                       value={trainingSummary.upcoming.length.toLocaleString('en-IN')}
@@ -1363,13 +1403,13 @@ export default function AdminDashboard({
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             Growth performance
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">
                             {activeMetric === 'revenue' ? 'Revenue' : 'Orders'} · last {chartRange} days
                           </h2>
-                          <p className="mt-1 font-mono text-[11px] text-white/40">
+                          <p className="mt-1 font-mono text-xs text-white/75">
                             {activeMetric === 'revenue'
                               ? `${money(chartTotal)} across ${chartSeries.reduce((sum, point) => sum + point.sales, 0)} units`
                               : `${chartTotal} units across ${chartRange} days`}
@@ -1381,10 +1421,10 @@ export default function AdminDashboard({
                               <button
                                 key={range}
                                 onClick={() => setChartRange(range)}
-                                className={`px-3 py-2 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                                className={`px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                                   chartRange === range
                                     ? 'bg-white text-[#080808]'
-                                    : 'text-white/45 hover:text-white'
+                                    : 'text-white/75 hover:text-white'
                                 }`}
                               >
                                 {range}d
@@ -1401,10 +1441,10 @@ export default function AdminDashboard({
                               <button
                                 key={metric}
                                 onClick={() => setActiveMetric(metric)}
-                                className={`px-3 py-2 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                                className={`px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                                   activeMetric === metric
                                     ? 'bg-white text-[#080808]'
-                                    : 'text-white/45 hover:text-white'
+                                    : 'text-white/75 hover:text-white'
                                 }`}
                               >
                                 {label}
@@ -1421,23 +1461,23 @@ export default function AdminDashboard({
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="flex items-end justify-between gap-3 border-b border-white/10 p-5">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             Ranked by revenue
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">Top products</h2>
                         </div>
                         <button
                           onClick={() => openSection('cookbooks')}
-                          className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/35 transition-colors hover:text-white"
+                          className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:text-white"
                         >
                           Catalog
                         </button>
                       </div>
                       {analytics.topProducts.length === 0 ? (
                         <div className="px-5 py-14 text-center">
-                          <ShoppingBag className="mx-auto h-6 w-6 text-white/20" />
-                          <p className="mt-3 font-serif text-lg text-white/50">No paid sales yet.</p>
-                          <p className="mt-1 text-[10px] text-white/30">
+                          <ShoppingBag className="mx-auto h-6 w-6 text-white/75" />
+                          <p className="mt-3 font-serif text-lg text-white/75">No paid sales yet.</p>
+                          <p className="mt-1 admin-caption text-white/75">
                             Verified orders will rank here automatically.
                           </p>
                         </div>
@@ -1445,16 +1485,16 @@ export default function AdminDashboard({
                         <div className="divide-y divide-white/10">
                           {analytics.topProducts.map((product, index) => (
                             <div key={`${product.title}-${index}`} className="flex items-start gap-3 p-4">
-                              <span className="mt-1 font-mono text-[9px] text-white/25">
+                              <span className="mt-1 font-mono admin-caption text-white/75">
                                 {String(index + 1).padStart(2, '0')}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm text-white">{product.title}</p>
-                                <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-white/30">
+                                <p className="break-words text-sm text-white">{product.title}</p>
+                                <p className="mt-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                                   {product.units} unit{product.units === 1 ? '' : 's'}
                                 </p>
                               </div>
-                              <span className="font-mono text-xs text-white/60">
+                              <span className="font-mono text-xs text-white/75">
                                 {money(product.revenue)}
                               </span>
                             </div>
@@ -1468,33 +1508,33 @@ export default function AdminDashboard({
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="flex items-end justify-between gap-3 border-b border-white/10 p-5">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             Ledger
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">Recent orders</h2>
                         </div>
                         <button
                           onClick={handleExportRevenue}
-                          className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/35 transition-colors hover:text-white"
+                          className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:text-white"
                         >
                           Export
                         </button>
                       </div>
                       {analytics.recentOrders.length === 0 ? (
                         <div className="px-5 py-14 text-center">
-                          <FileText className="mx-auto h-6 w-6 text-white/20" />
-                          <p className="mt-3 font-serif text-lg text-white/50">No orders recorded.</p>
+                          <FileText className="mx-auto h-6 w-6 text-white/75" />
+                          <p className="mt-3 font-serif text-lg text-white/75">No orders recorded.</p>
                         </div>
                       ) : (
                         <div className="divide-y divide-white/10">
                           {analytics.recentOrders.map((order) => (
                             <div key={order.id} className="flex items-center gap-3 p-4">
                               <div className="flex h-9 w-9 flex-none items-center justify-center border border-white/10">
-                                <Package className="h-4 w-4 text-white/35" />
+                                <Package className="h-4 w-4 text-white/75" />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm text-white">{order.title}</p>
-                                <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-white/30">
+                                <p className="break-words text-sm text-white">{order.title}</p>
+                                <p className="mt-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                                   {formatOrderDate(order.purchased_at)} · {order.product_kind ?? 'cookbook'}
                                 </p>
                               </div>
@@ -1503,7 +1543,7 @@ export default function AdminDashboard({
                                   {money(Number(order.amount_paid ?? 0))}
                                 </p>
                                 <span
-                                  className={`mt-1 inline-flex border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.12em] ${purchaseStatusClasses(
+                                  className={`mt-1 inline-flex border px-1.5 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${purchaseStatusClasses(
                                     order.status ?? 'paid'
                                   )}`}
                                 >
@@ -1519,14 +1559,14 @@ export default function AdminDashboard({
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="flex items-end justify-between gap-3 border-b border-white/10 p-5">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             Training desk
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">Upcoming consultations</h2>
                         </div>
                         <button
                           onClick={() => openSection('training')}
-                          className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/35 transition-colors hover:text-white"
+                          className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:text-white"
                         >
                           Open
                         </button>
@@ -1538,11 +1578,11 @@ export default function AdminDashboard({
                         </div>
                       ) : trainingSummary.upcoming.length === 0 ? (
                         <div className="px-5 py-14 text-center">
-                          <CalendarDays className="mx-auto h-6 w-6 text-white/20" />
-                          <p className="mt-3 font-serif text-lg text-white/50">
+                          <CalendarDays className="mx-auto h-6 w-6 text-white/75" />
+                          <p className="mt-3 font-serif text-lg text-white/75">
                             No confirmed consultations.
                           </p>
-                          <p className="mt-1 text-[10px] text-white/30">
+                          <p className="mt-1 admin-caption text-white/75">
                             Publish availability, then paid bookings appear here.
                           </p>
                         </div>
@@ -1557,23 +1597,23 @@ export default function AdminDashboard({
                                   <span className="font-serif text-lg leading-none">
                                     {parsed.getDate()}
                                   </span>
-                                  <span className="mt-1 text-[7px] uppercase tracking-[0.1em] text-white/40">
+                                  <span className="mt-1 admin-caption uppercase tracking-[0.1em] text-white/75">
                                     {parsed.toLocaleDateString('en-US', { month: 'short' })}
                                   </span>
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate font-serif text-lg">{booking.clientName}</p>
-                                  <p className="mt-0.5 text-[10px] text-white/40">
+                                  <p className="break-words font-serif text-lg">{booking.clientName}</p>
+                                  <p className="mt-0.5 admin-caption text-white/75">
                                     {booking.packageTitle} · {formatTrainingTime(booking.time)}
                                   </p>
                                   <a
                                     href={`tel:${booking.phone}`}
-                                    className="mt-1 inline-flex items-center gap-1.5 text-[10px] text-white/50 hover:text-white"
+                                    className="mt-1 inline-flex items-center gap-1.5 admin-caption text-white/75 hover:text-white"
                                   >
                                     <Phone className="h-3 w-3" /> {booking.phone}
                                   </a>
                                 </div>
-                                <span className="font-mono text-[10px] text-white/45">
+                                <span className="font-mono admin-caption text-white/75">
                                   ₹{booking.depositAmount}
                                 </span>
                               </div>
@@ -1584,7 +1624,7 @@ export default function AdminDashboard({
                     </section>
                   </div>
 
-                  <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="admin-metrics grid gap-3">
                     {[
                       {
                         label: 'Add a cookbook',
@@ -1616,14 +1656,14 @@ export default function AdminDashboard({
                         onClick={action.onClick}
                         className="group flex items-start gap-3 bg-[#080808] p-5 text-left transition-colors hover:bg-white/[0.04]"
                       >
-                        <action.icon className="mt-0.5 h-4 w-4 flex-none text-white/35 transition-colors group-hover:text-white" />
+                        <action.icon className="mt-0.5 h-4 w-4 flex-none text-white/75 transition-colors group-hover:text-white" />
                         <span>
                           <span className="block text-xs font-semibold tracking-wide text-white/70">
                             {action.label}
                           </span>
-                          <span className="mt-1 block text-[9px] text-white/30">{action.hint}</span>
+                          <span className="mt-1 block admin-caption text-white/75">{action.hint}</span>
                         </span>
-                        <ArrowUpRight className="ml-auto h-3.5 w-3.5 flex-none text-white/20 transition-colors group-hover:text-white" />
+                        <ArrowUpRight className="ml-auto h-3.5 w-3.5 flex-none text-white/75 transition-colors group-hover:text-white" />
                       </button>
                     ))}
                   </div>
@@ -1637,7 +1677,7 @@ export default function AdminDashboard({
                     <section className="border border-white/15 bg-[#0b0b0b]">
                       <div className="flex items-start justify-between gap-4 border-b border-white/10 p-5 md:p-7">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             {editingCookbook ? 'Edit publication' : 'New publication'}
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">
@@ -1649,7 +1689,7 @@ export default function AdminDashboard({
                             setEditingCookbook(null);
                             setIsAddingCookbook(false);
                           }}
-                          className="text-white/40 transition-colors hover:text-white"
+                          className="text-white/75 transition-colors hover:text-white"
                           aria-label="Close cookbook form"
                         >
                           <X className="h-5 w-5" />
@@ -1743,7 +1783,7 @@ export default function AdminDashboard({
                               placeholder="Upload from device or paste an image URL"
                               className={inputClass}
                             />
-                            <label className="inline-flex cursor-pointer items-center justify-center gap-2 border border-white/15 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition-colors hover:border-white hover:text-white">
+                            <label className="inline-flex cursor-pointer items-center justify-center gap-2 border border-white/15 px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white">
                               <Upload className="h-3.5 w-3.5" />
                               {isUploadingCookbookImage
                                 ? `${cookbookImageUploadProgress}%`
@@ -1772,7 +1812,7 @@ export default function AdminDashboard({
                                 href={cookbookImageUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/45 hover:text-white"
+                                className="inline-flex items-center gap-1 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 hover:text-white"
                               >
                                 View image <ExternalLink className="h-3 w-3" />
                               </a>
@@ -1789,7 +1829,7 @@ export default function AdminDashboard({
                               placeholder="Upload to Google Drive or paste a PDF link"
                               className={inputClass}
                             />
-                            <label className="inline-flex cursor-pointer items-center justify-center gap-2 border border-white/15 px-4 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition-colors hover:border-white hover:text-white">
+                            <label className="inline-flex cursor-pointer items-center justify-center gap-2 border border-white/15 px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white">
                               <Upload className="h-3.5 w-3.5" />
                               {isUploadingCookbookPdf ? `${cookbookPdfUploadProgress}%` : 'Upload PDF'}
                               <input
@@ -1814,7 +1854,7 @@ export default function AdminDashboard({
                               href={cookbookPdfUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-2 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/45 hover:text-white"
+                              className="mt-2 inline-flex items-center gap-1 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 hover:text-white"
                             >
                               View PDF <ExternalLink className="h-3 w-3" />
                             </a>
@@ -1851,22 +1891,22 @@ export default function AdminDashboard({
                   <section className="border border-white/10 bg-[#0b0b0b]">
                     <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Publications
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Catalog</h2>
-                        <p className="mt-1 text-[11px] text-white/40">
+                        <p className="mt-1 text-xs text-white/75">
                           {filteredCookbooks.length} of {cookbooks.length} titles
                         </p>
                       </div>
                       <div className="flex flex-col gap-2 sm:flex-row">
                         <div className="relative sm:w-56">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/75" />
                           <input
                             value={cookbookSearch}
                             onChange={(event) => setCookbookSearch(event.target.value)}
                             placeholder="Search catalog"
-                            className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                            className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/60 focus:border-white focus:outline-none"
                           />
                         </div>
                         <select
@@ -1874,7 +1914,7 @@ export default function AdminDashboard({
                           onChange={(event) =>
                             setCookbookCategory(event.target.value as typeof cookbookCategory)
                           }
-                          className="border border-white/15 bg-[#080808] px-3 py-2.5 text-[10px] uppercase tracking-[0.12em] text-white/60 focus:border-white focus:outline-none"
+                          className="border border-white/15 bg-[#080808] px-3 py-2.5 admin-caption uppercase tracking-[0.07em] text-white/75 focus:border-white focus:outline-none"
                         >
                           <option value="all">All categories</option>
                           <option value="high-protein">High protein</option>
@@ -1887,11 +1927,11 @@ export default function AdminDashboard({
 
                     {filteredCookbooks.length === 0 ? (
                       <div className="px-6 py-16 text-center">
-                        <BookOpen className="mx-auto h-7 w-7 text-white/20" />
-                        <p className="mt-4 font-serif text-xl text-white/55">
+                        <BookOpen className="mx-auto h-7 w-7 text-white/75" />
+                        <p className="mt-4 font-serif text-xl text-white/75">
                           {cookbooks.length === 0 ? 'No cookbooks yet.' : 'No titles match this view.'}
                         </p>
-                        <p className="mt-2 text-[11px] text-white/30">
+                        <p className="mt-2 text-xs text-white/75">
                           Add a publication or clear the search filters.
                         </p>
                       </div>
@@ -1912,22 +1952,22 @@ export default function AdminDashboard({
                                     className="h-16 w-12 flex-none object-cover"
                                   />
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate font-serif text-lg">{book.title}</p>
-                                    <p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-white/35">
+                                    <p className="break-words font-serif text-lg">{book.title}</p>
+                                    <p className="mt-1 admin-caption uppercase tracking-[0.07em] text-white/75">
                                       {book.category}
                                       {book.tag ? ` · ${book.tag}` : ''}
                                     </p>
-                                    <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[10px] text-white/45">
+                                    <div className="mt-2 flex flex-wrap items-center gap-3 font-mono admin-caption text-white/75">
                                       <span>₹{book.price.toLocaleString('en-IN')}</span>
                                       <span>{sales.units} units</span>
                                       <span>{money(sales.revenue)}</span>
                                     </div>
                                     <div className="mt-2 flex items-center gap-2">
                                       <span
-                                        className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.12em] ${
+                                        className={`border px-1.5 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${
                                           book.pdfUrl
                                             ? 'border-white/30 text-white'
-                                            : 'border-dashed border-white/20 text-white/30'
+                                            : 'border-dashed border-white/20 text-white/75'
                                         }`}
                                       >
                                         {book.pdfUrl ? 'PDF ready' : 'No PDF'}
@@ -1957,7 +1997,7 @@ export default function AdminDashboard({
                         <div className="hidden overflow-x-auto md:block">
                           <table className="w-full min-w-[720px] border-collapse text-left">
                             <thead>
-                              <tr className="border-b border-white/10 text-[9px] uppercase tracking-[0.16em] text-white/35">
+                              <tr className="border-b border-white/10 admin-caption uppercase tracking-[0.07em] text-white/75">
                                 <th className="px-6 py-3.5 font-semibold">Publication</th>
                                 <th className="px-4 py-3.5 font-semibold">Category</th>
                                 <th className="px-4 py-3.5 font-semibold">Units</th>
@@ -1983,20 +2023,20 @@ export default function AdminDashboard({
                                           className="h-14 w-10 flex-none object-cover"
                                         />
                                         <div className="min-w-0">
-                                          <p className="truncate font-serif text-base">{book.title}</p>
-                                          <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-white/30">
+                                          <p className="break-words font-serif text-base">{book.title}</p>
+                                          <p className="mt-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                                             {book.tag || book.category}
                                           </p>
                                         </div>
                                       </div>
                                     </td>
-                                    <td className="px-4 py-4 text-[10px] uppercase tracking-[0.12em] text-white/45">
+                                    <td className="px-4 py-4 admin-caption uppercase tracking-[0.07em] text-white/75">
                                       {book.category}
                                     </td>
-                                    <td className="px-4 py-4 font-mono text-xs text-white/55">
+                                    <td className="px-4 py-4 font-mono text-xs text-white/75">
                                       {sales.units}
                                     </td>
-                                    <td className="px-4 py-4 font-mono text-xs text-white/55">
+                                    <td className="px-4 py-4 font-mono text-xs text-white/75">
                                       {money(sales.revenue)}
                                     </td>
                                     <td className="px-4 py-4 font-mono text-xs text-white">
@@ -2004,10 +2044,10 @@ export default function AdminDashboard({
                                     </td>
                                     <td className="px-4 py-4">
                                       <span
-                                        className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.12em] ${
+                                        className={`border px-1.5 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${
                                           book.pdfUrl
                                             ? 'border-white/30 text-white'
-                                            : 'border-dashed border-white/20 text-white/30'
+                                            : 'border-dashed border-white/20 text-white/75'
                                         }`}
                                       >
                                         {book.pdfUrl ? 'PDF ready' : 'No PDF'}
@@ -2017,14 +2057,14 @@ export default function AdminDashboard({
                                       <div className="flex justify-end gap-2">
                                         <button
                                           onClick={() => setEditingCookbook(book)}
-                                          className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/40 transition-colors hover:border-white/40 hover:text-white"
+                                          className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                           aria-label={`Edit ${book.title}`}
                                         >
                                           <Edit2 className="h-3.5 w-3.5" />
                                         </button>
                                         <button
                                           onClick={() => void handleDeleteCookbook(book.id)}
-                                          className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/40 transition-colors hover:border-white/40 hover:text-white"
+                                          className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                           aria-label={`Delete ${book.title}`}
                                         >
                                           <Trash2 className="h-3.5 w-3.5" />
@@ -2060,7 +2100,7 @@ export default function AdminDashboard({
                     <section className="border border-white/15 bg-[#0b0b0b]">
                       <div className="flex items-start justify-between gap-4 border-b border-white/10 p-5 md:p-7">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             {editingDietPlan ? 'Edit plan' : 'New plan'}
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">
@@ -2072,7 +2112,7 @@ export default function AdminDashboard({
                             setEditingDietPlan(null);
                             setIsAddingDietPlan(false);
                           }}
-                          className="text-white/40 transition-colors hover:text-white"
+                          className="text-white/75 transition-colors hover:text-white"
                           aria-label="Close plan form"
                         >
                           <X className="h-5 w-5" />
@@ -2138,7 +2178,7 @@ export default function AdminDashboard({
                             defaultChecked={editingDietPlan?.popular}
                             className="h-4 w-4 accent-white"
                           />
-                          <span className="text-[10px] uppercase tracking-[0.12em] text-white/55">
+                          <span className="admin-caption uppercase tracking-[0.07em] text-white/75">
                             Mark as popular
                           </span>
                         </div>
@@ -2168,12 +2208,12 @@ export default function AdminDashboard({
 
                   {dietPlans.length === 0 ? (
                     <div className="border border-white/10 bg-[#0b0b0b] px-6 py-16 text-center">
-                      <Star className="mx-auto h-7 w-7 text-white/20" />
-                      <p className="mt-4 font-serif text-xl text-white/55">No coaching plans yet.</p>
-                      <p className="mt-2 text-[11px] text-white/30">Add the first plan to populate the catalog.</p>
+                      <Star className="mx-auto h-7 w-7 text-white/75" />
+                      <p className="mt-4 font-serif text-xl text-white/75">No coaching plans yet.</p>
+                      <p className="mt-2 text-xs text-white/75">Add the first plan to populate the catalog.</p>
                     </div>
                   ) : (
-                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="admin-products grid gap-5">
                       {dietPlans.map((plan) => (
                         <article key={plan.id} className="group border border-white/10 bg-[#0b0b0b]">
                           <div className="relative h-40 overflow-hidden">
@@ -2182,14 +2222,14 @@ export default function AdminDashboard({
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
                               <div>
                                 {plan.badge && (
-                                  <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/60">
+                                  <p className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75">
                                     {plan.badge}
                                   </p>
                                 )}
                                 <h3 className="font-serif text-2xl leading-tight">{plan.title}</h3>
                               </div>
                               {plan.popular && (
-                                <span className="bg-white px-2 py-0.5 text-[7px] font-bold uppercase tracking-[0.12em] text-[#080808]">
+                                <span className="bg-white px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808]">
                                   Popular
                                 </span>
                               )}
@@ -2200,23 +2240,23 @@ export default function AdminDashboard({
                               <span className="font-serif text-2xl">
                                 ₹{plan.price.toLocaleString('en-IN')}
                               </span>
-                              <span className="text-[9px] uppercase tracking-[0.14em] text-white/35">
+                              <span className="admin-caption uppercase tracking-[0.07em] text-white/75">
                                 / {plan.period}
                               </span>
                             </div>
-                            <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/40">
+                            <p className="mt-2 text-xs leading-relaxed text-white/75">
                               {plan.description}
                             </p>
                             <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
                               <button
                                 onClick={() => setEditingDietPlan(plan)}
-                                className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/45 transition-colors hover:text-white"
+                                className="inline-flex items-center gap-1.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:text-white"
                               >
                                 <Edit2 className="h-3 w-3" /> Edit
                               </button>
                               <button
                                 onClick={() => void handleDeleteDietPlan(plan.id)}
-                                className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white"
+                                className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                 aria-label={`Delete ${plan.title}`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2237,7 +2277,7 @@ export default function AdminDashboard({
                     <section className="border border-white/15 bg-[#0b0b0b]">
                       <div className="flex items-start justify-between gap-4 border-b border-white/10 p-5 md:p-7">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                             {editingEvent ? 'Edit schedule' : 'New schedule'}
                           </p>
                           <h2 className="mt-2 font-serif text-2xl">
@@ -2249,7 +2289,7 @@ export default function AdminDashboard({
                             setEditingEvent(null);
                             setIsAddingEvent(false);
                           }}
-                          className="text-white/40 transition-colors hover:text-white"
+                          className="text-white/75 transition-colors hover:text-white"
                           aria-label="Close schedule form"
                         >
                           <X className="h-5 w-5" />
@@ -2343,12 +2383,12 @@ export default function AdminDashboard({
 
                   {events.length === 0 ? (
                     <div className="border border-white/10 bg-[#0b0b0b] px-6 py-16 text-center">
-                      <CalendarDays className="mx-auto h-7 w-7 text-white/20" />
-                      <p className="mt-4 font-serif text-xl text-white/55">No schedules yet.</p>
-                      <p className="mt-2 text-[11px] text-white/30">Publish the first session to populate the feed.</p>
+                      <CalendarDays className="mx-auto h-7 w-7 text-white/75" />
+                      <p className="mt-4 font-serif text-xl text-white/75">No schedules yet.</p>
+                      <p className="mt-2 text-xs text-white/75">Publish the first session to populate the feed.</p>
                     </div>
                   ) : (
-                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="admin-products grid gap-5">
                       {events.map((event) => (
                         <article key={event.id} className="group border border-white/10 bg-[#0b0b0b]">
                           <div className="relative h-40 overflow-hidden">
@@ -2356,33 +2396,33 @@ export default function AdminDashboard({
                             <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/20 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
                               <div>
-                                <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/60">
+                                <p className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75">
                                   {event.tag}
                                 </p>
                                 <h3 className="font-serif text-2xl leading-tight">
                                   {event.date} {event.month}
                                 </h3>
                               </div>
-                              <span className="border border-white/25 px-2 py-0.5 text-[8px] uppercase tracking-[0.12em] text-white/60">
+                              <span className="border border-white/25 px-2 py-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                                 {event.time}
                               </span>
                             </div>
                           </div>
                           <div className="p-4">
-                            <h4 className="line-clamp-1 font-serif text-lg">{event.title}</h4>
-                            <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/40">
+                            <h4 className="font-serif text-lg">{event.title}</h4>
+                            <p className="mt-2 text-xs leading-relaxed text-white/75">
                               {event.description}
                             </p>
                             <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
                               <button
                                 onClick={() => setEditingEvent(event)}
-                                className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/45 transition-colors hover:text-white"
+                                className="inline-flex items-center gap-1.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:text-white"
                               >
                                 <Edit2 className="h-3 w-3" /> Edit
                               </button>
                               <button
                                 onClick={() => void handleDeleteEvent(event.id)}
-                                className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white"
+                                className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                 aria-label={`Delete ${event.title}`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2413,9 +2453,9 @@ export default function AdminDashboard({
                       ],
                     ].map(([label, value, hint]) => (
                       <div key={String(label)} className="bg-[#080808] p-5">
-                        <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
+                        <p className="admin-caption uppercase tracking-[0.07em] text-white/75">{label}</p>
                         <p className="mt-2 font-serif text-3xl">{value}</p>
-                        <p className="mt-1 text-[9px] text-white/30">{hint}</p>
+                        <p className="mt-1 admin-caption text-white/75">{hint}</p>
                       </div>
                     ))}
                   </div>
@@ -2423,22 +2463,22 @@ export default function AdminDashboard({
                   <section className="border border-white/10 bg-[#0b0b0b]">
                     <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Mailing list
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Subscribers</h2>
-                        <p className="mt-1 text-[11px] text-white/40">
+                        <p className="mt-1 text-xs text-white/75">
                           {filteredSubscribers.length} of {subscribers.length} records
                         </p>
                       </div>
                       <div className="flex flex-col gap-2 sm:flex-row">
                         <div className="relative sm:w-64">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/75" />
                           <input
                             value={subscriberSearch}
                             onChange={(event) => setSubscriberSearch(event.target.value)}
                             placeholder="Search email"
-                            className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                            className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/60 focus:border-white focus:outline-none"
                           />
                         </div>
                         <div className="flex border border-white/15">
@@ -2452,10 +2492,10 @@ export default function AdminDashboard({
                             <button
                               key={id}
                               onClick={() => setSubscriberFilter(id)}
-                              className={`px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                              className={`px-3 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                                 subscriberFilter === id
                                   ? 'bg-white text-[#080808]'
-                                  : 'text-white/45 hover:text-white'
+                                  : 'text-white/75 hover:text-white'
                               }`}
                             >
                               {label}
@@ -2467,11 +2507,11 @@ export default function AdminDashboard({
 
                     {filteredSubscribers.length === 0 ? (
                       <div className="px-6 py-16 text-center">
-                        <Mail className="mx-auto h-7 w-7 text-white/20" />
-                        <p className="mt-4 font-serif text-xl text-white/55">
+                        <Mail className="mx-auto h-7 w-7 text-white/75" />
+                        <p className="mt-4 font-serif text-xl text-white/75">
                           {subscribers.length === 0 ? 'No subscribers yet.' : 'No records match this view.'}
                         </p>
-                        <p className="mt-2 text-[11px] text-white/30">
+                        <p className="mt-2 text-xs text-white/75">
                           New signups appear here automatically.
                         </p>
                       </div>
@@ -2485,16 +2525,16 @@ export default function AdminDashboard({
                                   {subscriber.email.charAt(0).toUpperCase()}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate text-sm text-white">{subscriber.email}</p>
-                                  <p className="mt-0.5 font-mono text-[10px] text-white/35">
+                                  <p className="break-words text-sm text-white">{subscriber.email}</p>
+                                  <p className="mt-0.5 font-mono admin-caption text-white/75">
                                     {subscriber.date}
                                   </p>
                                 </div>
                                 <span
-                                  className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em] ${
+                                  className={`border px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${
                                     subscriber.status === 'Active'
                                       ? 'border-white/30 text-white'
-                                      : 'border-dashed border-white/20 text-white/35'
+                                      : 'border-dashed border-white/20 text-white/75'
                                   }`}
                                 >
                                   {subscriber.status}
@@ -2521,7 +2561,7 @@ export default function AdminDashboard({
                         <div className="hidden overflow-x-auto md:block">
                           <table className="w-full min-w-[640px] border-collapse text-left">
                             <thead>
-                              <tr className="border-b border-white/10 text-[9px] uppercase tracking-[0.16em] text-white/35">
+                              <tr className="border-b border-white/10 admin-caption uppercase tracking-[0.07em] text-white/75">
                                 <th className="px-6 py-3.5 font-semibold">Email</th>
                                 <th className="px-4 py-3.5 font-semibold">Joined</th>
                                 <th className="px-4 py-3.5 font-semibold">Status</th>
@@ -2539,15 +2579,15 @@ export default function AdminDashboard({
                                       <span className="text-sm text-white">{subscriber.email}</span>
                                     </div>
                                   </td>
-                                  <td className="px-4 py-4 font-mono text-[10px] text-white/40">
+                                  <td className="px-4 py-4 font-mono admin-caption text-white/75">
                                     {subscriber.date}
                                   </td>
                                   <td className="px-4 py-4">
                                     <span
-                                      className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em] ${
+                                      className={`border px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${
                                         subscriber.status === 'Active'
                                           ? 'border-white/30 text-white'
-                                          : 'border-dashed border-white/20 text-white/35'
+                                          : 'border-dashed border-white/20 text-white/75'
                                       }`}
                                     >
                                       {subscriber.status}
@@ -2557,13 +2597,13 @@ export default function AdminDashboard({
                                     <div className="flex justify-end gap-2">
                                       <button
                                         onClick={() => void handleToggleSubscriberStatus(subscriber)}
-                                        className="border border-white/10 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.12em] text-white/40 transition-colors hover:border-white/40 hover:text-white"
+                                        className="border border-white/10 px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                       >
                                         {subscriber.status === 'Active' ? 'Unsubscribe' : 'Reactivate'}
                                       </button>
                                       <button
                                         onClick={() => void handleDeleteSubscriber(subscriber.id)}
-                                        className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white"
+                                        className="flex h-8 w-8 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                                         aria-label={`Remove ${subscriber.email}`}
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
@@ -2587,16 +2627,16 @@ export default function AdminDashboard({
                   <section className="border border-white/10 bg-[#0b0b0b]">
                     <div className="flex flex-col gap-3 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Integrations
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Service health</h2>
-                        <p className="mt-1 text-[11px] text-white/40">
+                        <p className="mt-1 text-xs text-white/75">
                           Server-side checks. Secret values are never returned to the browser.
                         </p>
                       </div>
                       {adminStatus?.checkedAt && (
-                        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/30">
+                        <span className="font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                           Checked{' '}
                           {new Date(adminStatus.checkedAt).toLocaleTimeString('en-US', {
                             hour: 'numeric',
@@ -2615,10 +2655,10 @@ export default function AdminDashboard({
                     ) : statusError ? (
                       <div className="p-5 md:p-7">
                         <div className="flex items-start gap-3 border border-dashed border-white/25 px-4 py-3">
-                          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-white/50" />
+                          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-white/75" />
                           <div>
-                            <p className="text-[11px] leading-relaxed text-white/55">{statusError}</p>
-                            <p className="mt-2 text-[10px] leading-relaxed text-white/35">
+                            <p className="text-xs leading-relaxed text-white/75">{statusError}</p>
+                            <p className="mt-2 admin-caption leading-relaxed text-white/75">
                               The status endpoint requires an admin session and
                               SUPABASE_SERVICE_ROLE_KEY. The public site can still be in live mode
                               while this check is unavailable.
@@ -2683,7 +2723,7 @@ export default function AdminDashboard({
                           >
                             <div>
                               <p className="text-sm text-white">{row.label}</p>
-                              <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-white/30">
+                              <p className="mt-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                                 {row.detail}
                               </p>
                             </div>
@@ -2702,8 +2742,8 @@ export default function AdminDashboard({
                       </div>
                     ) : (
                       <div className="px-5 py-14 text-center md:px-7">
-                        <ShieldCheck className="mx-auto h-6 w-6 text-white/20" />
-                        <p className="mt-3 font-serif text-lg text-white/50">
+                        <ShieldCheck className="mx-auto h-6 w-6 text-white/75" />
+                        <p className="mt-3 font-serif text-lg text-white/75">
                           Status has not been checked yet.
                         </p>
                       </div>
@@ -2713,23 +2753,23 @@ export default function AdminDashboard({
                   <section className="border border-white/10 bg-[#0b0b0b]">
                     <div className="flex flex-col gap-3 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Database
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Schema readiness</h2>
-                        <p className="mt-1 text-[11px] text-white/40">
+                        <p className="mt-1 text-xs text-white/75">
                           Every required table is queried server-side. Missing tables keep the site
                           on sample data and block live writes.
                         </p>
                       </div>
                       {adminStatus?.schema && (
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="border border-white/15 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
+                          <span className="border border-white/15 px-2.5 py-1 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                             {adminStatus.schema.filter((check) => check.status === 'ok').length} /{' '}
                             {adminStatus.schema.length} ready
                           </span>
                           {adminStatus.schema.some((check) => check.status !== 'ok') && (
-                            <span className="border border-white/30 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/75">
+                            <span className="border border-white/30 px-2.5 py-1 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                               {adminStatus.schema.filter((check) => check.status !== 'ok').length}{' '}
                               blocked
                             </span>
@@ -2749,7 +2789,7 @@ export default function AdminDashboard({
                       </div>
                     ) : statusError ? (
                       <div className="px-5 py-6 md:px-7">
-                        <p className="text-[11px] leading-relaxed text-white/40">
+                        <p className="text-xs leading-relaxed text-white/75">
                           Schema checks run inside the status endpoint. Resolve the service health
                           error above to see table readiness.
                         </p>
@@ -2763,12 +2803,12 @@ export default function AdminDashboard({
                               className="flex items-center justify-between gap-3 bg-[#080808] px-4 py-3"
                             >
                               <div className="min-w-0">
-                                <p className="truncate font-mono text-[11px] text-white/70">
+                                <p className="break-words font-mono text-xs text-white/70">
                                   {check.table}
                                 </p>
                                 {check.status === 'error' && check.message && (
                                   <p
-                                    className="mt-0.5 truncate text-[9px] text-white/35"
+                                    className="mt-0.5 break-words admin-caption text-white/75"
                                     title={check.message}
                                   >
                                     {check.message}
@@ -2792,12 +2832,12 @@ export default function AdminDashboard({
                         {adminStatus.schema.some((check) => check.status !== 'ok') ? (
                           <div className="mt-5 flex flex-col gap-4 border border-dashed border-white/25 p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-start gap-3">
-                              <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-white/50" />
+                              <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-white/75" />
                               <div>
                                 <p className="text-sm text-white">
                                   Apply the schema to unlock live mode
                                 </p>
-                                <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/45">
+                                <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/75">
                                   Open the Supabase SQL editor, run{' '}
                                   <span className="font-mono text-white/70">
                                     scripts/supabase-schema.sql
@@ -2823,14 +2863,14 @@ export default function AdminDashboard({
                             </div>
                           </div>
                         ) : (
-                          <p className="mt-4 flex items-center gap-2 text-[11px] text-white/45">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-white/60" />
+                          <p className="mt-4 flex items-center gap-2 text-xs text-white/75">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-white/75" />
                             All required tables responded. Live reads and writes are available.
                           </p>
                         )}
                       </div>
                     ) : (
-                      <div className="px-5 py-10 text-center text-[11px] text-white/35">
+                      <div className="px-5 py-10 text-center text-xs text-white/75">
                         This deployment does not report schema status yet.
                       </div>
                     )}
@@ -2839,7 +2879,7 @@ export default function AdminDashboard({
                   <div className="grid gap-8 lg:grid-cols-2">
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="border-b border-white/10 p-5">
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Gateway
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Endpoints</h2>
@@ -2856,16 +2896,16 @@ export default function AdminDashboard({
                         ].map(([label, endpoint]) => (
                           <div key={endpoint} className="flex items-center gap-3 px-5 py-3">
                             <div className="min-w-0 flex-1">
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-white/35">
+                              <p className="admin-caption uppercase tracking-[0.07em] text-white/75">
                                 {label}
                               </p>
-                              <p className="mt-0.5 truncate font-mono text-[11px] text-white/60">
+                              <p className="mt-0.5 break-words font-mono text-xs text-white/75">
                                 {endpoint}
                               </p>
                             </div>
                             <button
                               onClick={() => void copyText(endpoint, 'Endpoint')}
-                              className="flex h-8 w-8 flex-none items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white"
+                              className="flex h-8 w-8 flex-none items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white"
                               aria-label={`Copy ${endpoint}`}
                             >
                               <Copy className="h-3.5 w-3.5" />
@@ -2877,7 +2917,7 @@ export default function AdminDashboard({
 
                     <section className="border border-white/10 bg-[#0b0b0b]">
                       <div className="border-b border-white/10 p-5">
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Environment
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Runtime</h2>
@@ -2897,10 +2937,10 @@ export default function AdminDashboard({
                             key={label}
                             className="flex items-center justify-between gap-3 px-5 py-3"
                           >
-                            <span className="text-[10px] uppercase tracking-[0.12em] text-white/35">
+                            <span className="admin-caption uppercase tracking-[0.07em] text-white/75">
                               {label}
                             </span>
-                            <span className="max-w-[60%] truncate text-right text-[11px] text-white/65">
+                            <span className="max-w-[60%] break-words text-right text-xs text-white/65">
                               {value}
                             </span>
                           </div>
@@ -2912,11 +2952,11 @@ export default function AdminDashboard({
                   <section className="border border-white/10 bg-[#0b0b0b] p-5 md:p-7">
                     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+                        <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Records
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Data & exports</h2>
-                        <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/40">
+                        <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/75">
                           Purchases and training refunds are recorded server-side. Legacy ₹199
                           deposits are refunded after attendance; the current consultation fee
                           becomes membership credit. No-shows and cancellations forfeit the fee.
@@ -2934,7 +2974,7 @@ export default function AdminDashboard({
                         </button>
                       </div>
                     </div>
-                    <div className="mt-5 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-5 admin-metrics grid gap-3">
                       {[
                         ['Paid orders', analytics.orderCount.toLocaleString('en-IN')],
                         ['Lifetime revenue', money(analytics.totalRevenue)],
@@ -2942,7 +2982,7 @@ export default function AdminDashboard({
                         ['Active subscribers', activeSubscribers.toLocaleString('en-IN')],
                       ].map(([label, value]) => (
                         <div key={label} className="bg-[#080808] p-4">
-                          <p className="text-[9px] uppercase tracking-[0.14em] text-white/30">
+                          <p className="admin-caption uppercase tracking-[0.07em] text-white/75">
                             {label}
                           </p>
                           <p className="mt-2 font-serif text-2xl">{value}</p>

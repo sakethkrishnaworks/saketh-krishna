@@ -21,7 +21,7 @@ test('only active verified members receive email, retry succeeds, renewal resets
   const today='2027-01-01';
   const plan={...emptyPlan,ends:'2027-01-04'};
   const db:any=database({coaching_members:['active','paused','unverified','future'].map(user_id=>({
-    user_id,status:user_id==='paused'?'paused':'active',starts_on:user_id==='future'?'2028-01-01':today
+    user_id,display_name:'QA client',program_title:'Strength',status:user_id==='paused'?'paused':'active',starts_on:user_id==='future'?'2028-01-01':today
   }))});
   db.auth.admin={getUserById:async(id:string)=>({data:{user:{email:id+'@example.com',email_confirmed_at:id==='unverified'?null:today}}})};
   const sent=new Set<string>();
@@ -31,7 +31,10 @@ test('only active verified members receive email, retry succeeds, renewal resets
     upload:async(path:string)=>{sent.add(path);return {};},
   })};
   const calls:string[]=[];
-  const run=()=>sendRenewals(db,0,async(address,date,key)=>{
+  const run=()=>sendRenewals(db,0,async(address,date,key,details)=>{
+    assert.equal(details.name,'QA client');
+    assert.equal(details.program,'Strength');
+    assert.equal(details.starts,today);
     assert.equal(address,'active@example.com');assert.ok(key.endsWith(date));calls.push(key);return calls.length>1;
   },today);
   assert.equal((await run()).failed,1);
@@ -41,4 +44,23 @@ test('only active verified members receive email, retry succeeds, renewal resets
   assert.equal((await run()).sent,1);
   assert.equal(calls.length,3);
   assert.equal(calls[0],calls[1]);assert.notEqual(calls[0],calls[2]);
+});
+
+import {previewDetails,renewalMessage} from '../src/lib/email';
+test('preview uses branded plan details, sample disclosure and web links',()=>{
+  const end='2027-01-01';
+  const message=renewalMessage(end,previewDetails(end));
+  assert.match(message.subject,/^\[Preview\]/);
+  assert.match(message.html,/brand\/logo-128.png/);
+  assert.match(message.html,/Sample plan/);
+  assert.match(message.text,/Coach: Akash/);
+  assert.match(message.text,/Hi Saketh,/);
+  assert.match(message.html,/https:\/\/www.fitkaizen.in\/account\/membership/);
+});
+test('live reminders escape names and show only the supplied membership',()=>{
+  const message=renewalMessage('2027-01-01',{name:'A & B',program:'<sample>',coach:'Saketh',starts:'2026-12-01'});
+  assert.match(message.html,/Hi A &amp; B,/);
+  assert.match(message.html,/&lt;sample&gt;/);
+  assert.doesNotMatch(message.html,/\[Preview\]|Sample plan|<sample>|Akash/);
+  assert.match(message.text,/1 December 2026/);
 });

@@ -57,9 +57,9 @@ const EMPTY_FORM: PackageForm = {
 };
 
 const inputClass =
-  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none';
+  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/60 focus:border-white focus:outline-none';
 const labelClass =
-  'mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45';
+  'mb-1.5 block admin-caption font-semibold uppercase tracking-[0.07em] text-white/75';
 
 function slugify(value: string): string {
   return (
@@ -239,11 +239,11 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
     <section className="border border-white/10 bg-[#0b0b0b]">
       <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
             Training catalog
           </p>
           <h2 className="mt-2 font-serif text-2xl md:text-3xl">Packages & images</h2>
-          <p className="mt-2 max-w-xl text-[11px] leading-relaxed text-white/40">
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-white/75">
             Create, reorder, reword and re-image the programs shown on the public training page.
             Existing bookings keep the package title they were purchased with.
           </p>
@@ -253,7 +253,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
             <button
               onClick={() => void seedBundled()}
               disabled={seeding}
-              className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white disabled:opacity-40"
+              className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white disabled:opacity-40"
             >
               {seeding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Layers className="h-3.5 w-3.5" />}
               Import bundled
@@ -261,7 +261,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
           )}
           <button
             onClick={() => void refresh()}
-            className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/50 transition-colors hover:border-white/40 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/75 transition-colors hover:border-white/40 hover:text-white"
             aria-label="Refresh training packages"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -269,7 +269,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
           {editingId === null && (
             <button
               onClick={startAdd}
-              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
             >
               <Plus className="h-3.5 w-3.5" /> New package
             </button>
@@ -278,7 +278,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
       </div>
 
       {isDemo && (
-        <p className="border-b border-dashed border-white/15 px-5 py-3 text-[10px] leading-relaxed text-white/40 md:px-7">
+        <p className="border-b border-dashed border-white/15 px-5 py-3 admin-caption leading-relaxed text-white/75 md:px-7">
           Sample mode: package editing unlocks when Supabase is connected.
         </p>
       )}
@@ -287,14 +287,14 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
         <div className="border-b border-white/10 bg-white/[0.02] p-5 md:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+              <p className="admin-caption font-semibold uppercase tracking-[0.2em] text-white/75">
                 {editingId === 'new' ? 'New package' : `Editing ${editingId}`}
               </p>
               <h3 className="mt-1 font-serif text-xl">{form.title || 'Untitled package'}</h3>
             </div>
             <button
               onClick={closeForm}
-              className="text-white/40 transition-colors hover:text-white"
+              className="text-white/75 transition-colors hover:text-white"
               aria-label="Close package form"
             >
               <X className="h-5 w-5" />
@@ -394,7 +394,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
               />
             </label>
             <label className="flex items-end pb-2">
-              <span className="inline-flex cursor-pointer items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              <span className="inline-flex cursor-pointer items-center gap-3 admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                 <input
                   type="checkbox"
                   checked={form.popular}
@@ -410,14 +410,14 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
             <button
               onClick={() => void handleSave()}
               disabled={saving || isDemo}
-              className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+              className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               Save package
             </button>
             <button
               onClick={closeForm}
-              className="inline-flex flex-1 items-center justify-center gap-2 border border-white/15 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white"
+              className="inline-flex flex-1 items-center justify-center gap-2 border border-white/15 px-4 py-3 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white"
             >
               <X className="h-3.5 w-3.5" /> Cancel
             </button>
@@ -432,9 +432,9 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
         </div>
       ) : rows.length === 0 ? (
         <div className="py-14 text-center">
-          <ImagePlus className="mx-auto h-7 w-7 text-white/20" />
-          <p className="mt-4 font-serif text-xl text-white/60">No training packages yet.</p>
-          <p className="mt-2 text-[11px] text-white/35">Create one, or import the bundled catalog above.</p>
+          <ImagePlus className="mx-auto h-7 w-7 text-white/75" />
+          <p className="mt-4 font-serif text-xl text-white/75">No training packages yet.</p>
+          <p className="mt-2 text-xs text-white/75">Create one, or import the bundled catalog above.</p>
         </div>
       ) : (
         <div className="divide-y divide-white/10">
@@ -448,7 +448,7 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
                   {row.image ? (
                     <SmartImage src={row.image} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[8px] uppercase tracking-[0.14em] text-white/20">
+                    <span className="flex h-full w-full items-center justify-center admin-caption uppercase tracking-[0.07em] text-white/75">
                       No image
                     </span>
                   )}
@@ -457,20 +457,20 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-serif text-lg text-white">{row.title}</h3>
                     {row.popular && (
-                      <span className="inline-flex items-center gap-1 border border-white/20 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white/55">
+                      <span className="inline-flex items-center gap-1 border border-white/20 px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75">
                         <Star className="h-2.5 w-2.5" /> Popular
                       </span>
                     )}
                     {row.badge && (
-                      <span className="border border-white/10 px-2 py-0.5 text-[8px] uppercase tracking-[0.14em] text-white/40">
+                      <span className="border border-white/10 px-2 py-0.5 admin-caption uppercase tracking-[0.07em] text-white/75">
                         {row.badge}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[11px] text-white/40">
+                  <p className="mt-1 text-xs text-white/75">
                     {[row.duration, row.sessions, row.format].filter(Boolean).join(' · ') || 'No details'}
                   </p>
-                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/20">
+                  <p className="mt-1 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                     {row.id} · sort {row.sortOrder ?? 0}
                   </p>
                 </div>
@@ -478,14 +478,14 @@ export default function TrainingPackagesAdmin({ isDemo }: TrainingPackagesAdminP
               <div className="flex flex-none items-center gap-2">
                 <button
                   onClick={() => startEdit(row)}
-                  className="inline-flex items-center gap-2 border border-white/15 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition-colors hover:border-white hover:text-white"
+                  className="inline-flex items-center gap-2 border border-white/15 px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white"
                 >
                   <Edit2 className="h-3 w-3" /> Edit
                 </button>
                 <button
                   onClick={() => void handleDelete(row)}
                   disabled={isDemo}
-                  className="inline-flex h-8 w-8 items-center justify-center border border-white/15 text-white/40 transition-colors hover:border-white/50 hover:text-white disabled:opacity-30"
+                  className="inline-flex h-8 w-8 items-center justify-center border border-white/15 text-white/75 transition-colors hover:border-white/50 hover:text-white disabled:opacity-30"
                   aria-label={`Delete ${row.title}`}
                 >
                   <Trash2 className="h-3 w-3" />

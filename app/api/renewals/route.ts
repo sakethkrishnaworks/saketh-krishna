@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { createServerClient } from '../../../src/lib/serverSupabase';
-import { renewalSetup, sendRenewalEmail } from '../../../src/lib/email';
+import { previewDetails, renewalSetup, sendRenewalEmail } from '../../../src/lib/email';
 import { sendRenewals } from '../../../src/lib/renewals';
 import { memberToday } from '../../../src/lib/memberProgress';
 import { requireAdmin } from '../../../src/lib/serverAuth';
@@ -30,7 +30,8 @@ export async function POST(req:Request){
   if(renewalSetup())return json({ready:false,issue:renewalSetup()},503);
   if(mode==='check')return json({ready:true});
   if(mode==='test'){
-    const ok=await sendRenewalEmail('delivered@resend.dev',memberToday(),'renewal-test/'+crypto.randomUUID());
+    const end=memberToday(new Date(Date.now()+7*86400000));
+    const ok=await sendRenewalEmail('delivered@resend.dev',end,'renewal-test/'+crypto.randomUUID(),previewDetails(end));
     return json({ready:ok,issue:ok?null:'Provider rejected test email'});
   }
   if(mode!=='send'||!Number.isSafeInteger(page)||page<0)return json({issue:'Invalid job'},400);

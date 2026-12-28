@@ -58,7 +58,7 @@ const TABS: Array<{ id: ContentTab; label: string; description: string }> = [
 ];
 
 const inputClass =
-  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none disabled:opacity-50';
+  'w-full border border-white/15 bg-[#080808] px-3.5 py-3 font-sans text-sm text-white placeholder:text-white/60 focus:border-white focus:outline-none disabled:opacity-50';
 const labelClass =
   'mb-1.5 block text-xs font-medium tracking-wide text-white/75';
 
@@ -109,7 +109,7 @@ function Field({
           className={inputClass}
         />
       )}
-      {help && <p className="mt-1.5 text-[10px] leading-relaxed text-white/30">{help}</p>}
+      {help && <p className="mt-1.5 admin-caption leading-relaxed text-white/75">{help}</p>}
     </label>
   );
 }
@@ -148,26 +148,26 @@ function ListEditor<T>({
     <div className="border border-white/10">
       <div className="flex flex-col gap-3 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/60">{title}</p>
+          <p className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75">{title}</p>
           {description && <p className="mt-1 text-xs leading-relaxed text-white/65">{description}</p>}
         </div>
         <button
           type="button"
           onClick={() => onChange([...items, create()])}
           disabled={disabled}
-          className="inline-flex flex-none items-center gap-2 border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white hover:text-white disabled:opacity-40"
+          className="inline-flex flex-none items-center gap-2 border border-white/20 px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white disabled:opacity-40"
         >
           <Plus className="h-3 w-3" /> {addLabel}
         </button>
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-5 text-[11px] text-white/30">Nothing here yet.</p>
+        <p className="px-4 py-5 text-xs text-white/75">Nothing here yet.</p>
       ) : (
         <div className="divide-y divide-white/10">
           {items.map((item, index) => (
             <div key={index} className="p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/25">
+                <span className="font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <div className="flex items-center gap-1">
@@ -175,7 +175,7 @@ function ListEditor<T>({
                     type="button"
                     onClick={() => move(index, -1)}
                     disabled={disabled || index === 0}
-                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white disabled:opacity-20"
+                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-20"
                     aria-label="Move up"
                   >
                     <ChevronUp className="h-3.5 w-3.5" />
@@ -184,7 +184,7 @@ function ListEditor<T>({
                     type="button"
                     onClick={() => move(index, 1)}
                     disabled={disabled || index === items.length - 1}
-                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/40 hover:text-white disabled:opacity-20"
+                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-20"
                     aria-label="Move down"
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ function ListEditor<T>({
                     type="button"
                     onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}
                     disabled={disabled}
-                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/50 hover:text-white disabled:opacity-20"
+                    className="flex h-7 w-7 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/50 hover:text-white disabled:opacity-20"
                     aria-label="Remove entry"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -227,23 +227,23 @@ function TextListEditor({
   return (
     <div className="border border-white/10">
       <div className="flex flex-col gap-3 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/60">{title}</p>
+        <p className="admin-caption font-bold uppercase tracking-[0.07em] text-white/75">{title}</p>
         <button
           type="button"
           onClick={() => onChange([...items, ''])}
           disabled={disabled}
-          className="inline-flex flex-none items-center gap-2 border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white hover:text-white disabled:opacity-40"
+          className="inline-flex flex-none items-center gap-2 border border-white/20 px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white disabled:opacity-40"
         >
           <Plus className="h-3 w-3" /> {addLabel}
         </button>
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-5 text-[11px] text-white/30">Nothing here yet.</p>
+        <p className="px-4 py-5 text-xs text-white/75">Nothing here yet.</p>
       ) : (
         <div className="divide-y divide-white/10">
           {items.map((item, index) => (
             <div key={index} className="flex items-start gap-2 p-3">
-              <span className="mt-3 w-5 flex-none font-mono text-[8px] text-white/20">
+              <span className="mt-3 w-5 flex-none font-mono admin-caption text-white/75">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <textarea
@@ -260,7 +260,7 @@ function TextListEditor({
                 type="button"
                 onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}
                 disabled={disabled}
-                className="mt-1 flex h-8 w-8 flex-none items-center justify-center border border-white/10 text-white/35 transition-colors hover:border-white/50 hover:text-white disabled:opacity-20"
+                className="mt-1 flex h-8 w-8 flex-none items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/50 hover:text-white disabled:opacity-20"
                 aria-label="Remove entry"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -337,7 +337,7 @@ function StepList({
 function SectionHeader({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
   return (
     <div className="mb-5 border-b border-white/10 pb-4">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/35">{eyebrow}</p>
+      <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">{eyebrow}</p>
       <h3 className="mt-2 font-serif text-2xl">{title}</h3>
       {children}
     </div>
@@ -470,16 +470,16 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
       <section className="border border-white/10 bg-[#0b0b0b]">
         <div className="flex flex-col gap-4 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-7">
           <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+            <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
               Public website
             </p>
             <h2 className="mt-2 font-serif text-2xl md:text-3xl">Site content & images</h2>
-            <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-white/40">
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75">
               Every field below is published to the public site when you save. Catalog items
               (cookbooks, plans, events, training packages) have their own sections.
             </p>
             {savedAt && (
-              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
+              <p className="mt-2 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                 Last published {savedAt.toLocaleString('en-US')}
               </p>
             )}
@@ -487,21 +487,21 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => void load()}
-              className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/50 transition-colors hover:border-white/40 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/75 transition-colors hover:border-white/40 hover:text-white"
               aria-label="Reload saved content"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
               onClick={() => void handleReset()}
-              className="inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/50 transition-colors hover:border-white hover:text-white"
+              className="inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset draft
             </button>
             <button
               onClick={() => void handleSave()}
               disabled={uploads > 0 || saving || loading || loadFailed || isDemo}
-              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               Publish content
@@ -511,7 +511,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
         {loadFailed && <p className="p-4 text-orange-300">Reload saved content before publishing. The last read failed.</p>}
         {isDemo && (
-          <p className="border-b border-dashed border-white/15 px-5 py-3 text-[10px] leading-relaxed text-white/40 md:px-7">
+          <p className="border-b border-dashed border-white/15 px-5 py-3 admin-caption leading-relaxed text-white/75 md:px-7">
             Sample mode: you can inspect the content model, but publishing unlocks when Supabase is connected.
           </p>
         )}
@@ -527,7 +527,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                   : 'border-white/10 text-white/70 hover:border-white/30 hover:text-white'
               }`}
             >
-              <span className={`mr-2 font-mono text-[8px] ${activeTab === tab.id ? 'text-[#080808]/45' : 'text-white/20'}`}>
+              <span className={`mr-2 font-mono admin-caption ${activeTab === tab.id ? 'text-[#080808]/45' : 'text-white/75'}`}>
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span className="text-xs font-semibold">{tab.label}</span>
@@ -571,7 +571,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                   {!sections.length && <p>No matches. Check the hero, contact and catalog sections as well.</p>}
                   {sections.map(({ name, matches }) => (
                     <section key={name}>
-                      <h3 className="mb-4 border-b border-white/15 pb-3 font-serif text-2xl">{pageLabel(name)} <small className="text-sm text-white/60">{matches.length} {matches.length === 1 ? 'field' : 'fields'}</small></h3>
+                      <h3 className="mb-4 border-b border-white/15 pb-3 font-serif text-2xl">{pageLabel(name)} <small className="text-sm text-white/75">{matches.length} {matches.length === 1 ? 'field' : 'fields'}</small></h3>
                       <div className="grid gap-5 xl:grid-cols-2">
                         {matches.map(([key, value]) => {
                           const original: string = DEFAULT_SITE_CONTENT.pages[name][key];
@@ -598,7 +598,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
               {activeTab === 'global' && (
                 <div className="space-y-8">
                   <SectionHeader eyebrow="01 — Brand" title="Identity & footer">
-                    <p className="mt-2 text-[11px] leading-relaxed text-white/35">
+                    <p className="mt-2 text-xs leading-relaxed text-white/75">
                       {TABS[0].description}
                     </p>
                   </SectionHeader>
@@ -823,7 +823,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                             <ChevronDown size={16} className="group-open:rotate-180"/>
                             <span className="min-w-36 flex-1 break-words font-medium">{offer.name || 'New custom offer'}</span>
                             <span className="text-white/70">{offer.percent}% off · {days} {days === 1 ? 'day' : 'days'}</span>
-                            <span className={offer.enabled ? 'text-orange-200' : 'text-white/50'}>{status}</span>
+                            <span className={offer.enabled ? 'text-orange-200' : 'text-white/75'}>{status}</span>
                           </summary>
                           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <Field label="Offer name" value={offer.name} disabled={isDemo} onChange={name => patch({name: name.slice(0,60)})} />
@@ -908,7 +908,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     </details>
                   ))}
                   <SectionHeader eyebrow="01 — Testimonials" title="Text testimonials">
-                    <p className="mt-2 text-[11px] leading-relaxed text-white/35">
+                    <p className="mt-2 text-xs leading-relaxed text-white/75">
                       These entries appear on the Testimonials page.
                     </p>
                   </SectionHeader>
@@ -1052,7 +1052,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                       <Field label="Deposit note" value={draft.training.depositNote} textarea onChange={(value) => update((next) => { next.training.depositNote = value; })} disabled={isDemo} />
                     </div>
                   </div>
-                  <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
+                  <p className="border border-dashed border-white/15 px-4 py-3 admin-caption leading-relaxed text-white/75">
                     Use {'{fee}'} to display the live consultation fee.
                   </p>
                 </div>
@@ -1134,7 +1134,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
               {activeTab === 'answers' && (
                 <div className="space-y-8">
                   <SectionHeader eyebrow="FAQ" title="Question bank">
-                    <p className="mt-2 text-[11px] leading-relaxed text-white/35">
+                    <p className="mt-2 text-xs leading-relaxed text-white/75">
                       These questions appear in the home page accordion.
                     </p>
                   </SectionHeader>

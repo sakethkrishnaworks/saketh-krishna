@@ -1,3 +1,4 @@
+import type { RenewalDetails } from './renewals';
 import { Resend } from 'resend';
 import type { TrainingBooking } from '../types';
 import { formatTrainingDate, formatTrainingTime } from './training';
@@ -304,17 +305,73 @@ export function renewalSetup(){
   return null;
 }
 
-export async function sendRenewalEmail(to:string,end:string,key:string){
+export function previewDetails(end:string):RenewalDetails {
+  const start=new Date(end+'T00:00:00Z');
+  start.setUTCDate(start.getUTCDate()-83);
+  return {name:'Saketh',program:'12-week strength & conditioning',coach:'Akash',
+    starts:start.toISOString().slice(0,10),preview:true};
+}
+
+export function renewalMessage(end:string,details:RenewalDetails) {
+  const site='https://www.fitkaizen.in';
+  const url=site+'/account/membership';
+  const date=dateLabel(end);
+  const name=details.name?.trim() || 'there';
+  const plan=details.program?.trim() || 'Personal coaching';
+  const coach=details.coach?.trim() || 'Fit Kaizen coaching team';
+  const subject=(details.preview?'[Preview] ':'')+'Your Fit Kaizen membership ends on '+date;
+  const preview=details.preview?'Sample plan for preview only. Your membership has not changed.':'';
+  const intro='Your current coaching plan ends on '+date+'. To continue, review your membership and message your coach about the next training block.';
+  const rows=[
+    ['Membership plan',plan],
+    ['Coach',coach],
+    ['Start date',dateLabel(details.starts)],
+    ['Last active day',date],
+  ];
+  const footer='Already renewed? You can disregard this reminder.';
+  const text=[preview,'Hi '+name+',',intro,rows.map(([label,value])=>label+': '+value).join('\n'),
+    'Review membership: '+url,footer,'Fit Kaizen · '+site+'/support'].filter(Boolean).join('\n\n');
+  const html=`<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(subject)}</title>
+<style>@media only screen and (max-width:480px){.pad{padding-left:20px!important;padding-right:20px!important}.headline{font-size:29px!important}.detail{display:block!important;width:auto!important;text-align:left!important;padding:6px 0!important}.value{padding-top:0!important}}</style></head>
+<body style="margin:0;background:#f4f1ec;font-family:Arial,Helvetica,sans-serif;color:#171717">
+<div style="display:none;max-height:0;overflow:hidden">${esc(preview || 'Review your plan details and contact your coach about renewal.')}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f1ec">
+<tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:18px;overflow:hidden">
+<tr><td class="pad" bgcolor="#080808" style="padding:28px 36px 32px;border-top:5px solid #ff6b2c;border-radius:18px 18px 0 0">
+<table role="presentation" cellspacing="0" cellpadding="0"><tr>
+<td width="70"><img src="${site}/brand/logo-128.png" width="56" height="56" alt="FK" style="display:block;border:0;color:white"></td>
+<td style="font: bold 25px Georgia,serif;color:#fff">Fit Kaizen</td></tr></table>
+<div style="margin:28px 0 10px;color:#ff905e;font-size:12px;font-weight:bold;letter-spacing:2px">MEMBERSHIP RENEWAL</div>
+<h1 class="headline" style="font:normal 35px/1.18 Georgia,serif;color:white;margin:0">Plan your next training block</h1>
+</td></tr>
+<tr><td class="pad" style="padding:28px 36px 32px;font:16px/1.6 Arial,sans-serif">
+${preview?`<p style="margin:0 0 20px;color:#7e350d;background:#fff1e8;padding:10px 14px;font-size:14px">${esc(preview)}</p>`:''}
+<p style="margin:0 0 10px;font-size:19px;font-weight:bold">Hi ${esc(name)},</p>
+<p style="margin:0 0 22px;color:#3e3e3e">${esc(intro)}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e4dfd8;border-radius:12px;background:#faf9f6">
+${rows.map(([label,value],i)=>`<tr><td style="padding:5px 16px;${i?'border-top:1px solid #e7e3dd;':''}">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+<td class="detail" width="39%" style="font:14px/1.4 Arial,sans-serif;color:#605d58;padding:9px 0">${label}</td>
+<td class="detail value" align="right" style="font:bold 15px/1.45 Arial,sans-serif;padding:9px 0;word-break:break-word;color:${i===3?'#a63c0c':'#151515'}">${esc(value)}</td>
+</tr></table></td></tr>`).join('')}
+</table>
+<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin-top:24px"><tr>
+<td align="center" bgcolor="#ff6b2c" style="border-radius:9px"><a href="${url}" style="display:block;padding:15px 16px;font:bold 16px Arial,sans-serif;color:#080808;text-decoration:none">Review membership &rarr;</a></td>
+</tr></table>
+<p style="margin:18px 0 0;font-size:14px;color:#595959">${footer}</p>
+</td></tr>
+<tr><td class="pad" bgcolor="#151515" style="padding:20px 36px;color:#d7d7d7;border-radius:0 0 18px 18px;font:14px/1.6 Arial,sans-serif">
+Need help? <a href="${site}/support" style="color:#ff9c71">Contact support</a> &nbsp; &middot; &nbsp; <a href="${site}" style="color:white">fitkaizen.in</a>
+</td></tr></table></td></tr></table></body></html>`;
+  return {subject,html,text};
+}
+
+export async function sendRenewalEmail(to:string,end:string,key:string,details:RenewalDetails){
   const resend=client();
   if(!resend || renewalSetup())return false;
-  const subject='Your Fit Kaizen membership ends on '+dateLabel(end);
-  const url='https://www.fitkaizen.in/account/membership';
-  const text=subject+'. Review your membership and message your coach about renewal: '+url;
-  const html=shell(subject,`<h1 style="font-size:24px">${esc(subject)}</h1>
-    <p>To continue your program, review your membership and message your coach about renewal.</p>
-    <p><a style="display:inline-block;background:#ff804c;padding:14px 20px;color:#111;text-decoration:none" href="${url}">Review membership</a></p>
-    <p>If you have already renewed, no further action is needed.</p>`)
-    .replace('you booked a Fit Kaizen consultation','you have a Fit Kaizen coaching membership');
-  const result=await resend.emails.send({from:fromAddress(),to,subject,html,text,replyTo:replyToAddress()},{idempotencyKey:key});
+  const result=await resend.emails.send({from:fromAddress(),to,...renewalMessage(end,details),replyTo:replyToAddress()},{idempotencyKey:key});
   return Boolean(result.data?.id && !result.error);
 }

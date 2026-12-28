@@ -70,9 +70,9 @@ type BookingFilter = 'all' | 'confirmed' | 'attended' | 'no_show' | 'pending';
 
 const STANDARD_TIMES = ['09:00', '11:30', '16:30'];
 const CUSTOM_INPUT_CLASS =
-  'w-full border border-white/15 bg-[#080808] px-3.5 py-2.5 font-sans text-sm text-white [color-scheme:dark] placeholder:text-white/25 focus:border-white focus:outline-none';
+  'w-full border border-white/15 bg-[#080808] px-3.5 py-2.5 font-sans text-sm text-white [color-scheme:dark] placeholder:text-white/60 focus:border-white focus:outline-none';
 const CUSTOM_LABEL_CLASS =
-  'mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45';
+  'mb-1.5 block admin-caption font-semibold uppercase tracking-[0.07em] text-white/75';
 
 const STATUS_LABELS: Record<TrainingBooking['status'], string> = {
   pending_payment: 'Awaiting payment',
@@ -85,8 +85,8 @@ const STATUS_LABELS: Record<TrainingBooking['status'], string> = {
 function statusClasses(status: TrainingBooking['status']): string {
   if (status === 'confirmed') return 'border-white bg-white text-[#080808]';
   if (status === 'attended') return 'border-white/40 text-white';
-  if (status === 'no_show' || status === 'cancelled') return 'border-white/15 text-white/40';
-  return 'border-dashed border-white/25 text-white/60';
+  if (status === 'no_show' || status === 'cancelled') return 'border-white/15 text-white/75';
+  return 'border-dashed border-white/25 text-white/75';
 }
 
 /** PostgREST reports a missing column as 42703 or PGRST204. */
@@ -103,8 +103,8 @@ function slotTone(status: TrainingSlot['status'], past: boolean): string {
   if (past) return 'cursor-not-allowed border-white/[0.06] text-white/15';
   if (status === 'open') return 'border-white/45 bg-white/[0.07] text-white';
   if (status === 'booked') return 'cursor-not-allowed border-white bg-white text-[#080808]';
-  if (status === 'held') return 'cursor-not-allowed border-dashed border-white/30 text-white/50';
-  return 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70';
+  if (status === 'held') return 'cursor-not-allowed border-dashed border-white/30 text-white/75';
+  return 'border-white/10 text-white/75 hover:border-white/30 hover:text-white/70';
 }
 
 function SlotStateIcon({ status, saving }: { status: TrainingSlot['status']; saving: boolean }) {
@@ -800,10 +800,10 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     <div className="space-y-8">
       <div className="flex flex-col gap-4 border border-white/10 bg-[#0b0b0b] p-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+          <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
             Coach calendars
           </p>
-          <p className="mt-1 text-[11px] text-white/45">
+          <p className="mt-1 text-xs text-white/75">
             Akash and Saketh publish and manage their availability separately.
           </p>
         </div>
@@ -819,16 +819,16 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 type="button"
                 onClick={() => setCoach(id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-2 border px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                className={`inline-flex items-center gap-2 border px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                   active
                     ? 'border-white bg-white text-[#080808]'
-                    : 'border-white/15 text-white/55 hover:border-white/45 hover:text-white'
+                    : 'border-white/15 text-white/75 hover:border-white/45 hover:text-white'
                 }`}
               >
                 {COACH_NAMES[id]}
                 <span
                   className={`font-mono ${
-                    active ? 'text-[#080808]/55' : 'text-white/25'
+                    active ? 'text-[#080808]/55' : 'text-white/75'
                   }`}
                 >
                   {total}
@@ -840,7 +840,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </div>
 
       {isDemo && (
-        <p className="border border-dashed border-white/20 px-4 py-3 text-[10px] leading-relaxed text-white/45">
+        <p className="border border-dashed border-white/20 px-4 py-3 admin-caption leading-relaxed text-white/75">
           Demo mode: availability and bookings are stored in this browser only. Publish slots and
           test the attended/no-show rules freely; no real deposit is charged.
         </p>
@@ -855,9 +855,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
           ['No-shows', summary.noShow, 'Deposits forfeited'],
         ].map(([label, value, hint]) => (
           <div key={String(label)} className="bg-[#080808] p-5">
-            <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
+            <p className="admin-caption uppercase tracking-[0.07em] text-white/75">{label}</p>
             <p className="mt-2 font-serif text-3xl">{value}</p>
-            <p className="mt-1 text-[9px] text-white/30">{hint}</p>
+            <p className="mt-1 admin-caption text-white/75">{hint}</p>
           </div>
         ))}
       </div>
@@ -869,9 +869,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
           ['Forfeited', `₹${summary.forfeited.toLocaleString('en-IN')}`, 'Cancellations & no-shows'],
         ].map(([label, value, hint]) => (
           <div key={label} className="bg-[#080808] px-5 py-4">
-            <p className="text-[9px] uppercase tracking-[0.18em] text-white/35">{label}</p>
+            <p className="admin-caption uppercase tracking-[0.07em] text-white/75">{label}</p>
             <p className="mt-1 font-mono text-lg text-white">{value}</p>
-            <p className="mt-0.5 text-[9px] text-white/30">{hint}</p>
+            <p className="mt-0.5 admin-caption text-white/75">{hint}</p>
           </div>
         ))}
       </div>
@@ -885,11 +885,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-md">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                 Custom time
               </p>
               <h3 className="mt-1 font-serif text-2xl text-white">Open any time that fits</h3>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">
+              <p className="mt-1.5 text-xs leading-relaxed text-white/75">
                 The calendar always shows 09:00, 11:30, 14:00 and 16:30. Add any other start time
                 here and it shows up in the public booking calendar.
               </p>
@@ -929,7 +929,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 <button
                   type="submit"
                   disabled={addingCustom}
-                  className="inline-flex h-[42px] items-center gap-2 bg-white px-4 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                  className="inline-flex h-[42px] items-center gap-2 bg-white px-4 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
                 >
                   {addingCustom ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -941,7 +941,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 <button
                   type="button"
                   onClick={() => setCustomOpen(false)}
-                  className="inline-flex h-[42px] items-center border border-white/15 px-4 text-[9px] font-bold uppercase tracking-[0.16em] text-white/50 transition-colors hover:border-white/40 hover:text-white"
+                  className="inline-flex h-[42px] items-center border border-white/15 px-4 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white/40 hover:text-white"
                 >
                   Cancel
                 </button>
@@ -962,12 +962,12 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         minWidthClass="min-w-[760px]"
         toolbar={
           <>
-            <span className="border border-white/15 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
+            <span className="border border-white/15 px-3 py-2 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
               {openSlotCount} open
             </span>
             <button
               onClick={() => setCustomOpen((open) => !open)}
-              className={`inline-flex items-center gap-2 border px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] transition-colors ${
+              className={`inline-flex items-center gap-2 border px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                 customOpen
                   ? 'border-white text-white'
                   : 'border-white/20 text-white/70 hover:border-white/50 hover:text-white'
@@ -981,14 +981,14 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             <button
               onClick={() => void publishStandard()}
               disabled={publishing}
-              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+              className="inline-flex items-center gap-2 bg-white px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               Publish standard
             </button>
             <button
               onClick={() => void loadData()}
-              className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/50 transition-colors hover:border-white/40 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/75 transition-colors hover:border-white/40 hover:text-white"
               aria-label="Refresh availability"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -1001,14 +1001,14 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               <button
                 type="button"
                 onClick={() => setVisibleMonth(monthStart(new Date(`${day.date}T12:00:00`)))}
-                className="flex h-full w-full flex-col p-0.5 text-left text-white/20 transition-colors hover:bg-white/[0.03] hover:text-white/45"
+                className="flex h-full w-full flex-col p-0.5 text-left text-white/75 transition-colors hover:bg-white/[0.03] hover:text-white/45"
                 aria-label={`Open ${day.month} ${day.day}`}
               >
                 <span className="flex w-full items-baseline justify-between gap-1">
-                  <span className="text-[7px] font-semibold uppercase tracking-[0.1em]">{day.weekday}</span>
+                  <span className="admin-caption font-semibold uppercase tracking-[0.1em]">{day.weekday}</span>
                   <span className="font-serif text-base leading-none">{day.day}</span>
                 </span>
-                <span className="mt-auto text-[7px] uppercase tracking-[0.1em]">{day.month}</span>
+                <span className="mt-auto admin-caption uppercase tracking-[0.1em]">{day.month}</span>
               </button>
             );
           }
@@ -1017,8 +1017,8 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             <div className="flex h-full w-full flex-col">
               <div className="flex items-baseline justify-between gap-1 px-0.5">
                 <span
-                  className={`text-[7px] font-semibold uppercase tracking-[0.12em] ${
-                    day.isWeekend ? 'text-white/30' : 'text-white/45'
+                  className={`admin-caption font-semibold uppercase tracking-[0.07em] ${
+                    day.isWeekend ? 'text-white/75' : 'text-white/75'
                   }`}
                 >
                   {day.weekday}
@@ -1028,7 +1028,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                     day.isToday
                       ? 'flex h-6 w-6 items-center justify-center bg-white text-[#080808]'
                       : day.isWeekend
-                      ? 'text-white/40'
+                      ? 'text-white/75'
                       : 'text-white'
                   }`}
                 >
@@ -1061,7 +1061,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           ? 'Open — click to close'
                           : 'Closed — click to open'
                       }
-                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${slotTone(
+                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
                         status,
                         past
                       )}`}
@@ -1092,7 +1092,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                             ? 'Open — click to close'
                             : 'Closed — click to open'
                         }
-                        className={`flex min-w-0 flex-1 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono text-[7px] leading-none transition-colors ${slotTone(
+                        className={`flex min-w-0 flex-1 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
                           slot.status,
                           past
                         )}`}
@@ -1107,7 +1107,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           disabled={saving}
                           aria-label={`Remove custom time ${formatTrainingTime(slot.time)} on ${formatTrainingDate(slot.date)}`}
                           title="Remove custom time"
-                          className="flex w-3.5 shrink-0 items-center justify-center border border-white/10 text-white/25 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
+                          className="flex w-3.5 shrink-0 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
                         >
                           <X className="h-2 w-2" />
                         </button>
@@ -1121,7 +1121,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 <button
                   type="button"
                   onClick={() => openCustomFor(day.date)}
-                  className="mt-0.5 flex w-full items-center justify-center border border-dashed border-white/10 py-0.5 text-white/25 transition-colors hover:border-white/35 hover:text-white/70"
+                  className="mt-0.5 flex w-full items-center justify-center border border-dashed border-white/10 py-0.5 text-white/75 transition-colors hover:border-white/35 hover:text-white/70"
                   aria-label={`Add a custom time on ${day.month} ${day.day}`}
                   title="Add a custom time"
                 >
@@ -1140,13 +1140,13 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         <div className="border-b border-white/10 p-5 md:p-7">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+              <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                 Deposits & consultations
               </p>
               <h2 className="mt-2 font-serif text-2xl md:text-3xl">
                 {COACH_NAMES[coach]} bookings
               </h2>
-              <p className="mt-2 text-[11px] text-white/40">
+              <p className="mt-2 text-xs text-white/75">
                 {summary.held > 0
                   ? `₹${summary.held.toLocaleString('en-IN')} in consultation fees currently held.`
                   : 'No consultation fees are currently held.'}
@@ -1160,12 +1160,12 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[200px] flex-1 xl:flex-none">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/75" />
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search client or phone"
-                  className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                  className="w-full border border-white/15 bg-[#080808] py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-white/60 focus:border-white focus:outline-none"
                 />
               </div>
               <div className="flex border border-white/15">
@@ -1179,10 +1179,10 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                   <button
                     key={id}
                     onClick={() => setTimeFilter(id)}
-                    className={`px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                    className={`px-3 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                       timeFilter === id
                         ? 'bg-white text-[#080808]'
-                        : 'text-white/45 hover:text-white'
+                        : 'text-white/75 hover:text-white'
                     }`}
                   >
                     {label}
@@ -1191,7 +1191,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               </div>
               <button
                 onClick={exportBookings}
-                className="inline-flex items-center gap-2 border border-white/15 px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55 transition-colors hover:border-white hover:text-white"
+                className="inline-flex items-center gap-2 border border-white/15 px-3 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white hover:text-white"
               >
                 <Download className="h-3.5 w-3.5" /> Export
               </button>
@@ -1209,14 +1209,14 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               <button
                 key={id}
                 onClick={() => setFilter(id)}
-                className={`border px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                className={`border px-3 py-2 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
                   filter === id
                     ? 'border-white bg-white text-[#080808]'
-                    : 'border-white/15 text-white/50 hover:border-white/40 hover:text-white'
+                    : 'border-white/15 text-white/75 hover:border-white/40 hover:text-white'
                 }`}
               >
                 {label}
-                <span className={`ml-2 font-mono ${filter === id ? 'text-[#080808]/60' : 'text-white/25'}`}>
+                <span className={`ml-2 font-mono ${filter === id ? 'text-[#080808]/60' : 'text-white/75'}`}>
                   {counts[id]}
                 </span>
               </button>
@@ -1231,13 +1231,13 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="py-16 text-center">
-            <CalendarDays className="mx-auto h-7 w-7 text-white/20" />
-            <p className="mt-4 font-serif text-xl text-white/60">
+            <CalendarDays className="mx-auto h-7 w-7 text-white/75" />
+            <p className="mt-4 font-serif text-xl text-white/75">
               {query || timeFilter !== 'all' || filter !== 'all'
                 ? 'No bookings match this view.'
                 : 'No bookings yet.'}
             </p>
-            <p className="mt-2 text-[11px] text-white/35">
+            <p className="mt-2 text-xs text-white/75">
               New paid consultations will appear here automatically.
             </p>
           </div>
@@ -1253,18 +1253,18 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-serif text-xl text-white">{booking.clientName}</h3>
                         {isNew && (
-                          <span className="bg-white px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#080808]">
+                          <span className="bg-white px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808]">
                             New
                           </span>
                         )}
-                        <span className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.14em] ${statusClasses(booking.status)}`}>
+                        <span className={`border px-2 py-0.5 admin-caption font-bold uppercase tracking-[0.07em] ${statusClasses(booking.status)}`}>
                           {STATUS_LABELS[booking.status]}
                         </span>
                       </div>
 
-                      <div className="mt-3 grid gap-x-6 gap-y-2 text-[11px] text-white/55 sm:grid-cols-2">
+                      <div className="mt-3 grid gap-x-6 gap-y-2 text-xs text-white/75 sm:grid-cols-2">
                         <a href={`tel:${booking.phone}`} className="inline-flex items-center gap-2 hover:text-white">
-                          <Phone className="h-3.5 w-3.5 text-white/35" />
+                          <Phone className="h-3.5 w-3.5 text-white/75" />
                           {booking.phone}
                         </a>
                         {booking.clientEmail && (
@@ -1272,20 +1272,20 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                             href={`mailto:${booking.clientEmail}`}
                             className="inline-flex items-center gap-2 break-all hover:text-white"
                           >
-                            <Mail className="h-3.5 w-3.5 text-white/35" />
+                            <Mail className="h-3.5 w-3.5 text-white/75" />
                             {booking.clientEmail}
                           </a>
                         )}
                         <span className="inline-flex items-center gap-2">
-                          <CreditCard className="h-3.5 w-3.5 text-white/35" />
+                          <CreditCard className="h-3.5 w-3.5 text-white/75" />
                           {booking.packageTitle} &middot; ₹{booking.depositAmount} deposit
                         </span>
                         <span className="inline-flex items-center gap-2">
-                          <CalendarDays className="h-3.5 w-3.5 text-white/35" />
+                          <CalendarDays className="h-3.5 w-3.5 text-white/75" />
                           {formatTrainingDate(booking.date)}
                         </span>
                         <span className="inline-flex items-center gap-2">
-                          <Clock3 className="h-3.5 w-3.5 text-white/35" />
+                          <Clock3 className="h-3.5 w-3.5 text-white/75" />
                           {formatTrainingTime(booking.time)}
                         </span>
                         {booking.meetingLink && (
@@ -1295,13 +1295,13 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                             rel="noreferrer"
                             className="inline-flex items-center gap-2 text-white/70 hover:text-white"
                           >
-                            <Video className="h-3.5 w-3.5 text-white/35" />
+                            <Video className="h-3.5 w-3.5 text-white/75" />
                             {booking.meetingSentAt ? 'Meeting link emailed' : 'Meeting link saved'}
                           </a>
                         )}
                       </div>
 
-                      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
+                      <p className="mt-3 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
                         {booking.id}
                         {booking.razorpayPaymentId ? ` · ${booking.razorpayPaymentId}` : ''}
                       </p>
@@ -1314,7 +1314,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                             meetingFor === booking.id ? setMeetingFor(null) : openMeetingForm(booking)
                           }
                           disabled={busy}
-                          className="inline-flex items-center gap-2 border border-white/30 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white/[0.06] disabled:opacity-40"
+                          className="inline-flex items-center gap-2 border border-white/30 px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white transition-colors hover:border-white hover:bg-white/[0.06] disabled:opacity-40"
                         >
                           <Video className="h-3.5 w-3.5" />
                           {booking.meetingSentAt
@@ -1329,7 +1329,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           <button
                             onClick={() => void handleRefund(booking)}
                             disabled={busy}
-                            className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                            className="inline-flex items-center gap-2 bg-white px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
                           >
                             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
                             {booking.refundStatus === 'due' ? `Attended · refund ₹${booking.depositAmount}` : 'Mark attended'}
@@ -1337,7 +1337,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           <button
                             onClick={() => void handleNoShow(booking)}
                             disabled={busy}
-                            className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
+                            className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
                           >
                             <UserX className="h-3.5 w-3.5" />
                             No-show
@@ -1349,7 +1349,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                         <button
                           onClick={() => void handleRelease(booking)}
                           disabled={busy}
-                          className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
+                          className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white/50 hover:text-white disabled:opacity-40"
                         >
                           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Ban className="h-3.5 w-3.5" />}
                           Release held slot
@@ -1357,7 +1357,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                       )}
 
                       {booking.status === 'attended' && (
-                        <span className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">
+                        <span className="inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {booking.refundStatus === 'refunded'
                             ? `₹${booking.depositAmount} refunded`
@@ -1366,14 +1366,14 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                       )}
 
                       {booking.status === 'no_show' && (
-                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/35">
+                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           <UserX className="h-3.5 w-3.5" />
                           Deposit forfeited
                         </span>
                       )}
 
                       {booking.status === 'cancelled' && (
-                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/30">
+                        <span className="inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
                           Cancelled
                         </span>
                       )}
@@ -1387,11 +1387,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                          <p className="inline-flex items-center gap-2 admin-caption font-semibold uppercase tracking-[0.07em] text-white/70">
                             <Video className="h-3.5 w-3.5" />
                             Consultation meeting link
                           </p>
-                          <p className="mt-1.5 text-[10px] leading-relaxed text-white/40">
+                          <p className="mt-1.5 admin-caption leading-relaxed text-white/75">
                             Saved to this booking, shown on the client dashboard, and emailed when
                             Resend is configured.
                           </p>
@@ -1400,7 +1400,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           type="button"
                           onClick={() => setMeetingFor(null)}
                           aria-label="Close meeting link form"
-                          className="text-white/45 transition-colors hover:text-white"
+                          className="text-white/75 transition-colors hover:text-white"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -1431,7 +1431,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                         <button
                           type="submit"
                           disabled={sendingMeeting}
-                          className="inline-flex h-[42px] items-center justify-center gap-2 bg-white px-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
+                          className="inline-flex h-[42px] items-center justify-center gap-2 bg-white px-5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
                         >
                           {sendingMeeting ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1450,7 +1450,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         )}
       </section>
 
-      <p className="border border-dashed border-white/15 px-4 py-3 text-[10px] leading-relaxed text-white/35">
+      <p className="border border-dashed border-white/15 px-4 py-3 admin-caption leading-relaxed text-white/75">
         New consultations cost ₹{content.consultationFee}, redeemable against the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
         recorded against the original payment.
       </p>
