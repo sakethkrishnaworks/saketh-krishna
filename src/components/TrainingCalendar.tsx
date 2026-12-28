@@ -18,6 +18,7 @@ interface TrainingCalendarProps {
   canGoPrev?: boolean;
   canGoNext?: boolean;
   minWidthClass?: string;
+  hint: string;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -40,22 +41,23 @@ export default function TrainingCalendar({
   canGoPrev = true,
   canGoNext = true,
   minWidthClass = 'min-w-[620px]',
+  hint,
 }: TrainingCalendarProps) {
   const days = useMemo(() => monthGridDates(month), [month]);
 
   return (
-    <section className="border border-white/10 bg-[#0b0b0b]" aria-busy={isLoading}>
-      <div className="flex flex-col gap-5 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-6">
+    <section className="min-w-0 border border-white/10 bg-[#0b0b0b]" aria-busy={isLoading}>
+      <div className="flex flex-wrap flex-col gap-5 border-b border-white/10 p-5 md:flex-row md:items-end md:justify-between md:p-6">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
             {eyebrow}
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="font-serif text-2xl md:text-3xl">{monthLabel(month)}</h3>
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin text-white/35" />}
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin text-white/80" />}
           </div>
           {description && (
-            <p className="mt-2 max-w-md text-[11px] leading-relaxed text-white/40">{description}</p>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/80">{description}</p>
           )}
         </div>
 
@@ -66,7 +68,7 @@ export default function TrainingCalendar({
               type="button"
               onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1, 12))}
               disabled={!canGoPrev}
-              className="flex h-10 w-10 items-center justify-center text-white/55 transition-colors hover:bg-white hover:text-[#080808] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/55"
+              className="flex h-10 w-10 items-center justify-center text-white/80 transition-colors hover:bg-white hover:text-[#080808] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/80"
               aria-label="Previous month"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -75,7 +77,7 @@ export default function TrainingCalendar({
               type="button"
               onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1, 12))}
               disabled={!canGoNext}
-              className="flex h-10 w-10 items-center justify-center border-l border-white/15 text-white/55 transition-colors hover:bg-white hover:text-[#080808] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/55"
+              className="flex h-10 w-10 items-center justify-center border-l border-white/15 text-white/80 transition-colors hover:bg-white hover:text-[#080808] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/80"
               aria-label="Next month"
             >
               <ChevronRight className="h-4 w-4" />
@@ -84,13 +86,13 @@ export default function TrainingCalendar({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" aria-label="Monthly calendar" tabIndex={0}>
         <div className={minWidthClass}>
           <div className="grid grid-cols-7 border-b border-white/10 bg-[#080808]">
             {WEEKDAYS.map((weekday) => (
               <div
                 key={weekday}
-                className="border-r border-white/5 px-2 py-2.5 text-center text-[8px] font-semibold uppercase tracking-[0.18em] text-white/35 last:border-r-0"
+                className="border-r border-white/5 px-2 py-2.5 text-center text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80 last:border-r-0"
               >
                 {weekday}
               </div>
@@ -129,9 +131,9 @@ export default function TrainingCalendar({
 
       {footer && <div className="border-t border-white/10">{footer}</div>}
 
-      <div className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5 text-[8px] uppercase tracking-[0.14em] text-white/25">
+      <div className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5 text-[13px] uppercase tracking-[0.04em] text-white/80">
         <CalendarDays className="h-3 w-3" />
-        Box calendar · published slots only
+        {hint}
       </div>
     </section>
   );

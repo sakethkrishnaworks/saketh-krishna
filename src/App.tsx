@@ -644,7 +644,7 @@ function AppContent() {
   const renderPage = (page: ActiveTab, navigate: (tab: ActiveTab) => void) => (
     <>
       <FestivalCelebration />
-      <main id="main-content" className="flex-grow scroll-mt-24">
+      <main id="main-content" className={sections.some(section => section.tab === page) ? 'account-pages flex-grow scroll-mt-24' : 'flex-grow scroll-mt-24'}>
         {page === 'home' && (
           <HomeView
             onNavigate={navigate}

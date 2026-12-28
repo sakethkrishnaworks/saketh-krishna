@@ -69,7 +69,7 @@ export function FestivalBurst({ name }: { name: string }) {
   );
 }
 
-function FestivalGreeting({ name }: { name: string }) {
+export function FestivalGreeting({ name }: { name: string }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     // The homepage welcome dialog occupies the top layer until dismissed.

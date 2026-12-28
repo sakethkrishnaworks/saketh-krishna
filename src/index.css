@@ -968,20 +968,23 @@ button, a {
 .fk-space summary {cursor:pointer;color:#ff995e;}
 
 /* Dashboard-only display preferences. Public site previews retain their own type scale. */
-.admin-console {
-  --admin-label: .8125rem;
+.admin-console, .account-pages {
+  --admin-label: .875rem;
+  font-family: var(--font-sans);
+  color: #fafafa;
+  color-scheme: dark;
   --text-xs: .875rem;
-  --text-sm: .9375rem;
+  --text-sm: 1rem;
   --text-base: 1rem;
   overflow-wrap:anywhere;
 }
-.admin-console[data-size="large"] {
+.admin-console[data-size="large"], .account-pages:has([data-account-size="large"]) {
   --admin-label:.9375rem;
   --text-xs:1rem;
   --text-sm:1.0625rem;
   --text-base:1.125rem;
 }
-.admin-console[data-size="extra"] {
+.admin-console[data-size="extra"], .account-pages:has([data-account-size="extra"]) {
   --admin-label:1.0625rem;
   --text-xs:1.125rem;
   --text-sm:1.1875rem;
@@ -1114,4 +1117,62 @@ html:has(.client-welcome[open]) { overflow: hidden; }
   .consultation-page button { min-height: 44px; }
   .consultation-page #coach-detail .p-5 { padding: 1rem; }
   .consultation-page #coach-detail button[aria-controls^="saketh-"] { flex-shrink: 0; }
+}
+
+/* Shared account and administration typography, including non-utility components. */
+:is(.admin-console,.account-pages) { font-size:var(--text-base); line-height:1.55; font-variant-numeric:tabular-nums; }
+:is(.admin-console,.account-pages) .text-xs { font-size:var(--text-xs); line-height:1.5; }
+:is(.admin-console,.account-pages) .text-sm { font-size:var(--text-sm); line-height:1.55; }
+:is(.admin-console,.account-pages) .text-base { font-size:var(--text-base); line-height:1.55; }
+:is(.admin-console,.account-pages) :where(.text-white\/60,.text-white\/65,.text-white\/70,.text-white\/75):not([aria-current="page"],[aria-pressed="true"]) { color:#dedede; }
+:is(.admin-console,.account-pages) :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) {
+  font-size:var(--text-base); min-height:44px; max-width:100%; min-width:0; line-height:1.5;
+  border-color:#797979;
+}
+:is(.admin-console,.account-pages) :is(input,textarea)::placeholder { color:#bdbdbd; opacity:1; }
+:is(.admin-console,.account-pages) select option { color:#fff; background:#191919; }
+:is(.admin-console,.account-pages) :is(.fk-space,.member-admin,.member-dashboard) { font-size:var(--text-base); }
+:is(.admin-console,.account-pages) :is(.member-private,.member-muted,.member-consultation-when,.member-consultation-note,.member-stats p,.member-program p,.member-welcome p,.member-table th,figcaption,.fk-space small) {
+  font-size:var(--text-sm); color:#dedede; line-height:1.55;
+}
+:is(.admin-console,.account-pages) :is(.member-table,.member-dashboard label,.fk-space label,.fk-space button,.fk-space a,.member-consultation-join) { font-size:var(--text-sm); }
+:is(.admin-console,.account-pages) :is(.member-consultation-status,.member-consultation-date span,.member-consultation-history summary) { font-size:var(--admin-label); letter-spacing:.04em; white-space:normal; }
+:is(.admin-console,.account-pages) .member-consultation-status.status-cancelled { color:#ddd; }
+:is(.admin-console,.account-pages) .fk-space p:not([role]) { color:#eee; }
+:is(.admin-console,.account-pages) :is(.member-table-wrap,.fk-thread) { overflow:auto; }
+:is(.admin-console,.account-pages) table th { color:#ffbc97; font-weight:650; }
+:is(.admin-console,.account-pages) table tbody tr:nth-child(even) { background:#ffffff08; }
+:is(.admin-console,.account-pages) table tbody tr:hover { background:#ffffff10; }
+.admin-console .admin-metrics { grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5em),1fr)); }
+.admin-console .admin-display select { font-size:var(--text-base); }
+.workspace-bar button { color:#eee; min-height:44px; font-size:.9375rem; }
+.account-pages nav[aria-label="My account"] button { padding:.65rem .4rem; line-height:1.35; }
+.account-pages nav[aria-label="My account"] button[aria-current="page"] { color:#111; background:#ff9b68; }
+.account-pages [data-state="paid"] { color:#9ae9b5; }
+.account-pages [data-state="failed"] { color:#ffabab; }
+.account-pages [data-state="refunded"] { color:#a7d6ff; }
+.account-pages :is(button,input,select,textarea,a,summary):focus-visible {outline:2px solid #ff985e;outline-offset:3px;}
+.account-pages :is(button,summary,.fk-space a) { min-height:44px; }
+@media(max-width:900px) {
+  .account-pages nav[aria-label="My account"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .account-pages nav[aria-label="My account"] button { flex-direction:column; gap:.35rem; }
+  :is(.admin-console,.account-pages) :is(.fk-grid,.fk-actions,.member-entry-grid,.member-stats)>* {min-width:0;max-width:100%;}
+  :is(.admin-console,.account-pages) .fk-week {grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25em),1fr));}
+  :is(.admin-console,.account-pages) .fk-week div {font-size:var(--text-xs);}
+  .admin-console .admin-display select {width:100%;min-width:0;}
+}
+@media(max-width:480px) {
+  .workspace-bar button {font-size:.875rem;padding:.5rem .4rem;}
+  .account-pages .member-consultation { flex-wrap:wrap; }
+  .account-pages .member-consultation-body {flex-basis:12rem;}
+  .account-pages .member-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));}
+}
+.booking-month { container-type:inline-size; }
+@container (max-width: 32rem) {
+  .booking-month .grid-cols-7 > div {padding-inline:0; font-size:.75rem; letter-spacing:0;}
+  .booking-month .booking-day-name {justify-content:center; min-height:.5rem;}
+  .booking-month .booking-day-name > span:first-child,.booking-month .booking-open-label {display:none;}
+  .booking-month button {padding-inline:0; align-items:center; min-height:4.5rem;}
+  .booking-month button:disabled {color:#aaa;}
+  .booking-month button[aria-pressed=false]:enabled {border-color:#ff955c;color:#ffba97;}
 }

@@ -342,7 +342,7 @@ function CatalogManager({ config, isDemo }: { config: CatalogConfig; isDemo: boo
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-white">
+                  <span className="block break-words text-sm font-medium text-white">
                     {String(row.title ?? '')}
                   </span>
                   <span className="mt-0.5 block font-mono admin-caption text-white/75">

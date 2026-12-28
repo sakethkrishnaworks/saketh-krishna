@@ -84,8 +84,10 @@ const STATUS_LABELS: Record<TrainingBooking['status'], string> = {
 
 function statusClasses(status: TrainingBooking['status']): string {
   if (status === 'confirmed') return 'border-white bg-white text-[#080808]';
-  if (status === 'attended') return 'border-white/40 text-white';
-  if (status === 'no_show' || status === 'cancelled') return 'border-white/15 text-white/75';
+  if (status === 'attended') return 'border-emerald-400/50 bg-emerald-950/40 text-emerald-200';
+  if (status === 'no_show') return 'border-rose-400/50 bg-rose-950/40 text-rose-200';
+  if (status === 'cancelled') return 'border-white/30 text-white/85';
+  if (status === 'pending_payment') return 'border-amber-400/50 bg-amber-950/40 text-amber-200';
   return 'border-dashed border-white/25 text-white/75';
 }
 
@@ -100,7 +102,7 @@ function missingCoachColumn(error: { code?: string; message?: string } | null): 
 }
 
 function slotTone(status: TrainingSlot['status'], past: boolean): string {
-  if (past) return 'cursor-not-allowed border-white/[0.06] text-white/15';
+  if (past) return 'cursor-not-allowed border-white/20 text-white/65 line-through';
   if (status === 'open') return 'border-white/45 bg-white/[0.07] text-white';
   if (status === 'booked') return 'cursor-not-allowed border-white bg-white text-[#080808]';
   if (status === 'held') return 'cursor-not-allowed border-dashed border-white/30 text-white/75';
@@ -952,6 +954,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       )}
 
       <TrainingCalendar
+        hint="Scroll sideways to see more days"
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         eyebrow={`${COACH_NAMES[coach]} availability`}
@@ -959,7 +962,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         isLoading={loading}
         canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
         canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
-        minWidthClass="min-w-[760px]"
+        minWidthClass="min-w-[62em]"
         toolbar={
           <>
             <span className="border border-white/15 px-3 py-2 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
@@ -1036,7 +1039,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                 </span>
               </div>
 
-              <div className="mt-1.5 grid flex-1 grid-cols-2 gap-0.5">
+              <div className="mt-1.5 grid flex-1 grid-cols-1 gap-1">
                 {TRAINING_TIMES.map((time) => {
                   const slot = slotFor(day.date, time);
                   const status = slot?.status ?? 'closed';
@@ -1061,7 +1064,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           ? 'Open — click to close'
                           : 'Closed — click to open'
                       }
-                      className={`flex min-h-[18px] items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
+                      className={`flex min-h-11 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
                         status,
                         past
                       )}`}
@@ -1077,7 +1080,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                   const locked = slot.status === 'booked' || slot.status === 'held';
                   const saving = savingSlot === slot.id;
                   return (
-                    <div key={slot.id} className="flex min-h-[18px] items-stretch gap-0.5">
+                    <div key={slot.id} className="flex min-h-11 items-stretch gap-0.5">
                       <button
                         type="button"
                         onClick={() => toggleSlot(slot.date, slot.time)}
@@ -1107,9 +1110,9 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                           disabled={saving}
                           aria-label={`Remove custom time ${formatTrainingTime(slot.time)} on ${formatTrainingDate(slot.date)}`}
                           title="Remove custom time"
-                          className="flex w-3.5 shrink-0 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
+                          className="flex min-h-11 w-11 shrink-0 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
                         >
-                          <X className="h-2 w-2" />
+                          <X className="h-4 w-4" />
                         </button>
                       )}
                     </div>

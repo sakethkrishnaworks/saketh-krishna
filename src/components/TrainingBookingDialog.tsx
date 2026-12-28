@@ -612,7 +612,7 @@ export default function TrainingBookingDialog({
           <div className="flex min-w-0 items-center gap-3">
             <BrandMark size={38} />
             <div className="min-w-0">
-              <p className="text-[8px] font-semibold uppercase tracking-[0.26em] text-white/40">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                 Fit Kaizen
                 <span className="max-[379px]:hidden"> · 1:1 consultation</span>
               </p>
@@ -650,19 +650,19 @@ export default function TrainingBookingDialog({
               <li key={bookingStep.id} className="flex flex-none items-center gap-2 md:gap-3">
                 <span
                   aria-current={active ? 'step' : undefined}
-                  className={`flex h-5 w-5 flex-none items-center justify-center border text-[9px] font-semibold ${
+                  className={`flex h-5 w-5 flex-none items-center justify-center border text-[13px] font-semibold ${
                     done
                       ? 'border-white bg-white text-[#080808]'
                       : active
                       ? 'border-white text-white'
-                      : 'border-white/20 text-white/30'
+                      : 'border-white/20 text-white/80'
                   }`}
                 >
                   {done ? <Check className="h-3 w-3" aria-hidden="true" /> : index + 1}
                 </span>
                 <span
-                  className={`text-[8px] font-semibold uppercase tracking-[0.16em] max-[359px]:tracking-[0.1em] ${
-                    active ? 'text-white' : done ? 'text-white/55' : 'text-white/30'
+                  className={`text-[13px] font-semibold uppercase tracking-[0.04em] max-[359px]:tracking-[0.04em] ${
+                    active ? 'text-white' : done ? 'text-white/80' : 'text-white/80'
                   }`}
                 >
                   <span className="min-[360px]:hidden">{isSaketh && index === 0 ? 'Call' : bookingStep.shortLabel}</span>
@@ -685,7 +685,7 @@ export default function TrainingBookingDialog({
                 <div className="min-w-0 md:col-span-5">
                   <div className="flex items-start justify-between gap-4 border border-white/15 bg-white/[0.03] p-5">
                     <div className="min-w-0">
-                      <p className="text-[8px] font-semibold uppercase tracking-[0.2em] text-white/35">
+                      <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                         {isSaketh ? 'Selected consultation' : 'Selected program'}
                       </p>
                       <h3 className="mt-1.5 font-serif text-2xl leading-tight">
@@ -700,25 +700,25 @@ export default function TrainingBookingDialog({
                           ))}
                         </ul>
                       )}
-                      <p className="mt-1 text-[11px] text-white/45">
+                      <p className="mt-1 text-sm text-white/80">
                         {trainingPackage.duration} &middot; {trainingPackage.sessions}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-white/35">{trainingPackage.format}</p>
+                      <p className="mt-0.5 text-sm text-white/80">{trainingPackage.format}</p>
                     </div>
                     <button
                       type="button"
                       onClick={onChangePackage}
-                      className="flex-none border-b border-white/30 pb-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white"
+                      className="flex-none border-b border-white/30 pb-0.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80 transition-colors hover:border-white hover:text-white"
                     >
                       Change
                     </button>
                   </div>
 
                   <form id={detailsFormId} onSubmit={handleContinue} className="mt-6">
-                    <h3 className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                    <h3 className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                       Your details
                     </h3>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-white/40">
+                    <p className="mt-1.5 text-sm leading-relaxed text-white/80">
                       No account required. These details go to the coaching team with your booking.
                     </p>
 
@@ -726,12 +726,12 @@ export default function TrainingBookingDialog({
                       <div>
                         <label
                           htmlFor="training-booking-name"
-                          className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45"
+                          className="mb-1.5 block text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80"
                         >
                           Client name
                         </label>
                         <div className="relative">
-                          <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                          <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/80" />
                           <input
                             id="training-booking-name"
                             type="text"
@@ -740,19 +740,19 @@ export default function TrainingBookingDialog({
                             value={clientName}
                             onChange={(event) => setClientName(event.target.value)}
                             placeholder="Full name"
-                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-base text-white placeholder:text-white/80 focus:border-white focus:outline-none"
                           />
                         </div>
                       </div>
                       <div>
                         <label
                           htmlFor="training-booking-phone"
-                          className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45"
+                          className="mb-1.5 block text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80"
                         >
                           Phone number
                         </label>
                         <div className="relative">
-                          <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                          <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/80" />
                           <input
                             id="training-booking-phone"
                             type="tel"
@@ -762,19 +762,19 @@ export default function TrainingBookingDialog({
                             value={phone}
                             onChange={(event) => setPhone(event.target.value)}
                             placeholder="+91 98765 43210"
-                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-base text-white placeholder:text-white/80 focus:border-white focus:outline-none"
                           />
                         </div>
                       </div>
                       <div>
                         <label
                           htmlFor="training-booking-email"
-                          className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45"
+                          className="mb-1.5 block text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80"
                         >
                           Email
                         </label>
                         <div className="relative">
-                          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/80" />
                           <input
                             id="training-booking-email"
                             type="email"
@@ -784,10 +784,10 @@ export default function TrainingBookingDialog({
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             placeholder="you@example.com"
-                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-sm text-white placeholder:text-white/25 focus:border-white focus:outline-none"
+                            className="w-full border border-white/15 bg-[#080808] py-3.5 pl-10 pr-4 text-base text-white placeholder:text-white/80 focus:border-white focus:outline-none"
                           />
                         </div>
-                        <p className="mt-1.5 text-[10px] leading-relaxed text-white/35">
+                        <p className="mt-1.5 text-sm leading-relaxed text-white/80">
                           Your confirmation and meeting link are sent here.
                         </p>
                       </div>
@@ -795,8 +795,8 @@ export default function TrainingBookingDialog({
 
                     <div className="mt-5 border border-white/10 bg-[#0b0b0b] p-4">
                       <div className="flex items-center gap-2">
-                        <Clock3 className="h-4 w-4 text-white/45" />
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                        <Clock3 className="h-4 w-4 text-white/80" />
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           Selected time
                         </p>
                       </div>
@@ -806,7 +806,7 @@ export default function TrainingBookingDialog({
                           {formatTrainingTime(selectedTime)}
                         </p>
                       ) : (
-                        <p className="mt-2 text-[11px] leading-relaxed text-white/40">
+                        <p className="mt-2 text-sm leading-relaxed text-white/80">
                           Pick an open date and time from the calendar.
                         </p>
                       )}
@@ -815,7 +815,7 @@ export default function TrainingBookingDialog({
                     {error && (
                       <div
                         role="alert"
-                        className="mt-4 flex items-start gap-2 border border-white/25 bg-white/[0.05] px-4 py-3 text-[11px] leading-relaxed text-white/75"
+                        className="mt-4 flex items-start gap-2 border border-white/25 bg-white/[0.05] px-4 py-3 text-sm leading-relaxed text-white/75"
                       >
                         <XCircle className="mt-0.5 h-4 w-4 flex-none" />
                         {error}
@@ -825,12 +825,12 @@ export default function TrainingBookingDialog({
 
                   <div className="mt-5 border border-white/10 bg-white/[0.02] p-4">
                     <div className="flex items-baseline justify-between gap-4">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                      <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                         Consultation fee
                       </p>
                       <p className="font-serif text-2xl">₹{content.consultationFee}</p>
                     </div>
-                    <p className="mt-2 text-[10px] leading-relaxed text-white/40">
+                    <p className="mt-2 text-sm leading-relaxed text-white/80">
                       Redeemable in full against your first coaching membership. This is a
                       membership credit, not a cash refund.
                     </p>
@@ -839,6 +839,7 @@ export default function TrainingBookingDialog({
 
                 <div className="min-w-0 md:col-span-7">
                   <TrainingCalendar
+                    hint="Numbers below dates show open times"
                     month={visibleMonth}
                     onMonthChange={handleMonthChange}
                     eyebrow={content.training.calendar.eyebrow}
@@ -846,7 +847,7 @@ export default function TrainingBookingDialog({
                     isLoading={slotsLoading}
                     canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
                     canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
-                    minWidthClass="min-w-0 md:min-w-[360px] lg:min-w-[500px]"
+                    minWidthClass="booking-month min-w-0"
                     renderDay={(day) => {
                       const available = datesWithAvailability.has(day.date) && !day.isPast;
                       const active = selectedDate === day.date;
@@ -873,16 +874,16 @@ export default function TrainingBookingDialog({
                             active
                               ? 'border-white bg-white text-[#080808]'
                               : adjacent
-                              ? 'cursor-pointer border-transparent text-white/15 hover:border-white/20 hover:text-white/40'
+                              ? 'cursor-pointer border-transparent text-white/60 hover:border-white/20 hover:text-white/80'
                               : available
                               ? 'border-white/15 text-white hover:border-white/50 hover:bg-white/[0.04]'
-                              : 'cursor-not-allowed border-transparent text-white/25'
+                              : 'cursor-not-allowed border-transparent text-white/80'
                           }`}
                         >
-                          <span className="flex w-full items-center justify-between gap-1">
+                          <span className="booking-day-name flex w-full items-center justify-between gap-1">
                             <span
-                              className={`text-[7px] font-semibold uppercase tracking-[0.12em] ${
-                                active ? 'text-[#080808]/55' : 'opacity-70'
+                              className={`text-xs font-semibold uppercase tracking-[0.04em] ${
+                                active ? 'text-[#080808]/85' : 'opacity-90'
                               }`}
                             >
                               {day.weekday}
@@ -900,11 +901,11 @@ export default function TrainingBookingDialog({
                             {day.day}
                           </span>
                           <span
-                            className={`mt-auto pt-2 text-[7px] uppercase tracking-[0.1em] ${
-                              active ? 'text-[#080808]/55' : 'opacity-55'
+                            className={`mt-auto pt-2 text-xs uppercase tracking-[0.04em] ${
+                              active ? 'text-[#080808]/85' : 'opacity-90'
                             }`}
                           >
-                            {available ? `${count} open` : day.month}
+                            {available ? <>{count}<span className="booking-open-label"> open</span></> : <span className="booking-open-label">{day.month}</span>}
                           </span>
                         </button>
                       );
@@ -913,19 +914,19 @@ export default function TrainingBookingDialog({
                       <div className="p-5 md:p-6">
                         {slotsError ? (
                           <div className="pb-2 text-center">
-                            <p className="text-sm text-white/60">{slotsError}</p>
+                            <p className="text-sm text-white/80">{slotsError}</p>
                             <button
                               type="button"
                               onClick={() => void loadSlots()}
-                              className="mt-4 border border-white/25 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                              className="mt-4 border border-white/25 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
                             >
                               Retry
                             </button>
                           </div>
                         ) : (
                           <div className="flex items-start gap-2.5 border border-white/10 bg-white/[0.02] p-3.5">
-                            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/50" />
-                            <p className="text-[10px] leading-relaxed text-white/40">
+                            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/80" />
+                            <p className="text-sm leading-relaxed text-white/80">
                               {content.training.calendar.policyNote}
                             </p>
                           </div>
@@ -945,7 +946,7 @@ export default function TrainingBookingDialog({
                   <div className="min-w-0 md:col-span-7">
                     <div className="flex items-end justify-between gap-4">
                       <div>
-                        <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           Review
                         </p>
                         <h3 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">
@@ -959,7 +960,7 @@ export default function TrainingBookingDialog({
                           setPaymentMessage('');
                           setStep('details');
                         }}
-                        className="flex-none border-b border-white/30 pb-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white"
+                        className="flex-none border-b border-white/30 pb-0.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80 transition-colors hover:border-white hover:text-white"
                       >
                         Edit
                       </button>
@@ -967,28 +968,28 @@ export default function TrainingBookingDialog({
 
                     <dl className="mt-5 divide-y divide-white/10 border border-white/10">
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
-                        <dt className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/35">
+                        <dt className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           {isSaketh ? 'Consultation' : 'Program'}
                         </dt>
                         <dd className="text-right">
                           <p className="text-sm text-white/85">{bookingTitle}</p>
-                          <p className="mt-0.5 text-[10px] text-white/40">
+                          <p className="mt-0.5 text-sm text-white/80">
                             {trainingPackage.duration} &middot; {trainingPackage.sessions}
                           </p>
                         </dd>
                       </div>
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
-                        <dt className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/35">
+                        <dt className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           Client
                         </dt>
                         <dd className="text-right">
                           <p className="text-sm text-white/85">{clientName.trim()}</p>
-                          <p className="mt-0.5 text-[10px] text-white/40">{phone.trim()}</p>
-                          <p className="mt-0.5 break-all text-[10px] text-white/40">{email.trim()}</p>
+                          <p className="mt-0.5 text-sm text-white/80">{phone.trim()}</p>
+                          <p className="mt-0.5 break-all text-sm text-white/80">{email.trim()}</p>
                         </dd>
                       </div>
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
-                        <dt className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/35">
+                        <dt className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           Date
                         </dt>
                         <dd className="text-right text-sm text-white/85">
@@ -996,7 +997,7 @@ export default function TrainingBookingDialog({
                         </dd>
                       </div>
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
-                        <dt className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/35">
+                        <dt className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           Time
                         </dt>
                         <dd className="text-right text-sm text-white/85">
@@ -1006,7 +1007,7 @@ export default function TrainingBookingDialog({
                     </dl>
 
                     <div className="mt-5 border border-white/10 bg-white/[0.02] p-4">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                      <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                         What happens next
                       </p>
                       <ul className="mt-3 space-y-2">
@@ -1017,7 +1018,7 @@ export default function TrainingBookingDialog({
                         ]).map((line) => (
                           <li
                             key={line}
-                            className="flex items-start gap-2 text-[11px] leading-relaxed text-white/55"
+                            className="flex items-start gap-2 text-sm leading-relaxed text-white/80"
                           >
                             <Check className="mt-0.5 h-3 w-3 flex-none text-white/70" />
                             {line}
@@ -1031,14 +1032,14 @@ export default function TrainingBookingDialog({
                     <div className="border border-white/20 bg-white/[0.03] p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                          <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                             Due today
                           </p>
                           <p className="mt-1 font-serif text-4xl">₹{content.consultationFee}</p>
                         </div>
-                        <CreditCard className="mt-1 h-5 w-5 text-white/35" />
+                        <CreditCard className="mt-1 h-5 w-5 text-white/80" />
                       </div>
-                      <p className="mt-3 border-t border-white/10 pt-3 text-[11px] leading-relaxed text-white/55">
+                      <p className="mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-white/80">
                         {CONSULTATION_POLICY.replace('₹299', '₹' + content.consultationFee)}
                       </p>
                     </div>
@@ -1050,7 +1051,7 @@ export default function TrainingBookingDialog({
                         onChange={(event) => setAcceptedFee(event.target.checked ? content.consultationFee : null)}
                         className="mt-0.5 h-4 w-4 flex-none accent-white"
                       />
-                      <span className="text-[11px] leading-relaxed text-white/55">
+                      <span className="text-sm leading-relaxed text-white/80">
                         I understand and accept the consultation policy above, including the
                         membership credit and cancellation terms.
                       </span>
@@ -1059,22 +1060,22 @@ export default function TrainingBookingDialog({
                     {error && (
                       <div
                         role="alert"
-                        className="mt-4 flex items-start gap-2 border border-white/25 bg-white/[0.05] px-4 py-3 text-[11px] leading-relaxed text-white/75"
+                        className="mt-4 flex items-start gap-2 border border-white/25 bg-white/[0.05] px-4 py-3 text-sm leading-relaxed text-white/75"
                       >
                         <XCircle className="mt-0.5 h-4 w-4 flex-none" />
                         {error}
                       </div>
                     )}
                     {paymentMessage && (
-                      <div className="mt-4 flex items-start gap-2 border border-white/15 px-4 py-3 text-[11px] leading-relaxed text-white/55">
+                      <div className="mt-4 flex items-start gap-2 border border-white/15 px-4 py-3 text-sm leading-relaxed text-white/80">
                         <Info className="mt-0.5 h-4 w-4 flex-none" />
                         {paymentMessage}
                       </div>
                     )}
 
                     <div className="mt-4 flex items-start gap-2.5 border border-white/10 bg-white/[0.02] p-3.5">
-                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/50" />
-                      <p className="text-[10px] leading-relaxed text-white/40">
+                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-white/80" />
+                      <p className="text-sm leading-relaxed text-white/80">
                         {isDemo
                           ? 'Demo mode: no payment is collected. Connect Supabase and Razorpay to accept live fees.'
                           : 'Secure checkout via Razorpay. Your slot is held while you complete payment.'}
@@ -1092,19 +1093,19 @@ export default function TrainingBookingDialog({
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white/5">
                   <CheckCircle2 className="h-7 w-7 text-white" />
                 </div>
-                <p className="mt-6 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/45">
+                <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                   {isDemo ? 'Demo booking confirmed' : 'Payment received'}
                 </p>
                 <h3 className="mt-3 font-serif text-3xl leading-tight md:text-4xl">
                   You&rsquo;re on the calendar.
                 </h3>
-                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/50">
+                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/80">
                   {isDemo
                     ? 'This is a demo booking. It is saved in this browser only, so the admin has not been notified.'
                     : `Your coach has been notified. A confirmation is on its way to ${confirmedBooking.clientEmail || email.trim()}; the meeting link will arrive there before the session and will also appear in My Dashboard.`}
                 </p>
                 {isDemo && (
-                  <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-[10px] leading-relaxed text-white/50">
+                  <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-sm leading-relaxed text-white/80">
                     Demo mode: no payment was collected. Connect Supabase and Razorpay to accept
                     live consultation fees and admin notifications.
                   </p>
@@ -1128,7 +1129,7 @@ export default function TrainingBookingDialog({
                     ['Time', formatTrainingTime(confirmedBooking.time)],
                   ].map(([label, value]) => (
                     <div key={label} className="bg-[#080808] p-5 md:p-6">
-                      <dt className="text-[9px] uppercase tracking-[0.2em] text-white/35">
+                      <dt className="text-[13px] uppercase tracking-[0.04em] text-white/80">
                         {label}
                       </dt>
                       <dd className="mt-1.5 text-sm text-white/85">{value}</dd>
@@ -1138,7 +1139,7 @@ export default function TrainingBookingDialog({
 
                 <div className="mt-5 flex items-start gap-3 border border-white/15 bg-white/[0.03] p-4">
                   <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-white/70" />
-                  <p className="text-[11px] leading-relaxed text-white/55">
+                  <p className="text-sm leading-relaxed text-white/80">
                     {CONSULTATION_POLICY.replace('₹299', '₹' + confirmedBooking.depositAmount)}
                   </p>
                 </div>
@@ -1147,7 +1148,7 @@ export default function TrainingBookingDialog({
                   <button
                     type="button"
                     onClick={() => onNavigate('training')}
-                    className="inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60 transition-colors hover:border-white hover:text-white"
+                    className="inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80 transition-colors hover:border-white hover:text-white"
                   >
                     Explore coaching &amp; nutrition
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1163,8 +1164,8 @@ export default function TrainingBookingDialog({
           <div className="flex-none border-t border-white/10 bg-[#0b0b0b] px-5 py-3.5 md:px-7">
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="flex flex-none items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                  <Clock3 className="h-3.5 w-3.5 text-white/35" />
+                <p className="flex flex-none items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
+                  <Clock3 className="h-3.5 w-3.5 text-white/80" />
                   {selectedDate
                     ? `Times on ${formatTrainingDate(selectedDate)}`
                     : 'Choose an open date'}
@@ -1188,7 +1189,7 @@ export default function TrainingBookingDialog({
                             type="button"
                             onClick={() => setSelectedTime(slot.time)}
                             aria-pressed={active}
-                            className={`border px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors ${
+                            className={`border px-4 py-2 text-sm font-semibold uppercase tracking-[0.04em] transition-colors ${
                               active
                                 ? 'border-white bg-white text-[#080808]'
                                 : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
@@ -1200,12 +1201,12 @@ export default function TrainingBookingDialog({
                       })}
                     </div>
                   ) : (
-                    <p className="text-[10px] leading-relaxed text-white/45">
+                    <p className="text-sm leading-relaxed text-white/80">
                       No open times remain on this date. Choose another box.
                     </p>
                   )
                 ) : datesWithAvailability.size === 0 && !slotsLoading ? (
-                  <p className="max-w-md text-[10px] leading-relaxed text-white/45">
+                  <p className="max-w-md text-sm leading-relaxed text-white/80">
                     {content.training.calendar.noSlotsBody}{' '}
                     <a
                       href={content.contact.instagram}
@@ -1218,14 +1219,14 @@ export default function TrainingBookingDialog({
                     .
                   </p>
                 ) : (
-                  <p className="text-[10px] text-white/40">
+                  <p className="text-sm text-white/80">
                     Pick a date from the calendar to see times.
                   </p>
                 )}
               </div>
 
               <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                   {selectedDate && selectedTime
                     ? `${formatTrainingDate(selectedDate)} · ${formatTrainingTime(selectedTime)}`
                     : 'Choose a time to continue'}
@@ -1235,7 +1236,7 @@ export default function TrainingBookingDialog({
                     type="button"
                     onClick={onChangePackage}
                     aria-label={backLabel}
-                    className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
+                    className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span className="sm:hidden">Back</span>
@@ -1245,7 +1246,7 @@ export default function TrainingBookingDialog({
                     type="submit"
                     form={detailsFormId}
                     disabled={!selectedDate || !selectedTime}
-                    className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
                   >
                     Continue to payment
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1259,7 +1260,7 @@ export default function TrainingBookingDialog({
         {step === 'payment' && (
           <div className="flex-none border-t border-white/10 bg-[#0b0b0b] px-5 py-4 md:px-7">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                 {isDemo ? 'Demo checkout · no charge' : 'Secure checkout via Razorpay'}
               </p>
               <div className="flex flex-row gap-2 sm:justify-end">
@@ -1272,7 +1273,7 @@ export default function TrainingBookingDialog({
                   }}
                   disabled={isPaying}
                   aria-label="Back to details"
-                  className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-5"
+                  className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-5"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Back
@@ -1282,7 +1283,7 @@ export default function TrainingBookingDialog({
                   form={paymentFormId}
                   disabled={isPaying}
                   aria-busy={isPaying}
-                  className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                  className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                 >
                   {isPaying ? (
                     <>
@@ -1311,14 +1312,14 @@ export default function TrainingBookingDialog({
               <button
                 type="button"
                 onClick={resetForAnother}
-                className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
+                className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
               >
                 Book another consultation
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
               >
                 Done
                 <Check className="h-3.5 w-3.5" />

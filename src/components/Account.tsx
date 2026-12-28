@@ -47,10 +47,28 @@ export function AccountMenu({ navigate, logout }: { navigate: Navigate; logout: 
 }
 
 export function AccountNav({ page, navigate, email }: { page: ActiveTab; navigate: Navigate; email?: string }) {
-  return <div className="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-28">
+  const [size,setSize] = useState('standard');
+  useEffect(()=>{
+    try {
+      const saved = localStorage.getItem('fitkaizen:account-size');
+      if (saved === 'large' || saved === 'extra') setSize(saved);
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  },[]);
+  return <div data-account-size={size} className="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-28">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-bold uppercase tracking-[.2em] text-[#ff804c]">My account</span>
-      <span className="truncate text-sm text-white/65">{email}</span>
+      <span className="min-w-0 break-words text-sm text-white/85">{email}</span>
+      <label className="flex items-center gap-2 text-sm text-white">Text size
+        <select className="rounded-lg border border-white/40 bg-neutral-900 px-3" value={size}
+          onChange={event=>{
+            setSize(event.target.value);
+            try { localStorage.setItem('fitkaizen:account-size',event.target.value); } catch { /* Keep this session's choice. */ }
+          }}>
+          <option value="standard">Standard</option>
+          <option value="large">Large</option>
+          <option value="extra">Extra large</option>
+        </select>
+      </label>
     </div>
     <nav aria-label="My account" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 sm:grid-cols-5">
       {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => { navigate(tab); window.scrollTo(0,0); }}
@@ -123,9 +141,9 @@ export function Billing({ purchases, navigate, email }: { purchases: PurchaseRec
     {orders.map(p => <details key={p.category+p.order} className="mb-3 rounded-2xl border border-white/10 bg-[#121212] p-5">
       <summary className="flex cursor-pointer items-center gap-3">
         <span className="min-w-0 flex-1"><span className="block text-xs text-white/65">{p.category} · {new Date(p.date).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})}</span>
-          <span className="mt-2 block truncate font-semibold">{p.items[0]}{p.items.length > 1 && ' + ' + (p.items.length-1) + ' more'}</span></span>
+          <span className="mt-2 block break-words font-semibold">{p.items[0]}{p.items.length > 1 && ' + ' + (p.items.length-1) + ' more'}</span></span>
         <span className="text-right font-semibold">{p.amount == null ? '—' : new Intl.NumberFormat('en-IN',{style:'currency',currency:p.currency}).format(p.amount)}
-          <span className="mt-1 block text-xs capitalize text-[#ff995e]">{p.status}</span></span><ChevronDown size={16}/>
+          <span className="mt-1 block text-xs capitalize text-[#ff995e]" data-state={p.status}>{p.status.replaceAll('_',' ')}</span></span><ChevronDown size={16}/>
       </summary>
       <div className="mt-5 space-y-2 break-words border-t border-white/15 pt-5 text-sm text-white/75">
         <h2 className="text-lg text-white">Fit Kaizen · Payment record</h2><p>{email}</p>
