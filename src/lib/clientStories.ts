@@ -38,9 +38,9 @@ export function publishedFeedback(stories:ClientStory[], testimonials:Feedback[]
     ...stories.filter(story=>story.visible).map(story=>({...story,images:storyPhotos(story)})),
     ...testimonials.map(item=>({...item,images:[] as string[]})),
   ];
-  const names = new Set(entries.map(row=>row.name.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean));
+  const names = new Set(stories.filter(story=>story.visible).map(row=>row.name.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean));
   return {
-    entries, people:names.size,
+    entries, coachedMinimum:names.size,
     photos:new Set(entries.flatMap(entry=>entry.images)).size,
   };
 }
