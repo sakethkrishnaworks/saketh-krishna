@@ -1,7 +1,7 @@
 import type { ActiveTab } from '../types';
 
 export const paths: Record<ActiveTab,string> = {
-  home:'/', cookbooks:'/cookbooks', training:'/consultation', about:'/coaches',
+  home:'/', cookbooks:'/cookbooks', training:'/consultation', confirmation:'/consultation/confirmation', about:'/coaches',
   testimonials:'/testimonials', coaching:'/coaching', services:'/services', resources:'/resources',
   dashboard:'/account/training', library:'/account/library', billing:'/account/billing', support:'/support',
   workouts:'/account/workouts', nutrition:'/account/nutrition', messages:'/account/messages',

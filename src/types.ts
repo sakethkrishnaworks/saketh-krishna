@@ -2,6 +2,7 @@ export type ActiveTab =
   | 'home'
   | 'cookbooks'
   | 'training'
+  | 'confirmation'
   | 'about'
   | 'testimonials'
   | 'coaching'

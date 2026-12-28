@@ -23,6 +23,7 @@ export interface MemberCheckin {
 }
 export type MemberConsultationStatus = 'confirmed' | 'attended' | 'no_show' | 'cancelled';
 export interface MemberConsultation {
+  coachId?: 'saketh' | 'akash';
   id: string;
   packageTitle: string;
   date: string;

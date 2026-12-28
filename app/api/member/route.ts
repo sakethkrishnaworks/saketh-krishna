@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateMember, memberError, MEMBER_PRIVATE_HEADERS } from '../../../src/lib/memberServer';
 import { memberToday, MemberConsultation } from '../../../src/lib/memberProgress';
+import { SAKETH_CONSULTATION_ID, normalizeCoachId } from '../../../src/lib/training';
 import { requireAdmin } from '../../../src/lib/serverAuth';
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ function mapConsultation(row: any): MemberConsultation {
   const status = CONSULTATION_STATUSES.includes(row?.status) ? row.status : 'cancelled';
   return {
     id: String(row?.id ?? ''),
+    coachId: normalizeCoachId(row?.coach_id, row?.package_id === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash'),
     packageTitle: String(row?.package_title ?? 'Training consultation'),
     date: String(row?.session_date ?? ''),
     time: String(row?.session_time ?? ''),

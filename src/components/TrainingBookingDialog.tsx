@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  CheckCircle2,
   Clock3,
   CreditCard,
   Info,
@@ -19,7 +18,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ActiveTab, TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
+import ConsultationSteps from './ConsultationSteps';
+import { TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
 import {
   CONSULTATION_POLICY,
 
@@ -37,6 +37,7 @@ import {
   normalizeTrainingBooking,
   normalizeCoachId,
   shiftMonth,
+  toLocalDateString,
   upsertDemoSlot,
 } from '../lib/training';
 import { authedFetch } from '../lib/api';
@@ -47,26 +48,18 @@ import BrandMark from './BrandMark';
 import TrainingCalendar from './TrainingCalendar';
 import { LoadingLabel, Skeleton } from './Skeleton';
 
-type BookingStep = 'details' | 'payment' | 'confirmed';
+type BookingStep = 'availability' | 'details' | 'payment';
 
 interface TrainingBookingDialogProps {
   serviceInterests?: ServiceId[];
   trainingPackage: TrainingPackage;
-  /** A slot picked from the consultation calendar, preselected in the dialog. */
-  initialSlot?: Pick<TrainingSlot, 'date' | 'time'> | null;
   userName?: string;
   userEmail?: string;
   isDemo: boolean;
   onClose: () => void;
   onChangePackage: () => void;
-  onNavigate: (tab: ActiveTab) => void;
+  onConfirmed: (booking: TrainingBooking) => void;
 }
-
-const BOOKING_STEPS = [
-  { id: 'program', label: 'Program', shortLabel: 'Program' },
-  { id: 'details', label: 'Details & time', shortLabel: 'Details' },
-  { id: 'payment', label: 'Payment', shortLabel: 'Payment' },
-] as const;
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -74,13 +67,12 @@ const FOCUSABLE =
 export default function TrainingBookingDialog({
   trainingPackage,
   serviceInterests = [],
-  initialSlot,
   userName,
   userEmail,
   isDemo,
   onClose,
   onChangePackage,
-  onNavigate,
+  onConfirmed,
 }: TrainingBookingDialogProps) {
   const { content } = useSiteContent();
   const coachId = normalizeCoachId(trainingPackage.coachId, 'akash');
@@ -88,20 +80,14 @@ export default function TrainingBookingDialog({
   const bookingTitle = consultationTitle(trainingPackage.title, serviceInterests, content.pages.Consultation);
   const backLabel = isSaketh ? 'Back to Saketh' : 'Back to packages';
   const [mounted, setMounted] = useState(false);
-  const [step, setStep] = useState<BookingStep>('details');
+  const [pendingCheck,setPendingCheck] = useState<{id:string; check:()=>Promise<void>} | null>(null);
+  const [step, setStep] = useState<BookingStep>('availability');
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState('');
-  const [visibleMonth, setVisibleMonth] = useState(() => {
-    const selected = initialSlot?.date.split('-').map(Number);
-    if (selected?.length === 3 && selected.every(Number.isFinite)) {
-      const [year, month] = selected;
-      return new Date(year, month - 1, 1, 12, 0, 0, 0);
-    }
-    return monthStart(new Date());
-  });
-  const [selectedDate, setSelectedDate] = useState(initialSlot?.date ?? '');
-  const [selectedTime, setSelectedTime] = useState(initialSlot?.time ?? '');
+  const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
   const [clientName, setClientName] = useState(userName ?? '');
   const [email, setEmail] = useState(userEmail ?? '');
   const [phone, setPhone] = useState('');
@@ -110,7 +96,6 @@ export default function TrainingBookingDialog({
   const [isPaying, setIsPaying] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
   const [error, setError] = useState('');
-  const [confirmedBooking, setConfirmedBooking] = useState<TrainingBooking | null>(null);
 
   const availabilityRequest = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -126,13 +111,7 @@ export default function TrainingBookingDialog({
   const firstMonth = useMemo(() => monthStart(new Date()), []);
   const lastMonth = useMemo(() => shiftMonth(firstMonth, 5), [firstMonth]);
 
-  const currentStepIndex = step === 'details' ? 1 : 2;
-  const stepTitle =
-    step === 'details'
-      ? 'Book your consultation'
-      : step === 'payment'
-      ? 'Review and pay'
-      : 'Consultation confirmed';
+  const stepTitle = step === 'availability' ? 'Choose a time · IST' : step === 'details' ? 'Your contact details' : 'Review and pay';
 
   useEffect(() => {
     setMounted(true);
@@ -161,7 +140,7 @@ export default function TrainingBookingDialog({
     }
     const timer = window.setTimeout(() => headingRef.current?.focus({ preventScroll: true }), 30);
     return () => window.clearTimeout(timer);
-  }, [step]);
+  }, [step,pendingCheck]);
 
   // When Razorpay closes, focus can be left on the page body. Bring it back to
   // the dialog so Escape, Tab and screen readers keep working.
@@ -249,6 +228,7 @@ export default function TrainingBookingDialog({
   }, [coachId, isDemo, visibleMonth]);
 
   useEffect(() => {
+    if (step !== 'availability') return;
     void loadSlots();
 
     const handleUpdate = () => {
@@ -262,7 +242,7 @@ export default function TrainingBookingDialog({
         void loadSlots();
       }
     };
-    const handleFocus = () => void loadSlots();
+    const handleFocus = () => { if (step === 'availability') void loadSlots(); };
 
     window.addEventListener(TRAINING_UPDATED_EVENT, handleUpdate);
     window.addEventListener('focus', handleFocus);
@@ -271,7 +251,7 @@ export default function TrainingBookingDialog({
       window.removeEventListener('focus', handleFocus);
       availabilityRequest.current?.abort();
     };
-  }, [coachId, isDemo, loadSlots]);
+  }, [coachId, isDemo, loadSlots, step]);
 
   const openSlots = useMemo(
     () =>
@@ -298,8 +278,6 @@ export default function TrainingBookingDialog({
   );
 
   // Select the first published date in the visible month, and keep the time valid.
-  // Wait for slots before validating so a prefilled calendar slot is not wiped
-  // during the first render while availability is still loading.
   useEffect(() => {
     if (slotsLoading) return;
     const selectedIsVisible = calendarDays.some(
@@ -425,8 +403,7 @@ export default function TrainingBookingDialog({
           (slot) => normalizeCoachId(slot.coachId) === coachId
         )
       );
-      setConfirmedBooking(demoBooking);
-      setStep('confirmed');
+      onConfirmed(demoBooking);
       setIsPaying(false);
       return;
     }
@@ -481,9 +458,10 @@ export default function TrainingBookingDialog({
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            if (settled || verifying) return;
             verifying = true;
             setError('');
-            try {
+            const check = async () => {
               const verifyResponse = await authedFetch('/api/training/verify', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -502,19 +480,16 @@ export default function TrainingBookingDialog({
               }
 
               const booking = normalizeTrainingBooking(verified.booking);
-              setConfirmedBooking(booking);
-              setSlots((current) =>
-                current.map((slot) =>
-                  slot.date === booking.date &&
-                  slot.time === booking.time &&
-                  normalizeCoachId(slot.coachId) === normalizeCoachId(booking.coachId)
-                    ? { ...slot, status: 'booked' }
-                    : slot
-                )
-              );
-              setStep('confirmed');
+              if (!verified.verified || booking.id !== order.booking_id || booking.status !== 'confirmed') {
+                throw new Error('Confirmation is pending. Check My training before attempting another payment.');
+              }
+              onConfirmed(booking);
+            };
+            try {
+              await check();
               finish();
             } catch (verifyError) {
+              setPendingCheck({id:order.booking_id,check});
               reject(verifyError);
             }
           },
@@ -544,17 +519,6 @@ export default function TrainingBookingDialog({
     } finally {
       setIsPaying(false);
     }
-  };
-
-  const resetForAnother = () => {
-    setConfirmedBooking(null);
-    setStep('details');
-    setSelectedDate('');
-    setSelectedTime('');
-    setAcceptedFee(null);
-    setError('');
-    setPaymentMessage('');
-    void loadSlots();
   };
 
   const handlePanelKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -605,7 +569,7 @@ export default function TrainingBookingDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handlePanelKeyDown}
-        className="relative flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden bg-[#080808] text-white shadow-2xl md:h-auto md:max-h-[92dvh] md:max-w-[1280px] md:border md:border-white/15"
+        className="consult-checkout relative flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden bg-[#080808] text-white shadow-2xl md:h-auto md:max-h-[92dvh] md:max-w-[900px] md:rounded-2xl md:border md:border-white/15"
       >
         {/* ------------------------------------------------------------- Header */}
         <div className="flex flex-none items-start justify-between gap-4 border-b border-white/10 bg-[#0b0b0b] px-5 pb-4 pt-5 md:px-7">
@@ -638,50 +602,13 @@ export default function TrainingBookingDialog({
           </button>
         </div>
 
-        {/* ------------------------------------------------------------- Stepper */}
-        <ol
-          aria-label="Booking progress"
-          className="flex flex-none items-center gap-2 overflow-x-auto border-b border-white/10 bg-[#080808] px-5 py-3 md:gap-3 md:px-7"
-        >
-          {BOOKING_STEPS.map((bookingStep, index) => {
-            const done = step === 'confirmed' || index < currentStepIndex;
-            const active = step !== 'confirmed' && index === currentStepIndex;
-            return (
-              <li key={bookingStep.id} className="flex flex-none items-center gap-2 md:gap-3">
-                <span
-                  aria-current={active ? 'step' : undefined}
-                  className={`flex h-5 w-5 flex-none items-center justify-center border text-[13px] font-semibold ${
-                    done
-                      ? 'border-white bg-white text-[#080808]'
-                      : active
-                      ? 'border-white text-white'
-                      : 'border-white/20 text-white/80'
-                  }`}
-                >
-                  {done ? <Check className="h-3 w-3" aria-hidden="true" /> : index + 1}
-                </span>
-                <span
-                  className={`text-[13px] font-semibold uppercase tracking-[0.04em] max-[359px]:tracking-[0.04em] ${
-                    active ? 'text-white' : done ? 'text-white/80' : 'text-white/80'
-                  }`}
-                >
-                  <span className="min-[360px]:hidden">{isSaketh && index === 0 ? 'Call' : bookingStep.shortLabel}</span>
-                  <span className="max-[359px]:hidden">{isSaketh && index === 0 ? 'Consultation' : bookingStep.label}</span>
-                  {done && <span className="sr-only"> completed</span>}
-                </span>
-                {index < BOOKING_STEPS.length - 1 && (
-                  <span className="h-px w-4 bg-white/15 md:w-8" aria-hidden="true" />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-
-        {/* ---------------------------------------------------------------- Body */}
+        <div className="px-5 py-3 md:px-7">
+          <ConsultationSteps current={step==='availability'?3:step==='details'?4:5}/>
+        </div>
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {step === 'details' && (
             <div className="p-5 md:p-7">
-              <div className="grid gap-8 md:grid-cols-12 md:gap-8 lg:gap-10">
+              <div className="mx-auto max-w-xl">
                 <div className="min-w-0 md:col-span-5">
                   <div className="flex items-start justify-between gap-4 border border-white/15 bg-white/[0.03] p-5">
                     <div className="min-w-0">
@@ -836,8 +763,13 @@ export default function TrainingBookingDialog({
                     </p>
                   </div>
                 </div>
-
-                <div className="min-w-0 md:col-span-7">
+              </div>
+            </div>
+          )}
+          {step === 'availability' && (
+            <div className="p-4 md:p-7">
+              {!slotsLoading && !slotsError && !selectedDate && <p role="status" className="mb-3 text-orange-200">No open times this month. Check another month or choose a different coach.</p>}
+              <p className="mb-4 text-base font-semibold text-orange-200">{isSaketh ? trainingPackage.title : 'Akash · ' + trainingPackage.title} · ₹{content.consultationFee}</p>
                   <TrainingCalendar
                     hint="Numbers below dates show open times"
                     month={visibleMonth}
@@ -856,7 +788,7 @@ export default function TrainingBookingDialog({
                       return (
                         <button
                           type="button"
-                          disabled={!adjacent && !available}
+                          disabled={slotsLoading || (!adjacent && !available) || (adjacent && (day.date < toLocalDateString(firstMonth) || day.date >= toLocalDateString(shiftMonth(lastMonth,1))))}
                           onClick={() => {
                             if (adjacent) {
                               handleMonthChange(monthStart(new Date(`${day.date}T12:00:00`)));
@@ -864,6 +796,7 @@ export default function TrainingBookingDialog({
                             }
                             if (!available) return;
                             setSelectedDate(day.date);
+                            requestAnimationFrame(()=>document.getElementById('consult-times')?.scrollIntoView({block:'nearest'}));
                             setSelectedTime('');
                           }}
                           aria-pressed={active}
@@ -934,12 +867,86 @@ export default function TrainingBookingDialog({
                       </div>
                     }
                   />
-                </div>
+              <div id="consult-times" className="mt-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex flex-none items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
+                  <Clock3 className="h-3.5 w-3.5 text-white/80" />
+                  {selectedDate
+                    ? `Times on ${formatTrainingDate(selectedDate)}`
+                    : 'Choose an open date'}
+                </p>
+
+                {selectedDate ? (
+                  slotsLoading ? (
+                    <div className="flex flex-wrap items-center gap-2" aria-busy="true">
+                      <LoadingLabel label="Loading available times" />
+                      {Array.from({ length: 4 }).map((_, index) => (
+                        <Skeleton key={index} className="h-9 w-20" />
+                      ))}
+                    </div>
+                  ) : timesForDate.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      {timesForDate.map((slot) => {
+                        const active = selectedTime === slot.time;
+                        return (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            onClick={() => setSelectedTime(slot.time)}
+                            aria-pressed={active}
+                            className={`border px-4 py-2 text-sm font-semibold uppercase tracking-[0.04em] transition-colors ${
+                              active
+                                ? 'border-white bg-white text-[#080808]'
+                                : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
+                            }`}
+                          >
+                            {formatTrainingTime(slot.time)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm leading-relaxed text-white/80">
+                      No open times remain on this date. Choose another box.
+                    </p>
+                  )
+                ) : datesWithAvailability.size === 0 && !slotsLoading ? (
+                  <p className="max-w-md text-sm leading-relaxed text-white/80">
+                    {content.training.calendar.noSlotsBody}{' '}
+                    <a
+                      href={content.contact.instagram}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="border-b border-white/30 text-white/70 hover:text-white"
+                    >
+                      {content.contact.instagramHandle}
+                    </a>
+                    .
+                  </p>
+                ) : (
+                  <p className="text-sm text-white/80">
+                    Pick a date from the calendar to see times.
+                  </p>
+                )}
+              </div>
               </div>
             </div>
           )}
-
-          {step === 'payment' && (
+          {pendingCheck && <section className="mx-auto max-w-xl p-6">
+            <h3 className="text-xl font-semibold">Checking your payment</h3>
+            <p className="my-4">Razorpay returned a payment reference. Please check this payment again before making another one.</p>
+            <p className="mb-4 text-orange-200">Booking reference · {pendingCheck.id}</p>
+            <p role="alert">{error}</p>
+            <button type="button" disabled={isPaying} className="coaching-button mt-5" onClick={async()=>{
+              setIsPaying(true);
+              setError('');
+              try { await pendingCheck.check(); }
+              catch (err) { setError(err instanceof Error ? err.message : 'Contact support with your booking reference.'); }
+              finally { setIsPaying(false); }
+            }}>{isPaying ? 'Checking…' : 'Check payment again'}</button>
+            <a href="/support" target="_blank" rel="noreferrer" className="ml-4 inline-block py-4 text-orange-200 underline">Contact support</a>
+          </section>}
+          {step === 'payment' && !pendingCheck && (
             <div className="p-5 md:p-7">
               <form id={paymentFormId} onSubmit={handlePay}>
                 <div className="grid gap-8 md:grid-cols-12 md:gap-8 lg:gap-10">
@@ -966,12 +973,13 @@ export default function TrainingBookingDialog({
                       </button>
                     </div>
 
-                    <dl className="mt-5 divide-y divide-white/10 border border-white/10">
+                    <dl className="consult-review mt-5 divide-y divide-white/10 border border-white/10">
                       <div className="flex items-start justify-between gap-4 bg-[#0b0b0b] px-4 py-3.5">
                         <dt className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                           {isSaketh ? 'Consultation' : 'Program'}
                         </dt>
                         <dd className="text-right">
+                          <p className="text-sm font-semibold text-orange-200">{isSaketh ? 'Saketh Krishna' : 'Akash'}</p>
                           <p className="text-sm text-white/85">{bookingTitle}</p>
                           <p className="mt-0.5 text-sm text-white/80">
                             {trainingPackage.duration} &middot; {trainingPackage.sessions}
@@ -1087,144 +1095,12 @@ export default function TrainingBookingDialog({
             </div>
           )}
 
-          {step === 'confirmed' && confirmedBooking && (
-            <div className="p-5 md:p-8">
-              <div className="mx-auto max-w-3xl text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white/5">
-                  <CheckCircle2 className="h-7 w-7 text-white" />
-                </div>
-                <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                  {isDemo ? 'Demo booking confirmed' : 'Payment received'}
-                </p>
-                <h3 className="mt-3 font-serif text-3xl leading-tight md:text-4xl">
-                  You&rsquo;re on the calendar.
-                </h3>
-                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/80">
-                  {isDemo
-                    ? 'This is a demo booking. It is saved in this browser only, so the admin has not been notified.'
-                    : `Your coach has been notified. A confirmation is on its way to ${confirmedBooking.clientEmail || email.trim()}; the meeting link will arrive there before the session and will also appear in My Dashboard.`}
-                </p>
-                {isDemo && (
-                  <p className="mx-auto mt-4 max-w-md border border-dashed border-white/25 px-4 py-2 text-sm leading-relaxed text-white/80">
-                    Demo mode: no payment was collected. Connect Supabase and Razorpay to accept
-                    live consultation fees and admin notifications.
-                  </p>
-                )}
-              </div>
-
-              <div className="mx-auto mt-8 max-w-3xl">
-                <dl className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2">
-                  {[
-                    ['Client', confirmedBooking.clientName],
-                    ['Phone', confirmedBooking.phone],
-                    ['Email', confirmedBooking.clientEmail || email.trim()],
-                    [isSaketh ? 'Consultation' : 'Program', confirmedBooking.packageTitle],
-                    [
-                      'Consultation fee',
-                      isDemo
-                        ? `₹${confirmedBooking.depositAmount} demo · not charged`
-                        : `₹${confirmedBooking.depositAmount} paid`,
-                    ],
-                    ['Date', formatTrainingDate(confirmedBooking.date)],
-                    ['Time', formatTrainingTime(confirmedBooking.time)],
-                  ].map(([label, value]) => (
-                    <div key={label} className="bg-[#080808] p-5 md:p-6">
-                      <dt className="text-[13px] uppercase tracking-[0.04em] text-white/80">
-                        {label}
-                      </dt>
-                      <dd className="mt-1.5 text-sm text-white/85">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-
-                <div className="mt-5 flex items-start gap-3 border border-white/15 bg-white/[0.03] p-4">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-white/70" />
-                  <p className="text-sm leading-relaxed text-white/80">
-                    {CONSULTATION_POLICY.replace('₹299', '₹' + confirmedBooking.depositAmount)}
-                  </p>
-                </div>
-
-                <div className="mt-5 text-center">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('training')}
-                    className="inline-flex items-center gap-2 border-b border-white/30 pb-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80 transition-colors hover:border-white hover:text-white"
-                  >
-                    Explore coaching &amp; nutrition
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* -------------------------------------------------------------- Footer */}
-        {step === 'details' && (
+        {step !== 'payment' && (
           <div className="flex-none border-t border-white/10 bg-[#0b0b0b] px-5 py-3.5 md:px-7">
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="flex flex-none items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                  <Clock3 className="h-3.5 w-3.5 text-white/80" />
-                  {selectedDate
-                    ? `Times on ${formatTrainingDate(selectedDate)}`
-                    : 'Choose an open date'}
-                </p>
-
-                {selectedDate ? (
-                  slotsLoading ? (
-                    <div className="flex flex-wrap items-center gap-2" aria-busy="true">
-                      <LoadingLabel label="Loading available times" />
-                      {Array.from({ length: 4 }).map((_, index) => (
-                        <Skeleton key={index} className="h-9 w-20" />
-                      ))}
-                    </div>
-                  ) : timesForDate.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
-                      {timesForDate.map((slot) => {
-                        const active = selectedTime === slot.time;
-                        return (
-                          <button
-                            key={slot.id}
-                            type="button"
-                            onClick={() => setSelectedTime(slot.time)}
-                            aria-pressed={active}
-                            className={`border px-4 py-2 text-sm font-semibold uppercase tracking-[0.04em] transition-colors ${
-                              active
-                                ? 'border-white bg-white text-[#080808]'
-                                : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
-                            }`}
-                          >
-                            {formatTrainingTime(slot.time)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-sm leading-relaxed text-white/80">
-                      No open times remain on this date. Choose another box.
-                    </p>
-                  )
-                ) : datesWithAvailability.size === 0 && !slotsLoading ? (
-                  <p className="max-w-md text-sm leading-relaxed text-white/80">
-                    {content.training.calendar.noSlotsBody}{' '}
-                    <a
-                      href={content.contact.instagram}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="border-b border-white/30 text-white/70 hover:text-white"
-                    >
-                      {content.contact.instagramHandle}
-                    </a>
-                    .
-                  </p>
-                ) : (
-                  <p className="text-sm text-white/80">
-                    Pick a date from the calendar to see times.
-                  </p>
-                )}
-              </div>
-
               <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                   {selectedDate && selectedTime
@@ -1234,21 +1110,22 @@ export default function TrainingBookingDialog({
                 <div className="flex flex-row gap-2 sm:justify-end">
                   <button
                     type="button"
-                    onClick={onChangePackage}
-                    aria-label={backLabel}
+                    onClick={step==='availability' ? onChangePackage : ()=>setStep('availability')}
+                    aria-label={step==='availability' ? backLabel : 'Change time'}
                     className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span className="sm:hidden">Back</span>
-                    <span className="hidden sm:inline">{backLabel}</span>
+                    <span className="hidden sm:inline">{step==='availability' ? backLabel : 'Change time'}</span>
                   </button>
                   <button
-                    type="submit"
-                    form={detailsFormId}
-                    disabled={!selectedDate || !selectedTime}
+                    type={step==='availability' ? 'button' : 'submit'}
+                    onClick={step==='availability' ? ()=>setStep('details') : undefined}
+                    form={step==='details' ? detailsFormId : undefined}
+                    disabled={slotsLoading || !selectedDate || !selectedTime}
                     className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
                   >
-                    Continue to payment
+                    {step==='availability' ? 'Your details' : 'Review payment'}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1257,7 +1134,7 @@ export default function TrainingBookingDialog({
           </div>
         )}
 
-        {step === 'payment' && (
+        {step === 'payment' && !pendingCheck && (
           <div className="flex-none border-t border-white/10 bg-[#0b0b0b] px-5 py-4 md:px-7">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
@@ -1306,27 +1183,6 @@ export default function TrainingBookingDialog({
           </div>
         )}
 
-        {step === 'confirmed' && (
-          <div className="flex-none border-t border-white/10 bg-[#0b0b0b] px-5 py-4 md:px-7">
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={resetForAnother}
-                className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04]"
-              >
-                Book another consultation
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-              >
-                Done
-                <Check className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>,
     document.body

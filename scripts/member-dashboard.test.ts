@@ -140,3 +140,18 @@ test('an owner can view, remove and replace a monthly photo without public URLs'
   assert.equal((await ctx.photo.DELETE(request(`/api/member/photos/${saved.photo.id}`, undefined, 'DELETE'), params)).status, 200);
   assert.equal((await ctx.photos.POST(await photoRequest())).status, 201);
 });
+
+test('confirmed consultations appear before activation and remain scoped to the client', async () => {
+  const ctx = await setup();
+  ctx.db.tables.coaching_members.length = 0;
+  ctx.db.tables.training_bookings = [
+    {id:'own',user_id:ownerId,coach_id:'saketh',status:'confirmed',session_date:today},
+    {id:'other',user_id:'someone-else',status:'confirmed',session_date:today},
+    {id:'unpaid',user_id:ownerId,status:'pending_payment',session_date:today},
+  ];
+  const response = await ctx.dashboard.GET(request('/api/member'));
+  const result = await response.json();
+  assert.equal(response.status,200);
+  assert.equal(result.member,null);
+  assert.deepEqual(result.consultations.map(({id,status,coachId}:any)=>[id,status,coachId]),[['own','confirmed','saketh']]);
+});

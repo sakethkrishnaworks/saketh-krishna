@@ -9,6 +9,6 @@ export function generateStaticParams() {
 export async function generateMetadata({params}:{params:Promise<{path:string[]}>}) {
   const {path}=await params;
   const title=path.map(part=>part[0].toUpperCase()+part.slice(1)).join(' · ');
-  return {title:title+' | Fit Kaizen', robots: ['account','admin'].includes(path[0]) ? {index:false,follow:false} : undefined};
+  return {title:title+' | Fit Kaizen', robots: path[1]==='confirmation' || ['account','admin'].includes(path[0]) ? {index:false,follow:false} : undefined};
 }
 export default function Page(){ return <App/>; }

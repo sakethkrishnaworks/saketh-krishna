@@ -1176,3 +1176,58 @@ html:has(.client-welcome[open]) { overflow: hidden; }
   .booking-month button:disabled {color:#aaa;}
   .booking-month button[aria-pressed=false]:enabled {border-color:#ff955c;color:#ffba97;}
 }
+
+/* Guided consultation and checkout */
+.consult-flow, .consult-checkout {
+  font-family:var(--font-sans); color:#fafafa; overflow-wrap:anywhere;
+}
+.consult-flow { background:radial-gradient(ellipse at 85% 0,#231810,transparent 48%),#090909; min-height:85dvh; }
+.consult-frame { width:min(100% - 2.5rem,62rem); margin:auto; padding:7.75rem 0 4rem; }
+.consult-steps { color:#ffab7e; }
+.consult-steps ol { display:flex; gap:6px; margin-top:.65rem; }
+.consult-steps li { flex:1; height:4px; border-radius:8px; background:#ffffff29; }
+.consult-steps [data-filled=true] { background:#ff8b51; }
+.consult-back { min-height:46px; margin-top:.75rem; color:#ffc09e; font-weight:600; }
+.consult-back:hover { text-decoration:underline; }
+.consult-intro { margin:clamp(1.25rem,3vw,2.5rem) 0 1.75rem; color:#ddd; }
+.consult-intro p,.consult-specialty { font-size:.85rem; letter-spacing:.08em; font-weight:650; text-transform:uppercase; color:#ffa376; }
+.consult-frame h1 { margin:.5rem 0 1rem; font:500 clamp(2.45rem,5vw,4.25rem)/1.04 var(--font-serif); letter-spacing:-.025em; color:white; }
+.consult-fee { display:flex; flex-wrap:wrap; gap:.35rem 1rem; margin-top:1.25rem; font-size:.95rem; }
+.consult-fee strong { color:#ffbb94; }
+.consult-coach,#coach-detail { overflow:hidden; border:1px solid #ffffff36; background:#141414; border-radius:1.25rem; }
+.consult-coach { text-align:left; display:flex; flex-direction:column; transition:border-color .2s,background .2s; }
+.consult-coach:hover { background:#221913; border-color:#ff975d; }
+.consult-coach img { width:100%; height:clamp(14rem,27vw,19rem); object-fit:contain; object-position:center top; background:#0e0e0e; }
+.consult-coach-copy { display:flex; flex-direction:column; flex:1; width:100%; gap:.6rem; padding:clamp(1rem,2vw,1.65rem); color:#ddd; }
+.consult-coach-copy strong { font:500 2.15rem/1.1 var(--font-serif); color:white; }
+.consult-choice { margin-top:auto; padding-top:.95rem; display:flex; align-items:center; justify-content:space-between; color:#ffa376; font-weight:650; }
+.consult-policy { margin-top:1.5rem; font-size:.95rem; color:#ccc; }
+.consult-frame :is(button,a):focus-visible,.consult-checkout :is(button,input):focus-visible {outline:3px solid #ffab77;outline-offset:-3px;}
+.consult-checkout button[type=submit],.consult-checkout #consult-times button {min-height:44px;}
+.consult-checkout #consult-times button[aria-pressed=true] {background:#ffa06b;color:#101010;border-color:#ffa06b;}
+.consult-checkout>div:last-child {padding-bottom:max(.85rem,env(safe-area-inset-bottom));}
+.consult-receipt {max-width:42rem;}
+.consult-receipt p {color:#ddd; line-height:1.65; margin-top:1rem;}
+.consult-receipt dl {background:#161616; border:1px solid #ffffff30; padding:.5rem 1.25rem; border-radius:1rem; margin:1.5rem 0;}
+.consult-receipt dl div {display:flex; flex-wrap:wrap; gap:.3rem 1rem; justify-content:space-between; padding:.9rem 0;}
+.consult-receipt dl div+div {border-top:1px solid #ffffff20;}
+.consult-receipt dt {color:#ccc;}
+.consult-receipt dd {font-weight:600;}
+.consult-receipt button {width:100%; border-radius:.65rem; margin-top:1rem; gap:.75rem;}
+@media(max-width:639px){
+  .consult-frame {padding-top:5.75rem;}
+  .consult-coach {display:grid;grid-template-columns:32% 1fr;align-items:start;}
+  .consult-coach img {height:auto;max-height:13rem;margin-top:1rem;}
+  .consult-coach-copy {gap:.4rem;padding:1rem .8rem;font-size:.925rem;}
+  .consult-coach-copy strong {font-size:1.65rem;}
+  .consult-choice {padding-top:.35rem;}
+  .consult-specialty {font-size:.8rem;letter-spacing:.025em;}
+  .consult-checkout>div:last-child {max-height:35dvh;overflow:auto;}
+}
+.consult-review dt {flex-shrink:0;}
+.consult-review dd {min-width:0;}
+@media(max-width:480px) {
+  .consult-review > div {flex-direction:column; gap:.35rem;}
+  .consult-review dd {text-align:left;}
+  .consult-checkout #consult-times button {padding-inline:.8rem;}
+}

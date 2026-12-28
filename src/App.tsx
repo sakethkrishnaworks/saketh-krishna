@@ -18,6 +18,8 @@ import AdminWorkspace from './components/AdminWorkspace';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
 import TestimonialsView from './components/TestimonialsView';
+import ConsultationConfirmation from './components/ConsultationConfirmation';
+import type { TrainingBooking } from './types';
 import ConsultationView from './components/ConsultationView';
 import ScrollButton from './components/ScrollButton';
 import Footer from './components/Footer';
@@ -66,8 +68,10 @@ function applyRealtimeUpdate<T extends { id: string }>(
 function AppContent() {
   const { toast } = useToast();
 
+  const [receipt,setReceipt] = useState<TrainingBooking | null>(null);
   const [activeTab, showTab] = useState<ActiveTab>('home');
   const setActiveTab = useCallback((tab: ActiveTab) => {
+    if (tab !== 'confirmation') setReceipt(null);
     changePath(paths[tab]);
     showTab(tab);
     window.scrollTo(0,0);
@@ -217,6 +221,7 @@ function AppContent() {
 
   useEffect(() => {
     setIsCartOpen(false);
+    setReceipt(null);
   }, [user?.id]);
 
   useEffect(() => {
@@ -659,6 +664,7 @@ function AppContent() {
           <StoryView onNavigate={navigate} />
         )}
         {page === 'testimonials' && <TestimonialsView onNavigate={navigate} />}
+        {page === 'confirmation' && <ConsultationConfirmation booking={receipt} navigate={navigate} signedIn={Boolean(visitor)}/>}
         {page === 'training' && (
           <ConsultationView
             onNavigate={navigate}
@@ -666,8 +672,11 @@ function AppContent() {
             coachingPlans={coachingPlans}
             consultations={consultations}
             courses={courses}
-            isSignedIn={Boolean(visitor)}
-            onLogin={login}
+            onConfirmed={booking=>{
+              try { sessionStorage.setItem('fitkaizen:last-consultation',booking.id); } catch { /* Optional refresh recovery. */ }
+              setReceipt(booking);
+              navigate('confirmation');
+            }}
             onAddToCart={add}
             userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
             userEmail={visitor?.email || ''}

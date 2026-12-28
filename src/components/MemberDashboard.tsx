@@ -47,7 +47,8 @@ function ConsultationCard({ entry, today }: { entry: MemberConsultation; today: 
       </div>
       <div className="member-consultation-body">
         <div className="member-consultation-title">
-          <h3>{entry.packageTitle}</h3>
+          <div><p className="text-sm font-semibold text-orange-200">{entry.coachId === 'saketh' ? 'Saketh Krishna' : 'Akash'}</p>
+          <h3>{entry.packageTitle}</h3></div>
           <span className={`member-consultation-status status-${entry.status}`}>
             {CONSULTATION_STATUS_LABELS[entry.status]}
           </span>
@@ -56,6 +57,7 @@ function ConsultationCard({ entry, today }: { entry: MemberConsultation; today: 
           <Clock3 size={14} />
           {formatTrainingTime(entry.time)} IST · {formatTrainingDate(entry.date)}
         </p>
+        <p className="member-consultation-note break-all">Reference · {entry.id}</p>
         {canJoin ? (
           <a
             className="coaching-button member-consultation-join"
@@ -156,7 +158,9 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
     setData(null); setDate(''); setWeight(''); setFile(null); setConsent(false); setNotice(''); setError('');
     if (!userId) return;
     void refresh();
-    return () => { generation.current++; };
+    const updateStatus = () => { void refresh(); };
+    window.addEventListener('focus',updateStatus);
+    return () => { generation.current++; window.removeEventListener('focus',updateStatus); };
   }, [userId, refresh]);
   useEffect(() => {
     const onCheckinSaved = () => { void refresh(); };
@@ -201,7 +205,7 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
     <header className="member-heading"><div><p className="coaching-eyebrow">Your coaching space</p><h1>My dashboard<span>.</span></h1><p className="member-muted">Daily consistency. Monthly perspective. Your progress, in one place.</p></div><span className="member-private"><LockKeyhole size={16} /> Your private journal</span></header>
     {error && <div role="alert" className="member-alert">{error}<button onClick={() => void refresh()} disabled={loading || !userId}>Retry</button></div>}
     {notice && <p role="status" className="member-success"><Check size={18} />{notice}</p>}
-    {!userId ? <section className="member-panel member-welcome"><LockKeyhole size={30} /><h2>Sign in to your personal dashboard.</h2><p>Use the Google account shared with your coach. After your consultation, your coach activates access to daily weight logging and private monthly photos.</p><button className="coaching-button" onClick={onLogin}>Sign in with Google</button></section>
+    {!userId ? <section className="member-panel member-welcome"><LockKeyhole size={30} /><h2>Sign in to your personal dashboard.</h2><p>Sign in with the email used for your booking to see your consultation status and meeting link. After your consultation, your coach activates access to daily weight logging and private monthly photos.</p><button className="coaching-button" onClick={onLogin}>Sign in with Google</button></section>
       : loading && !data ? <div className="space-y-4" aria-busy="true">
         <LoadingLabel label="Loading your coaching space" />
         <Skeleton className="h-28 w-full" />
