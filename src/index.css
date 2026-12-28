@@ -1089,3 +1089,29 @@ html:has(.client-welcome[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .client-welcome[open] { animation: story-pop .4s ease-out; }
 }
+
+.festival-greeting {
+  position: fixed; z-index: 91; top: calc(5.5rem + env(safe-area-inset-top));
+  inset-inline: 0; margin-inline: auto; width: min(92vw, 26rem);
+  text-align: center; pointer-events: none; overflow-wrap: anywhere;
+  border: 1px solid #ff935c; border-radius: 1.25rem; padding: 1rem;
+  background: linear-gradient(115deg,#391d10,#181412); color: white;
+  box-shadow: 0 10px 35px #0008;
+}
+.festival-greeting strong { display: block; color: #ffab77; font: 600 1.65rem/1.25 var(--font-serif); }
+.festival-greeting span { font-size: .95rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .festival-greeting { animation: festival-wishes 5.5s ease both; }
+}
+@keyframes festival-wishes {
+  0%,100% { transform: translateY(-1rem); opacity: 0; }
+  10%,90% { transform: none; opacity: 1; }
+}
+@media (max-width: 767px) {
+  .consultation-page { overflow-wrap: anywhere; }
+  .consultation-page :is(.grid,.flex) > *:not(svg,input) { min-width: 0; }
+  .consultation-page :is(p,li).text-sm { font-size: 1rem; line-height: 1.6; }
+  .consultation-page button { min-height: 44px; }
+  .consultation-page #coach-detail .p-5 { padding: 1rem; }
+  .consultation-page #coach-detail button[aria-controls^="saketh-"] { flex-shrink: 0; }
+}

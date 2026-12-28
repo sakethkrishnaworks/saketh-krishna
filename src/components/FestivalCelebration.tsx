@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Flower2, MoonStar, Snowflake, Sparkle, Sun } from 'lucide-react';
 import { bestOffer } from '../lib/promo';
@@ -69,9 +69,40 @@ export function FestivalBurst({ name }: { name: string }) {
   );
 }
 
-export default function FestivalCelebration({ home }: { home: boolean }) {
+function FestivalGreeting({ name }: { name: string }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    // The homepage welcome dialog occupies the top layer until dismissed.
+    let welcome: Element | null = null;
+    let timer: number;
+    function show() {
+      setVisible(true);
+      timer = window.setTimeout(() => setVisible(false), 5500);
+    }
+    const frame = requestAnimationFrame(() => {
+      welcome = document.querySelector('dialog.client-welcome[open]');
+      if (welcome) welcome.addEventListener('close', show, { once: true });
+      else show();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      welcome?.removeEventListener('close', show);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  if (!visible) return null;
+  return <>
+    <FestivalBurst name={name}/>
+    {createPortal(<div role="status" className="festival-greeting">
+      <strong>Happy {name}!</strong>
+      <span>Warm wishes from Team FitKaizen</span>
+    </div>, document.body)}
+  </>;
+}
+
+export default function FestivalCelebration() {
   const { content, day, loading } = useSiteContent();
   const { festival } = bestOffer(content.festivals, undefined, day);
-  if (loading || (!home && !festival)) return null;
-  return <FestivalBurst name={festival || 'Welcome'} />;
+  if (loading || !festival) return null;
+  return <FestivalGreeting key={festival} name={festival} />;
 }

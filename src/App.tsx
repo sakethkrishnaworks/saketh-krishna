@@ -643,7 +643,7 @@ function AppContent() {
   const subscribe = isAdmin ? async () => { previewNotice(); return false; } : handleSubscribe;
   const renderPage = (page: ActiveTab, navigate: (tab: ActiveTab) => void) => (
     <>
-      <FestivalCelebration home={page === 'home'} />
+      <FestivalCelebration />
       <main id="main-content" className="flex-grow scroll-mt-24">
         {page === 'home' && (
           <HomeView

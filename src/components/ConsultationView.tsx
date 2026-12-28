@@ -87,22 +87,22 @@ function SectionHeading({
   index,
   title,
   body,
-  bodySize = 'text-[11px]',
+  bodySize = 'text-sm',
 }: {
   index: string;
   title: string;
   body?: string;
-  bodySize?: 'text-[11px]' | 'text-[13px]';
+  bodySize?: 'text-sm' | 'text-[13px]';
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-white/35">
+        <p className="font-mono text-[13px] uppercase tracking-[0.06em] text-white/85">
           {index}
         </p>
         <h3 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">{title}</h3>
       </div>
-      {body && <p className={`max-w-xs ${bodySize} leading-relaxed text-white/40`}>{body}</p>}
+      {body && <p className={`max-w-xs ${bodySize} leading-relaxed text-white/85`}>{body}</p>}
     </div>
   );
 }
@@ -147,7 +147,7 @@ function CoachCard({
         />
         <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#080808]/90 to-transparent" />
         <span
-          className={`absolute left-4 bottom-4 border px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.18em] backdrop-blur-sm ${
+          className={`absolute left-4 bottom-4 border px-2.5 py-1 text-[13px] font-bold uppercase tracking-[0.06em] backdrop-blur-sm ${
             active
               ? 'border-[#ff6b2c] bg-[#ff6b2c] text-[#080808]'
               : 'border-white/25 bg-[#080808]/55 text-white/80'
@@ -155,35 +155,35 @@ function CoachCard({
         >
           {active ? 'Viewing' : 'View profile'}
         </span>
-        <span className="absolute right-4 bottom-4 font-mono text-[9px] tracking-[0.2em] text-white/65">
+        <span className="absolute right-3 top-3 bg-black/75 px-2 py-1 sm:top-auto sm:bottom-4 font-mono text-[13px] tracking-[0.06em] text-white/85">
           {id === 'akash' ? '02 / TRAINING' : '01 / NUTRITION'}
         </span>
       </div>
 
       <div className="p-5 md:p-6">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-white/40">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
           {eyebrow}
         </p>
         <h2 className="mt-2 font-serif text-3xl leading-none md:text-4xl">
           {name}
-          <span className={active ? 'text-[#ff6b2c]' : 'text-white/35'}>.</span>
+          <span className={active ? 'text-[#ff6b2c]' : 'text-white/85'}>.</span>
         </h2>
-        <p className="mt-2 text-xs leading-relaxed text-white/60">{focus}</p>
+        <p className="mt-2 text-sm leading-relaxed text-white/85">{focus}</p>
         <ul className="mt-4 flex flex-wrap gap-1.5">
           {tags.map((tag) => (
             <li
               key={tag}
-              className="border border-white/15 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-white/55"
+              className="border border-white/15 px-2 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85"
             >
               {tag}
             </li>
           ))}
         </ul>
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <span className="text-[9px] uppercase tracking-[0.16em] text-white/35">{meta}</span>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+          <span className="text-[13px] uppercase tracking-[0.06em] text-white/85">{meta}</span>
           <span
-            className={`inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] ${
-              active ? 'text-[#ff9b73]' : 'text-white/65'
+            className={`inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.06em] ${
+              active ? 'text-[#ff9b73]' : 'text-white/85'
             }`}
           >
             {active ? 'Details open' : 'View details'}
@@ -223,21 +223,21 @@ function AkashPanel({
       <div className="border-b border-white/10 p-5 md:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-[#ff996c]">{copy.trainingPerformance} </p>
+            <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#ff996c]">{copy.trainingPerformance} </p>
             <h2 className="mt-2 font-serif text-3xl leading-none md:text-4xl">{copy.akash}<span className="text-[#ff6b2c]">.</span>
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-white/55">{copy.text11TrainingTrainingConsultations} </p>
+            <p className="mt-2 text-sm leading-relaxed text-white/85">{copy.text11TrainingTrainingConsultations} </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 border border-white/15 px-2.5 py-1.5 text-[8px] font-semibold uppercase tracking-[0.16em] text-white/55">
+          <span className="inline-flex items-center gap-1.5 border border-white/15 px-2.5 py-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
             <CalendarDays className="h-3 w-3" /> {copy.timesInIST} </span>
         </div>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/50">{copy.naturalBodybuildingAthleteAndFitness} </p>
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85">{copy.naturalBodybuildingAthleteAndFitness} </p>
         <ul className="mt-4 flex flex-wrap gap-1.5">
           {[copy.personalisedProgramming, copy.strengthPhysique, copy.techniqueProgression].map(
             (item) => (
               <li
                 key={item}
-                className="border border-white/15 px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-white/50"
+                className="border border-white/15 px-2.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85"
               >
                 {item}
               </li>
@@ -274,34 +274,34 @@ function AkashPanel({
                           {pkg.title}
                         </h4>
                         {pkg.badge && (
-                          <span className="bg-white px-2 py-0.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#080808]">
+                          <span className="bg-white px-2 py-0.5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#080808]">
                             {pkg.badge}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-white/40">
+                      <p className="mt-1 text-[13px] uppercase tracking-[0.06em] text-white/85">
                         {pkg.tagline}
                       </p>
                     </div>
-                    <dl className="grid grid-cols-3 gap-3 text-right">
+                    <dl className="grid w-full grid-cols-3 gap-2 text-left sm:w-auto sm:text-right">
                       <div>
-                        <dt className="text-[7px] uppercase tracking-[0.14em] text-white/30">{copy.length} </dt>
-                        <dd className="mt-0.5 text-[10px] text-white/75">{pkg.duration}</dd>
+                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.length} </dt>
+                        <dd className="mt-0.5 text-sm text-white/85">{pkg.duration}</dd>
                       </div>
                       <div>
-                        <dt className="text-[7px] uppercase tracking-[0.14em] text-white/30">{copy.sessions} </dt>
-                        <dd className="mt-0.5 text-[10px] text-white/75">
+                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.sessions} </dt>
+                        <dd className="mt-0.5 text-sm text-white/85">
                           {pkg.sessions.replace(' / ', '/')}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[7px] uppercase tracking-[0.14em] text-white/30">{copy.format} </dt>
-                        <dd className="mt-0.5 text-[10px] text-white/75">{copy.text11}</dd>
+                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.format} </dt>
+                        <dd className="mt-0.5 text-sm text-white/85">{copy.text11}</dd>
                       </div>
                     </dl>
                   </div>
 
-                  <p className="mt-3 text-[11px] leading-relaxed text-white/50">
+                  <p className="mt-3 text-sm leading-relaxed text-white/85">
                     {pkg.description}
                   </p>
 
@@ -309,22 +309,22 @@ function AkashPanel({
                     {pkg.features.slice(0, 4).map((feature) => (
                       <li
                         key={feature}
-                        className="flex items-start gap-1.5 text-[10px] leading-relaxed text-white/55"
+                        className="flex items-start gap-1.5 text-sm leading-relaxed text-white/85"
                       >
-                        <Check className="mt-0.5 h-3 w-3 flex-none text-white/60" />
+                        <Check className="mt-0.5 h-3 w-3 flex-none text-white/85" />
                         {feature}
                       </li>
                     ))}
                   </ul>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                    <p className="text-[8px] uppercase tracking-[0.16em] text-white/35">
+                    <p className="text-[13px] uppercase tracking-[0.06em] text-white/85">
                       {pkg.format}
                     </p>
                     <button
                       type="button"
                       onClick={() => onBook(pkg)}
-                      className="inline-flex items-center gap-1.5 border border-white/25 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
+                      className="inline-flex items-center gap-1.5 border border-white/25 px-4 py-2.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
                     >{copy.bookConsultation} <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -365,9 +365,9 @@ function CoachCalendar({ bookingPackage, availability, loading, error, onRetry, 
     <section id={saketh ? 'saketh-availability' : 'consultation-availability'} className="scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-serif text-2xl">{copy.liveAvailability}</h3>
-        <span className="flex items-center gap-2 text-xs text-white/70"><Clock3 size={15}/>{copy.timesInIST}</span>
+        <span className="flex items-center gap-2 text-sm text-white/85"><Clock3 size={15}/>{copy.timesInIST}</span>
       </div>
-      <div className="mt-3 text-[13px] leading-relaxed text-white/70" aria-live="polite">
+      <div className="mt-3 text-[13px] leading-relaxed text-white/85" aria-live="polite">
         {loading ? (
           <div aria-busy="true">
             <LoadingLabel label={copy.loadingConsultationAvailability} />
@@ -388,7 +388,7 @@ function CoachCalendar({ bookingPackage, availability, loading, error, onRetry, 
                 <button key={date} aria-pressed={day.date === date} onClick={() => setSelected(date)}
                   className="rounded-lg border border-white/15 p-2 text-white hover:border-orange-300 aria-pressed:border-orange-300 aria-pressed:bg-orange-300/10 aria-pressed:text-orange-200">
                   <span className="block font-semibold">{formatTrainingDate(date)}</span>
-                  <span className="text-xs opacity-80">{slots.length} {copy.open} {slots.length === 1 ? 'time' : 'times'}</span>
+                  <span className="text-sm opacity-80">{slots.length} {copy.open} {slots.length === 1 ? 'time' : 'times'}</span>
                 </button>
               ))}
             </div>
@@ -416,7 +416,7 @@ function CoachCalendar({ bookingPackage, availability, loading, error, onRetry, 
           </a>
         )}
       </div>
-      <p className="mt-2 border-t border-white/10 pt-4 text-[13px] leading-relaxed text-white/65">
+      <p className="mt-2 border-t border-white/10 pt-4 text-[13px] leading-relaxed text-white/85">
         {saketh ? copy.theFeeFeeIsCredited : copy.theFeeConsultationFeeIs}
       </p>
     </section>
@@ -501,7 +501,7 @@ function SakethPanel({
   return (
     <div>
       <section className="border-b border-white/10 bg-gradient-to-br from-[#291c15] to-[#101010] p-5 md:p-7">
-        <p className="text-xs font-semibold tracking-wider text-orange-300">{copy.founderNutritionFood}</p>
+        <p className="text-sm font-semibold tracking-wider text-orange-300">{copy.founderNutritionFood}</p>
         <h2 className="mt-3 font-serif text-3xl leading-tight md:text-4xl">{copy.bookACallWithSaketh}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/85">
           <span className="flex items-center gap-2"><Video size={16} />{call.sessions}</span>
@@ -513,7 +513,7 @@ function SakethPanel({
 
       <section className="border-t border-white/10 p-5 md:p-7">
         <h3 className="font-serif text-2xl">{copy.servicesHeading}</h3>
-        <p className="mt-2 text-sm leading-6 text-white/65">{copy.servicesNote}</p>
+        <p className="mt-2 text-sm leading-6 text-white/85">{copy.servicesNote}</p>
         <div className="mt-3 flex items-center justify-between border-b border-white/15">
           <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-semibold">
             <input type="checkbox" className="size-5 accent-orange-400" checked={allSelected}
@@ -521,7 +521,7 @@ function SakethPanel({
               onChange={event => onSelect(event.target.checked ? [...serviceIds] : [])} />
             {copy.selectAllServices}
           </label>
-          <span aria-live="polite" className="text-xs text-orange-200">{selected.length} / {serviceIds.length} selected</span>
+          <span aria-live="polite" className="text-sm text-orange-200">{selected.length} / {serviceIds.length} selected</span>
         </div>
         <div className="divide-y divide-white/10">
           {groups.map(({ id, title, summary, items, canBuy }) => {
@@ -535,7 +535,7 @@ function SakethPanel({
                       onChange={event => onSelect(event.target.checked ? [...selected, id] : selected.filter(key => key !== id))} />
                     <span>
                       <span className={`block text-base font-semibold ${selected.includes(id) ? 'text-orange-200' : ''}`}>{title}</span>
-                      <span className="mt-1 block text-[13px] leading-5 text-white/65">{summary}</span>
+                      <span className="mt-1 block text-[13px] leading-5 text-white/85">{summary}</span>
                     </span>
                   </label>
                   <button type="button" aria-label={`Details for ${title}`} aria-expanded={open} aria-controls={`saketh-${id}`}
@@ -547,7 +547,7 @@ function SakethPanel({
                     }
                   }}
                     className="mt-1.5 flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg text-sm text-orange-200 hover:bg-white/10">
-                    <span className="hidden sm:inline">{open ? 'Hide' : 'Details'}</span>
+                    <span className="inline">{open ? 'Hide' : 'Details'}</span>
                     <ChevronDown size={18} className={open ? 'rotate-180' : ''} />
                   </button>
                 </div>
@@ -558,7 +558,7 @@ function SakethPanel({
                         <article className="rounded-xl bg-white/5 p-4" key={name}>
                           <h4 className="font-semibold">{name}</h4>
                           <p className="mt-1 text-sm text-orange-200">{price}</p>
-                          <p className="mt-2 text-sm leading-6 text-white/75">{detail}</p>
+                          <p className="mt-2 text-sm leading-6 text-white/85">{detail}</p>
 
                         </article>
                       ))}
@@ -571,10 +571,10 @@ function SakethPanel({
                       {items.map(({ product, description, duration, features }) => (
                         <article key={product.id} className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
                           <h4 className="font-semibold">{product.title}</h4>
-                          {duration && <p className="mt-1 text-xs text-orange-200">{duration}</p>}
-                          <p className="mt-2 text-sm leading-6 text-white/75">{description}</p>
+                          {duration && <p className="mt-1 text-sm text-orange-200">{duration}</p>}
+                          <p className="mt-2 text-sm leading-6 text-white/85">{description}</p>
                           {features.length > 0 && <ul className="mt-3 space-y-2">
-                            {features.map(feature => <li key={feature} className="flex gap-2 text-[13px] text-white/75">
+                            {features.map(feature => <li key={feature} className="flex gap-2 text-[13px] text-white/85">
                               <Check size={15} className="mt-0.5 shrink-0 text-orange-300"/>{feature}
                             </li>)}
                           </ul>}
@@ -779,22 +779,22 @@ export default function ConsultationView({
   };
 
   return (
-    <div className="bg-[#080808] text-white">
+    <div className="consultation-page bg-[#080808] text-white">
       <section className="border-b border-white/10">
         <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-28 md:px-8 md:pb-14 md:pt-36 lg:px-10">
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-white/40" />
-            <p className="text-[9px] font-semibold uppercase tracking-[0.34em] text-white/50">{copy.consultation} </p>
+            <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">{copy.consultation} </p>
           </div>
 
           <div className="mt-7 grid gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <h1 className="max-w-4xl font-serif text-[clamp(2.8rem,6.4vw,5.8rem)] leading-[0.95] tracking-[-0.035em]">{copy.twoCoaches} <br />
+              <h1 className="max-w-4xl font-serif text-[clamp(2.1rem,10vw,3.5rem)] md:text-[clamp(2.8rem,6.4vw,5.8rem)] leading-[1.08] tracking-[-0.035em]">{copy.twoCoaches} <br />
                 <span className="text-[#ff8c59]">{copy.oneClearNextStep}</span>
               </h1>
             </div>
             <div className="lg:col-span-4">
-              <p className="max-w-md text-sm leading-relaxed text-white/55">
+              <p className="max-w-md text-sm leading-relaxed text-white/85">
                 {content.training.intro}
               </p>
               <div className="mt-5 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
@@ -804,7 +804,7 @@ export default function ConsultationView({
                     setCoach('saketh');
                     scrollToId('coach-detail');
                   }}
-                  className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
+                  className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3 text-[13px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
                 >
                   <ChefHat className="h-3.5 w-3.5" /> {copy.eatWithSaketh} </button>
                 <button
@@ -813,7 +813,7 @@ export default function ConsultationView({
                     setCoach('akash');
                     scrollToId('coach-detail');
                   }}
-                  className="inline-flex items-center justify-center gap-2 bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+                  className="inline-flex items-center justify-center gap-2 bg-white px-5 py-3 text-[13px] font-bold uppercase tracking-[0.06em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
                 >
                   <Dumbbell className="h-3.5 w-3.5" /> {copy.trainWithAkash} </button>
               </div>
@@ -822,19 +822,19 @@ export default function ConsultationView({
 
           <dl className="mt-10 grid max-w-3xl grid-cols-2 gap-4 border-t border-white/10 pt-5 sm:grid-cols-4">
             <div>
-              <dt className="text-[8px] uppercase tracking-[0.2em] text-white/35">{copy.format}</dt>
+              <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.format}</dt>
               <dd className="mt-1 font-serif text-base md:text-lg">{copy.text11Private}</dd>
             </div>
             <div>
-              <dt className="text-[8px] uppercase tracking-[0.2em] text-white/35">{copy.consultationFee}</dt>
+              <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.consultationFee}</dt>
               <dd className="mt-1 font-serif text-base md:text-lg">₹{content.consultationFee}</dd>
             </div>
             <div>
-              <dt className="text-[8px] uppercase tracking-[0.2em] text-white/35">{copy.credit}</dt>
+              <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.credit}</dt>
               <dd className="mt-1 font-serif text-base md:text-lg">{copy.firstMembership}</dd>
             </div>
             <div>
-              <dt className="text-[8px] uppercase tracking-[0.2em] text-white/35">{copy.calendar}</dt>
+              <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.calendar}</dt>
               <dd className="mt-1 font-serif text-base md:text-lg">{copy.istLive}</dd>
             </div>
           </dl>
@@ -845,14 +845,14 @@ export default function ConsultationView({
         <div className="mx-auto max-w-[1440px] px-5 py-10 md:px-8 md:py-14 lg:px-10">
           <div className="mb-7 flex flex-col gap-3 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white/40">{copy.meetYourCoaches} </p>
+              <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">{copy.meetYourCoaches} </p>
               <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.pickASpecialist} </h2>
             </div>
-            <p className="max-w-xs text-[11px] leading-relaxed text-white/40">{copy.trainingAndNutritionWorkBetter} </p>
+            <p className="max-w-xs text-sm leading-relaxed text-white/85">{copy.trainingAndNutritionWorkBetter} </p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
-            <div className="grid gap-4">
+            <div className="grid min-w-0 gap-4">
               <CoachCard
                 id="saketh"
                 active={coach === 'saketh'}
@@ -922,11 +922,11 @@ export default function ConsultationView({
       <section className="border-y border-white/10 bg-[#0b0b0b]">
         <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-12 md:px-8 md:py-16 lg:grid-cols-12 lg:px-10">
           <div className="lg:col-span-5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
               {content.training.depositTitle}
             </p>
             <h2 className="mt-3 max-w-md font-serif text-3xl leading-tight tracking-tight md:text-4xl">{copy.oneCallAClearStarting} </h2>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/50">
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/85">
               {content.training.depositNote}
             </p>
           </div>
@@ -937,17 +937,17 @@ export default function ConsultationView({
               [copy.noShow, copy.nonRefundable, copy.aMissedCallIsTreated],
             ].map(([title, status, body], index) => (
               <div key={title} className="bg-[#080808] p-5 md:p-6">
-                <span className="font-mono text-[9px] tracking-[0.2em] text-white/30">{copy.text0}{index + 1}
+                <span className="font-mono text-[13px] tracking-[0.06em] text-white/85">{copy.text0}{index + 1}
                 </span>
                 <h3 className="mt-5 font-serif text-2xl">{title}</h3>
                 <p
-                  className={`mt-1 text-[8px] font-semibold uppercase tracking-[0.16em] ${
-                    index === 0 ? 'text-white' : 'text-white/45'
+                  className={`mt-1 text-[13px] font-semibold uppercase tracking-[0.06em] ${
+                    index === 0 ? 'text-white' : 'text-white/85'
                   }`}
                 >
                   {status}
                 </p>
-                <p className="mt-2 text-[10px] leading-relaxed text-white/45">{body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-white/85">{body}</p>
               </div>
             ))}
           </div>
@@ -956,7 +956,7 @@ export default function ConsultationView({
 
       <section className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-5 py-12 md:flex-row md:items-center md:px-8 md:py-16 lg:px-10">
         <div>
-          <p className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/40">
+          <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
             <Sparkles className="h-3.5 w-3.5" /> {copy.readyWhenYouAre} </p>
           <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-tight tracking-tight md:text-4xl">{copy.startWithTheCoachWho} </h2>
         </div>
@@ -967,7 +967,7 @@ export default function ConsultationView({
               setCoach('akash');
               scrollToId('coach-detail');
             }}
-            className="inline-flex items-center justify-center gap-2 bg-white px-5 py-3.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+            className="inline-flex items-center justify-center gap-2 bg-white px-5 py-3.5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
           >
             <Dumbbell className="h-3.5 w-3.5" /> {copy.bookTraining} </button>
           <button
@@ -976,7 +976,7 @@ export default function ConsultationView({
               setCoach('saketh');
               scrollToId('coach-detail');
             }}
-            className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3.5 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
+            className="inline-flex items-center justify-center gap-2 border border-white/25 px-5 py-3.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
           >
             <ChefHat className="h-3.5 w-3.5" /> {copy.exploreNutrition} </button>
         </div>
