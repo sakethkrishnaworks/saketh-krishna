@@ -7,6 +7,7 @@ import { bestOffer } from '../lib/promo';
 import { cookbookToProduct } from '../lib/products';
 import { useSiteContent } from './SiteContentProvider';
 import CookbookCard, { cookbookRow } from './CookbookCard';
+import { HomeTestimonials, TestimonialLink } from './HomeTestimonials';
 import CoachesSection from './CoachesSection';
 import SmartImage from './SmartImage';
 import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
@@ -56,6 +57,7 @@ export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAd
     <div className="coaching-public">
       <section className="coaching-hero">
         <div className="coaching-hero-copy">
+          <TestimonialLink open={() => go('testimonials')} />
           {offer.festival && (
             <button className="festival-ribbon" onClick={() => go('cookbooks')}>
               <span>{offer.label}</span><span>Shop cookbooks →</span>
@@ -99,6 +101,7 @@ export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAd
           <div className="coaching-photo-caption"><span>{activeHero === 0 ? copy.sakethKrishnaFounder : copy.secondaryCaption}</span><p>{copy.fitKaizen}</p></div>
         </div>
       </section>
+      <HomeTestimonials open={() => go('testimonials')} />
       {content.home.showStats && (
         <dl className="mx-auto flex max-w-6xl flex-wrap justify-evenly gap-6 px-6 py-8 text-center">
           {content.home.stats.map(stat => (

@@ -134,7 +134,7 @@ export default function Header({
               <span className="block truncate font-serif text-base font-semibold leading-none tracking-tight text-white md:text-lg">
                 {content.global.brandName}
               </span>
-              <span className="mt-1 hidden text-[8px] uppercase tracking-[0.32em] text-white/55 sm:block">
+              <span className="mt-1 hidden text-[11px] uppercase tracking-[0.13em] text-white/80 sm:block">
                 {content.global.brandRole}
               </span>
             </span>
@@ -143,17 +143,17 @@ export default function Header({
           {/* Desktop navigation — centered floating bar */}
           <nav
             aria-label="Primary"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl xl:flex"
+            className="hidden items-center rounded-full border border-white/15 bg-white/[0.045] p-1.5 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl xl:flex"
           >
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.tab}
                 onClick={() => navigate(item.tab)}
                 aria-current={isActive(activeTab, item.tab) ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-full px-2.5 py-2 text-[10px] 2xl:px-4 font-medium uppercase tracking-[0.18em] transition-colors ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-2 text-[15px] 2xl:px-4 font-semibold tracking-normal transition-colors ${
                   isActive(activeTab, item.tab)
                     ? 'bg-white text-[#080808]'
-                    : 'text-white/70 hover:text-white'
+                    : 'text-white/90 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -161,7 +161,7 @@ export default function Header({
             ))}
             <button
               onClick={bookConsultation}
-              className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff6b2c] px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
+              className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff6b2c] px-5 py-2.5 text-sm font-bold tracking-normal text-[#080808] transition-colors hover:bg-[#d4d4d4]"
             >{copy.bookConsultation} </button>
           </nav>
 
@@ -182,7 +182,7 @@ export default function Header({
             {!user && (
               <button
                 onClick={onLogin}
-                className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 transition-colors hover:border-white/40 hover:text-white sm:flex"
+                className="hidden h-10 items-center gap-2 border border-white/15 px-3.5 text-sm font-semibold text-white/90 transition-colors hover:border-white/40 hover:text-white sm:flex"
               >
                 <LogIn className="h-3.5 w-3.5" />{copy.signIn} </button>
             )}
@@ -237,7 +237,7 @@ export default function Header({
                 </span>
                 <span
                   className={`font-serif text-3xl transition-colors ${
-                    isActive(activeTab, item.tab) ? 'text-white' : 'text-white/65 group-hover:text-white'
+                    isActive(activeTab, item.tab) ? 'text-white' : 'text-white/90 group-hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -251,19 +251,19 @@ export default function Header({
           {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => navigate(tab)} className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-sm font-semibold text-white">{label}<Icon size={16}/></button>)}
           <button
             onClick={bookConsultation}
-            className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#080808]"
+            className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-sm font-bold text-[#080808]"
           >{copy.bookConsultation} </button>
 
           {user ? (
             <button
               onClick={onLogout}
-              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
+              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white/90"
             >{copy.signOut} <LogOut className="h-4 w-4" />
             </button>
           ) : (
             <button
               onClick={onLogin}
-              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
+              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white/90"
             >{copy.signIn} <LogIn className="h-4 w-4" />
             </button>
           )}
@@ -271,7 +271,7 @@ export default function Header({
           {isAdmin && (
             <button
               onClick={() => navigate('admin')}
-              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70"
+              className="flex w-full items-center justify-between border border-white/15 px-5 py-4 text-sm font-semibold text-white/90"
             >{copy.adminPanel} <Shield className="h-4 w-4" />
             </button>
           )}

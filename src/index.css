@@ -1016,3 +1016,53 @@ button, a {
   .admin-console .admin-display>div select {flex:1;}
   .admin-console .fk-space .fk-actions>* {max-width:100%;}
 }
+
+/* Home testimonial invitation and client stories */
+.coaching-hero-copy:has(.story-invite) { padding-top: 7.5rem; }
+.story-invite {
+  display: flex; width: fit-content; align-items: center; gap: .65rem;
+  margin-bottom: 1.25rem; padding: .6rem 1rem; min-height: 48px;
+  border: 1px solid #e77942; border-radius: 999px; background: #301c12;
+  color: white; font-size: clamp(.94rem, 1.35vw, 1.1rem); font-weight: 650;
+}
+.story-invite strong { font-size: 1.3em; }
+.story-invite :is(strong,svg), .story-summary dd, .story-summary h2 span, .story-card strong { color: #ff935c; }
+.story-invite:hover, .story-controls button:hover { background: #502814; }
+.story-invite:focus-visible, .story-band button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .story-invite { animation: story-pop .55s ease-out; }
+  @supports (animation-timeline: view()) {
+    .story-summary dl { animation: story-pop linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes story-pop {
+  from { transform: translateY(8px) scale(.93); }
+  70% { transform: scale(1.025); }
+  to { transform: none; }
+}
+.coaching-public .coaching-eyebrow { font-size: .875rem; color: #ff965e; }
+.coaching-public .coaching-button { font-size: 1rem; gap: .6rem; }
+.story-band { background: #161514; border-top: 1px solid #ffffff24; }
+.story-wrap {
+  display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  max-width: 1340px; margin: auto; align-items: center; gap: clamp(2rem, 5vw, 5rem);
+  padding: clamp(3rem, 6vw, 6rem) clamp(1.25rem, 4vw, 4rem);
+}
+.story-summary dl { display: flex; gap: 2rem; flex-wrap: wrap; margin: 2rem 0; }
+.story-summary dl div { display: flex; flex-direction: column-reverse; gap: .35rem; }
+.story-summary dt { color: #eee; font-size: 1rem; }
+.story-summary dd { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 700; line-height: 1; overflow-wrap: anywhere; }
+.story-card { border: 1px solid #ffffff30; background: #212121; border-radius: 1.25rem; overflow: hidden; color: white; }
+.story-images { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: #101010; gap: 3px; }
+.story-images img { width: 100%; height: clamp(200px, 30vw, 330px); object-fit: contain; }
+.story-card figcaption { padding: 1.4rem; overflow-wrap: anywhere; }
+.story-card blockquote { font-size: clamp(1.05rem, 1.45vw, 1.25rem); line-height: 1.55; margin-bottom: .75rem; }
+.story-controls { display: flex; gap: .65rem; align-items: center; padding: 0 1.4rem 1.25rem; }
+.story-controls span { margin-right: auto; color: #ddd; }
+.story-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff70; border-radius: 50%; }
+@media (max-width: 850px) {
+  .story-wrap { grid-template-columns: minmax(0,1fr); }
+  .coaching-hero-copy:has(.story-invite) { padding-top: 6rem; }
+  .story-invite { padding-inline: .75rem; gap: .45rem; }
+  .story-summary dl { margin: 1.4rem 0; gap: 1.15rem; }
+}

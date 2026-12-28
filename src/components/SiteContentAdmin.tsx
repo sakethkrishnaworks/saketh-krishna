@@ -747,6 +747,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                     <Field label="Primary button" value={draft.home.primaryCta} onChange={(value) => update((next) => { next.home.primaryCta = value; })} disabled={isDemo} />
                     <Field label="Secondary button" value={draft.home.secondaryCta} onChange={(value) => update((next) => { next.home.secondaryCta = value; })} disabled={isDemo} />
                   </div>
+                  <Field label="Clients coached · verified total (optional, e.g. 100+). Leave blank to count featured clients only." value={draft.home.clientsCoached} onChange={value=>update(next=>{next.home.clientsCoached=value;})} disabled={isDemo} />
                   <label className="flex items-center gap-3 text-sm">
                     <input type="checkbox" checked={draft.home.showStats} disabled={isDemo}
                       onChange={event => update(next => { next.home.showStats = event.target.checked; })} />

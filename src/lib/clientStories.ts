@@ -31,3 +31,16 @@ export function storyPhotos(story: ClientStory) {
     ? [0, 1].map(n => `/testimonials/${story.id}-${n}.webp`)
     : (story.photos ?? []).filter(url => url?.trim()).slice(0, 2);
 }
+
+type Feedback = {name:string;quote:string};
+export function publishedFeedback(stories:ClientStory[], testimonials:Feedback[]) {
+  const entries = [
+    ...stories.filter(story=>story.visible).map(story=>({...story,images:storyPhotos(story)})),
+    ...testimonials.map(item=>({...item,images:[] as string[]})),
+  ];
+  const names = new Set(entries.map(row=>row.name.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean));
+  return {
+    entries, people:names.size,
+    photos:new Set(entries.flatMap(entry=>entry.images)).size,
+  };
+}

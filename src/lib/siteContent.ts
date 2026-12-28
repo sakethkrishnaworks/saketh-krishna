@@ -58,6 +58,7 @@ export interface SiteContent {
     intro: string;
     primaryCta: string;
     secondaryCta: string;
+    clientsCoached: string;
     showStats: boolean;
     stats: SiteStat[];
     libraryEyebrow: string;
@@ -203,6 +204,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.',
     primaryCta: 'Start your transformation',
     secondaryCta: 'Meet your coaches',
+    clientsCoached: '',
     showStats: false,
     stats: [
       { label: 'Experience', value: '10+ years' },
