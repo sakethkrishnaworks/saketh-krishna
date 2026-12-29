@@ -51,7 +51,7 @@ test('preview uses branded plan details, sample disclosure and web links',()=>{
   const end='2027-01-01';
   const message=renewalMessage(end,previewDetails(end));
   assert.match(message.subject,/^\[Preview\]/);
-  assert.match(message.html,/brand\/logo-128.png/);
+  assert.match(message.html,/brand\/icon-192.png/);
   assert.match(message.html,/Sample plan/);
   assert.match(message.text,/Coach: Akash/);
   assert.match(message.text,/Hi Saketh,/);

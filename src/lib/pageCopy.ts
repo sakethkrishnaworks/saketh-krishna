@@ -347,6 +347,7 @@ export const PAGE_COPY = {
     "consultation": "Consultation",
     "ourCoaches": "Our coaches",
     "testimonials": "Testimonials",
+    "calculator": "Calculator",
     "trainingPrograms": "Training Programs",
     "text11Coaching": "1:1 Coaching",
     "consultations": "Consultations",
@@ -369,5 +370,6 @@ export const PAGE_COPY = {
     "consultation": "Consultation",
     "ourCoaches": "Our coaches",
     "testimonials": "Testimonials",
+    "calculator": "Calculator",
   }
 };

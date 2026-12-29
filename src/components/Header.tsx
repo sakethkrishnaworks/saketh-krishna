@@ -14,7 +14,7 @@ import {
 import { ActiveTab } from '../types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { useSiteContent } from './SiteContentProvider';
-import { AccountMenu, sections } from './Account';
+import { AccountMenu, shortcuts } from './Account';
 import BrandMark from './BrandMark';
 
 interface HeaderProps {
@@ -48,8 +48,8 @@ export default function Header({
     { label: copy.home, tab: 'home' },
     { label: copy.cookbooks, tab: 'cookbooks' },
     { label: copy.consultation, tab: 'training' },
-    { label: copy.ourCoaches, tab: 'about' },
     { label: copy.testimonials, tab: 'testimonials' },
+    { label: copy.calculator, tab: 'calculator' },
   ];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -117,12 +117,12 @@ export default function Header({
             : 'border-b border-transparent bg-gradient-to-b from-[#080808] via-[#080808]/75 to-transparent'
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 md:h-20 md:px-8 lg:px-10">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 md:h-20 md:px-8 lg:px-10">
           {/* Brand */}
           <button
             onClick={() => navigate('home')}
             className="group flex min-w-0 items-center gap-3 text-left"
-            title={`${content.global.brandName} — home`}
+            aria-label="Home" title={`${content.global.brandName} — home`}
           >
             <BrandMark
               size={44}
@@ -130,7 +130,7 @@ export default function Header({
               alt=""
               className="transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="min-w-0">
+            <span className="hidden min-w-0 min-[390px]:block">
               <span className="block truncate font-serif text-base font-semibold leading-none tracking-tight text-white md:text-lg">
                 {content.global.brandName}
               </span>
@@ -167,7 +167,12 @@ export default function Header({
 
           {/* Utility actions */}
           <div className="flex flex-none items-center gap-1.5 md:gap-2">
-            {user ? <AccountMenu navigate={navigate} logout={onLogout}/> : <button onClick={() => navigate('dashboard')} aria-label="My dashboard" title={copy.myDashboard} className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 hover:border-[#ff6b2c] hover:text-white"><LayoutDashboard className="h-4 w-4" /></button>}
+            <button onClick={() => navigate('dashboard')} aria-label="Dashboard" title="Dashboard"
+              aria-current={activeTab==='dashboard'?'page':undefined}
+              className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/20 px-2.5 text-sm font-semibold text-white hover:bg-white/10 aria-[current=page]:border-orange-400">
+              <LayoutDashboard size={17}/><span className="hidden sm:inline">Dashboard</span>
+            </button>
+            {user && <AccountMenu navigate={navigate} logout={onLogout}/>}
             {isAdmin && (
               <button
                 onClick={() => navigate('admin')}
@@ -189,7 +194,7 @@ export default function Header({
 
             <button
               onClick={onOpenCart}
-              className="relative flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              className="relative flex h-10 w-10 rounded-full items-center justify-center border border-white/15 text-white/70 transition-colors hover:border-white/40 hover:text-white"
               aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
             >
               <ShoppingBag className="h-4 w-4" />
@@ -203,7 +208,7 @@ export default function Header({
             <button
               ref={menuButtonRef}
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 xl:hidden"
+              className="flex h-10 w-10 rounded-full items-center justify-center border border-white/15 text-white transition-colors hover:border-white/40 xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -248,7 +253,7 @@ export default function Header({
         </nav>
 
         <div className="mt-8 space-y-3">
-          {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => navigate(tab)} className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-sm font-semibold text-white">{label}<Icon size={16}/></button>)}
+          {shortcuts.map(({tab,label,Icon}) => <button key={tab} onClick={() => navigate(tab)} className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-sm font-semibold text-white">{label}<Icon size={16}/></button>)}
           <button
             onClick={bookConsultation}
             className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-sm font-bold text-[#080808]"

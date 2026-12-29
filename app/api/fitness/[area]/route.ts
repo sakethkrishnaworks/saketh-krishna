@@ -1,3 +1,4 @@
+import { notifyAdmins } from '../../../../src/lib/adminAlerts';
 import {liveTopic, notifyConversation} from '../../../../src/lib/conversationServer';
 import { NextResponse } from 'next/server';
 import { authenticateMember, memberError, MEMBER_PRIVATE_HEADERS } from '../../../../src/lib/memberServer';
@@ -88,7 +89,11 @@ async function handle(req:Request, {params}:Context) {
     }
     const post:Post={id:ref,date:new Date(timestamp).toISOString(),author:admin?'Team':'Member',text:body.text.trim(),ticket:ticketId,subject,status};
     const response=await save(folder+'/'+timestamp+'-'+ref+'.json',post,false);
-    await notifyConversation(db,area,id);
+    await Promise.all([
+      notifyConversation(db,area,id),
+      ticket && !admin && notifyAdmins(db,{kind:body.ticket?'reply':'ticket',id:ref,
+        summary:subject+' · #'+ticketId.slice(0,8)}),
+    ]);
     return response;
   }
   if(conversation){

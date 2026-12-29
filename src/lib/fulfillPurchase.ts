@@ -1,3 +1,4 @@
+import { notifyAdmins } from './adminAlerts';
 import { NextResponse } from 'next/server';
 import type Razorpay from 'razorpay';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -139,6 +140,12 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
   if (insertError || rows.some((row) => !recordedIds.has(row.id))) {
     return failure('Payment was confirmed but your purchase could not be recorded. Please retry verification or contact support; do not pay again.', 503);
   }
+
+  const books = rows.filter(row=>row.product_kind==='cookbook');
+  if(books.length) await notifyAdmins(supabase,{
+    kind:'cookbook',id:orderId,
+    summary:books.map(book=>book.title+' × '+book.quantity).join(', ')+' · Order total ₹'+amount/100+' · '+orderId,
+  });
 
   return NextResponse.json({
     verified: true,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { AccountNav, Billing, Support, sections } from './components/Account';
+import { AccountNav, AccountReminder, Billing, Support, sections } from './components/Account';
 import { BUNDLE_CONTENTS } from './lib/products';
 import { changePath, paths, pageAt, fitnessPages, type FitnessPage } from './lib/pages';
 import Fitness from './components/Fitness';
@@ -17,6 +17,7 @@ import ServicesView from './components/ServicesView';
 import AdminWorkspace from './components/AdminWorkspace';
 import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
+import HealthCalculator from './components/HealthCalculator';
 import TestimonialsView from './components/TestimonialsView';
 import ConsultationConfirmation from './components/ConsultationConfirmation';
 import type { TrainingBooking } from './types';
@@ -663,6 +664,7 @@ function AppContent() {
         {page === 'about' && (
           <StoryView onNavigate={navigate} />
         )}
+        {page === 'calculator' && <HealthCalculator />}
         {page === 'testimonials' && <TestimonialsView onNavigate={navigate} />}
         {page === 'confirmation' && <ConsultationConfirmation booking={receipt} navigate={navigate} signedIn={Boolean(visitor)}/>}
         {page === 'training' && (
@@ -710,14 +712,17 @@ function AppContent() {
             userId={visitor?.id}
           />
         )}
-        {!isAdmin && sections.some(section => section.tab === page) && <AccountNav page={page} navigate={navigate} email={visitor?.email}/>}
+        {!isAdmin && sections.some(section => section.tab === page) && <div className="account-layout">
+        <AccountNav page={page} navigate={navigate} email={visitor?.email}/>
+        <div className="account-body">
+        <AccountReminder email={visitor?.email} navigate={navigate}/>
         {!isAdmin && page === 'support' && <Support navigate={navigate}/>}
         {!isAdmin && fitnessPages.includes(page as FitnessPage) && (visitor ?
           <Fitness key={visitor.id + page} area={page as FitnessPage} navigate={navigate}/> :
           <div className="p-12 text-center text-white"><button className="coaching-button" onClick={() => {
             sessionStorage.setItem('saketh_auth_return_tab',page); login();
           }}>Sign in with Google to continue</button></div>)}
-        {!isAdmin && page === 'admin' && <div className="p-32 text-center text-white">{visitor ? 'Administrator access required.' : <button className="coaching-button" onClick={login}>Administrator sign in</button>}</div>}
+
         {!isAdmin && page === 'dashboard' && <MemberDashboard key={visitor?.id} userId={visitor?.id} onNavigate={navigate} onLogin={() => {
           sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
           login();
@@ -738,6 +743,8 @@ function AppContent() {
               onLogin={() => { sessionStorage.setItem('saketh_auth_return_tab', 'library'); login(); }}
               onBrowseCookbooks={() => navigate('cookbooks')}/>
         )}
+        </div></div>}
+        {!isAdmin && page === 'admin' && <div className="p-32 text-center text-white">{visitor ? 'Administrator access required.' : <button className="coaching-button" onClick={login}>Administrator sign in</button>}</div>}
         {page === 'resources' && (
           <ResourcesView />
         )}

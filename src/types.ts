@@ -4,6 +4,7 @@ export type ActiveTab =
   | 'training'
   | 'confirmation'
   | 'about'
+  | 'calculator'
   | 'testimonials'
   | 'coaching'
   | 'resources'

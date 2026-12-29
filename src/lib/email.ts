@@ -71,6 +71,8 @@ function reference(booking: TrainingBooking): string {
   return booking.razorpayPaymentId || booking.id;
 }
 
+const emailLogo = '<img src="https://www.fitkaizen.in/brand/icon-192.png" width="64" height="64" alt="Fit Kaizen" style="display:block;border:0;background-color:#080808;color:white;border-radius:12px">';
+
 function shell(title: string, body: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -82,6 +84,7 @@ function shell(title: string, body: string): string {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #ddd8d0;">
             <tr>
               <td style="background:#080808;padding:22px 28px;color:#ffffff;">
+                ${emailLogo}
                 <span style="font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;">Fit Kaizen</span>
                 <span style="display:block;margin-top:6px;font-size:11px;letter-spacing:.08em;color:#bdbdbd;">Private coaching by Saketh Krishna</span>
               </td>
@@ -131,6 +134,7 @@ async function send(options: {
   subject: string;
   html: string;
   text: string;
+  idempotencyKey?: string;
   replyTo?: string;
 }): Promise<EmailResult> {
   const resend = client();
@@ -148,7 +152,7 @@ async function send(options: {
       html: options.html,
       text: options.text,
       replyTo: options.replyTo,
-    });
+    }, options.idempotencyKey ? {idempotencyKey:options.idempotencyKey} : undefined);
     if (error) {
       console.error('Resend rejected an email:', error);
       return { sent: false, reason: 'provider-error' };
@@ -260,7 +264,7 @@ export async function sendNewBookingAdminEmail(
         .map((email) => email.trim().toLowerCase())
         .filter((email) => email.includes('@'))
     )
-  ).slice(0, 8);
+  );
   if (!recipients.length) return { sent: false, reason: 'missing-email' };
 
   const body = `
@@ -292,6 +296,7 @@ export async function sendNewBookingAdminEmail(
 
   return send({
     to: recipients,
+    idempotencyKey: "consultation-"+booking.id,
     subject: `New consultation — ${booking.clientName}, ${dateLabel(booking.date)} at ${timeLabel(booking.time)}`,
     html: shell('New consultation booked', body),
     text,
@@ -342,7 +347,7 @@ export function renewalMessage(end:string,details:RenewalDetails) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:18px;overflow:hidden">
 <tr><td class="pad" bgcolor="#080808" style="padding:28px 36px 32px;border-top:5px solid #ff6b2c;border-radius:18px 18px 0 0">
 <table role="presentation" cellspacing="0" cellpadding="0"><tr>
-<td width="70"><img src="${site}/brand/logo-128.png" width="56" height="56" alt="FK" style="display:block;border:0;color:white"></td>
+<td width="78" bgcolor="#080808">${emailLogo}</td>
 <td style="font: bold 25px Georgia,serif;color:#fff">Fit Kaizen</td></tr></table>
 <div style="margin:28px 0 10px;color:#ff905e;font-size:12px;font-weight:bold;letter-spacing:2px">MEMBERSHIP RENEWAL</div>
 <h1 class="headline" style="font:normal 35px/1.18 Georgia,serif;color:white;margin:0">Plan your next training block</h1>
@@ -374,4 +379,14 @@ export async function sendRenewalEmail(to:string,end:string,key:string,details:R
   if(!resend || renewalSetup())return false;
   const result=await resend.emails.send({from:fromAddress(),to,...renewalMessage(end,details),replyTo:replyToAddress()},{idempotencyKey:key});
   return Boolean(result.data?.id && !result.error);
+}
+
+export function sendAdminUpdate(kind:'cookbook'|'ticket'|'reply',summary:string,to:string[],key:string) {
+  const title={cookbook:'Cookbook purchase confirmed',ticket:'New support ticket',reply:'New support reply'}[kind];
+  const url='https://www.fitkaizen.in/admin/'+(kind==='cookbook'?'overview':'fitness?view=tickets');
+  const action=kind==='cookbook'?'View sales':'Open support tickets';
+  return send({to,idempotencyKey:key,subject:'Fit Kaizen · '+title,
+    text:[title,summary,action,url].join('\n'),
+    html:shell(title,`<h1 style="font-size:24px">${title}</h1><p>${esc(summary)}</p>
+      <a href="${url}" style="display:inline-block;padding:14px 20px;background:#080808;color:#fff;border-radius:8px">${action}</a>`)});
 }

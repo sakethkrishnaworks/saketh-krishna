@@ -2,24 +2,37 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Renewal } from './Fitness';
-import { Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, Ticket, BookOpen, CalendarDays, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
+import { LayoutDashboard, LogOut, Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, Ticket, BookOpen, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
 import type { ActiveTab, PurchaseRecord } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { storePayments, type PaymentRecord } from '../lib/billing';
 import { useSiteContent } from './SiteContentProvider';
 
-export const sections = [
-  { tab: 'library', label: 'My Library', Icon: BookOpen },
-  { tab: 'billing', label: 'Billing history', Icon: ReceiptText },
-  { tab: 'dashboard', label: 'My training', Icon: CalendarDays },
-  { tab: 'workouts', label: 'Workouts', Icon: Dumbbell },
-  { tab: 'nutrition', label: 'Nutrition', Icon: Utensils },
-  { tab: 'reports', label: 'Progress', Icon: ChartLine },
-  { tab: 'membership', label: 'Membership', Icon: BadgeCheck },
-  { tab: 'messages', label: 'Messages', Icon: MessageCircle },
-  { tab: 'tickets', label: 'My tickets', Icon: Ticket },
-  { tab: 'support', label: 'Help & support', Icon: LifeBuoy },
+export const shortcuts = [
+  { tab: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { tab: 'support', label: 'Support', Icon: LifeBuoy },
 ] as const;
+
+const groups = [
+  {title:'Coaching', items:[
+    shortcuts[0],
+    {tab:'workouts', label:'Workouts', Icon:Dumbbell},
+    {tab:'nutrition', label:'Nutrition', Icon:Utensils},
+    {tab:'reports', label:'Progress', Icon:ChartLine},
+    {tab:'membership', label:'Membership', Icon:BadgeCheck},
+    {tab:'messages', label:'Messages', Icon:MessageCircle},
+  ]},
+  {title:'Purchases', items:[
+    {tab:'library', label:'My Library', Icon:BookOpen},
+    {tab:'billing', label:'Billing history', Icon:ReceiptText},
+  ]},
+  {title:'Help', items:[
+    {tab:'tickets', label:'My tickets', Icon:Ticket},
+    {tab:'support', label:'Help & support', Icon:LifeBuoy},
+  ]},
+] as const;
+
+export const sections = groups.flatMap<(typeof groups)[number]['items'][number]>(group=>group.items);
 
 type Navigate = (tab: ActiveTab) => void;
 
@@ -35,49 +48,47 @@ export function AccountMenu({ navigate, logout }: { navigate: Navigate; logout: 
   return <div ref={root} className="relative" onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); root.current?.querySelector('button')?.focus(); }
   }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-    <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-semibold text-white">
-      <CircleUserRound size={16} className="hidden sm:block"/>Account<ChevronDown size={14}/>
+    <button aria-label="Account" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 items-center gap-1.5 rounded-full border border-white/20 px-2.5 text-sm font-semibold text-white hover:bg-white/10">
+      <CircleUserRound size={18}/><span className="hidden md:inline">Account</span><ChevronDown size={14} className="hidden sm:block"/>
     </button>
     {open && <nav aria-label="Account shortcuts" className="absolute -right-16 top-12 max-h-[72dvh] overflow-y-auto w-56 rounded-2xl border border-white/15 bg-[#151515] p-2 shadow-xl sm:right-0">
-      {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => { setOpen(false); navigate(tab); }}
+      {shortcuts.map(({tab,label,Icon}) => <button key={tab} onClick={() => { setOpen(false); navigate(tab); }}
         className="flex w-full items-center gap-3 rounded-xl p-3 text-sm text-white hover:bg-white/10"><Icon size={17} color="#ff804c"/>{label}</button>)}
-    <button className="w-full border-t border-white/15 p-3 text-left text-sm text-white/70" onClick={() => { setOpen(false); logout(); }}>Sign out</button>
+    <button className="flex w-full items-center gap-3 border-t border-white/15 p-3 text-left text-sm text-white hover:bg-white/10" onClick={() => { setOpen(false); logout(); }}><LogOut size={17} color="#ff804c"/>Logout</button>
     </nav>}
   </div>;
 }
 
 export function AccountNav({ page, navigate, email }: { page: ActiveTab; navigate: Navigate; email?: string }) {
-  const [size,setSize] = useState('standard');
-  useEffect(()=>{
-    try {
-      const saved = localStorage.getItem('fitkaizen:account-size');
-      if (saved === 'large' || saved === 'extra') setSize(saved);
-    } catch { /* Storage may be unavailable in private browsing. */ }
-  },[]);
-  return <div data-account-size={size} className="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-28">
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs font-bold uppercase tracking-[.2em] text-[#ff804c]">My account</span>
-      <span className="min-w-0 break-words text-sm text-white/85">{email}</span>
-      <label className="flex items-center gap-2 text-sm text-white">Text size
-        <select className="rounded-lg border border-white/40 bg-neutral-900 px-3" value={size}
-          onChange={event=>{
-            setSize(event.target.value);
-            try { localStorage.setItem('fitkaizen:account-size',event.target.value); } catch { /* Keep this session's choice. */ }
-          }}>
-          <option value="standard">Standard</option>
-          <option value="large">Large</option>
-          <option value="extra">Extra large</option>
+  const go = (tab:ActiveTab)=>{navigate(tab);window.scrollTo(0,0);};
+  return <aside className="member-rail">
+    <div className="member-id">
+      <span aria-hidden="true">{email?.[0]?.toUpperCase() || 'FK'}</span>
+      <div className="min-w-0"><strong>My account</strong>
+        <p className="truncate text-sm text-white/75" title={email}>{email || 'Guest'}</p></div>
+    </div>
+    <nav aria-label="My account" className="hidden lg:block">
+      {groups.map(group=><div key={group.title}>
+        <h2>{group.title}</h2>
+        {group.items.map(({tab,label,Icon})=><button key={tab} onClick={()=>go(tab)} aria-current={page===tab?'page':undefined}>
+          <Icon size={18} className="shrink-0"/>{label}
+        </button>)}
+      </div>)}
+    </nav>
+    <div className="member-controls lg:hidden">
+      <label><span className="sr-only">Account section</span>
+        <select value={page} onChange={e=>go(e.target.value as ActiveTab)}>
+          {groups.map(group=><optgroup key={group.title} label={group.title}>
+            {group.items.map(item=><option key={item.tab} value={item.tab}>{item.label}</option>)}
+          </optgroup>)}
         </select>
       </label>
     </div>
-    <nav aria-label="My account" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 sm:grid-cols-5">
-      {sections.map(({tab,label,Icon}) => <button key={tab} onClick={() => { navigate(tab); window.scrollTo(0,0); }}
-        aria-current={page === tab ? 'page' : undefined}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-white/75 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:text-black md:text-sm">
-        <Icon size={16}/>{label}</button>)}
-    </nav>
-    {email && <Renewal key={email} navigate={navigate}/>}
-  </div>;
+  </aside>;
+}
+
+export function AccountReminder({email,navigate}:{email?:string;navigate:Navigate}){
+  return email ? <Renewal key={email} navigate={navigate}/> : null;
 }
 
 function emailLink(email: string, subject: string, reference = '') {

@@ -1,3 +1,4 @@
+import { notifyAdmins } from './adminAlerts';
 import { NextResponse } from 'next/server';
 import type Razorpay from 'razorpay';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -10,7 +11,6 @@ import {
 import { consultationPaymentTerms } from './consultation';
 import {
   sendConsultationBookedEmail,
-  sendNewBookingAdminEmail,
 } from './email';
 
 function fail(message: string, status = 400) {
@@ -130,14 +130,10 @@ export async function fulfillTraining(supabase: SupabaseClient, razorpay: Razorp
     // Notify both sides of the confirmation. A missing Resend key or provider
     // error must never invalidate a paid booking.
     const confirmedBooking = normalizeTrainingBooking(updated);
-    const { data: adminRows } = await supabase.from('admins').select('email').limit(20);
-    const adminEmails = [
-      ...(process.env.ADMIN_NOTIFICATION_EMAIL ?? '').split(','),
-      ...(adminRows ?? []).map((row) => String(row.email ?? '')),
-    ];
     await Promise.allSettled([
       sendConsultationBookedEmail(confirmedBooking),
-      sendNewBookingAdminEmail(confirmedBooking, adminEmails),
+      notifyAdmins(supabase, {kind:'consultation',id:bookingId,booking:confirmedBooking,
+        summary:[confirmedBooking.packageTitle,confirmedBooking.date,confirmedBooking.time+' IST'].join(' · ')}),
     ]);
 
     if (slotError) {

@@ -12,8 +12,10 @@ export async function loadRoute(file: string, fixtures: any) {
     plugins: [{
       name: 'isolated-services',
       setup(builder) {
-        builder.onResolve({ filter: /serverSupabase$|driveUpload$|serverAuth$|^razorpay$/ }, ({ path }) => ({ path, namespace: 'fixtures' }));
+        builder.onResolve({ filter: /serverSupabase$|driveUpload$|serverAuth$|^razorpay$|^resend$/ }, ({ path }) => ({ path, namespace: 'fixtures' }));
         builder.onLoad({ filter: /.*/, namespace: 'fixtures' }, ({ path }) => ({ contents:
+          path === 'resend' && fixtures.send ? 'export class Resend { emails = {send:__fixtures.send} }' :
+          path === 'resend' ? 'export class Resend { emails = {send:async()=>({error:null})} }' :
           path === 'razorpay' ? 'export default class Razorpay { constructor() { return __fixtures.gateway; } }' :
           path.endsWith('driveUpload') ? 'export const { uploadFileToDrive, getDriveAccessToken, makeDriveFilePublic } = __fixtures.drive;' :
           path.endsWith('serverAuth') ? 'export const requireAdmin = async () => __fixtures.admin;' :

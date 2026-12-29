@@ -1,6 +1,6 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, CalendarDays, Camera, Check, Clock3, LockKeyhole, Scale, Video } from 'lucide-react';
+import { LifeBuoy, BookOpen, MessageCircle, ChartLine, Activity, CalendarDays, Camera, Check, Clock3, LockKeyhole, Scale, Video } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { formatTrainingDate, formatTrainingTime } from '../lib/training';
@@ -202,7 +202,7 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
   };
   const editWeight = (entry: WeightEntry) => { setDate(entry.logged_on); setWeight(String(entry.weight_kg)); document.getElementById('daily-weight')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   return <div className="member-dashboard coaching-public"><div className="member-container">
-    <header className="member-heading"><div><p className="coaching-eyebrow">Your coaching space</p><h1>My dashboard<span>.</span></h1><p className="member-muted">Daily consistency. Monthly perspective. Your progress, in one place.</p></div><span className="member-private"><LockKeyhole size={16} /> Your private journal</span></header>
+    <header className="member-heading"><div><p className="coaching-eyebrow">Your coaching space</p><h1>My dashboard<span>.</span></h1><p className="member-muted">Manage your consultations, training and daily check-ins.</p></div><span className="member-private"><LockKeyhole size={16} /> Your private journal</span></header>
     {error && <div role="alert" className="member-alert">{error}<button onClick={() => void refresh()} disabled={loading || !userId}>Retry</button></div>}
     {notice && <p role="status" className="member-success"><Check size={18} />{notice}</p>}
     {!userId ? <section className="member-panel member-welcome"><LockKeyhole size={30} /><h2>Sign in to your personal dashboard.</h2><p>Sign in with the email used for your booking to see your consultation status and meeting link. After your consultation, your coach activates access to daily weight logging and private monthly photos.</p><button className="coaching-button" onClick={onLogin}>Sign in with Google</button></section>
@@ -223,8 +223,15 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
         </div>
       </div>
       : data ? <>
+        <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
+          {([{tab:'library',label:'My library',Icon:BookOpen},{tab:'messages',label:'Messages',Icon:MessageCircle},
+            member ? {tab:'reports' as const,label:'Progress',Icon:ChartLine} : {tab:'support' as const,label:'Support',Icon:LifeBuoy}] as const).map(({tab,label,Icon})=>
+            <button key={tab} onClick={()=>onNavigate(tab)} className="flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-1 py-4 text-sm font-semibold hover:border-orange-400 sm:flex-row sm:gap-3 sm:px-5">
+              <Icon size={20} className="shrink-0 text-orange-300"/>{label}
+            </button>)}
+        </div>
         <MemberConsultations consultations={data.consultations ?? []} today={data.today} />
-        {!member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Your next chapter starts with your coach.</h2><p>You’re signed in. After you attend a consultation and agree on your program, your coach will activate this dashboard for your registered account.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
+        {!member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Coaching access</h2><p>Your coach activates daily check-ins and monthly progress photos after your consultation. You can use your library and contact support anytime.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
       : member.user_id === userId ? <>
         <div className="member-program"><div><span className="coaching-eyebrow">{member.status === 'active' ? 'Your program' : 'Program paused'}</span><h2>{member.program_title}</h2><p>{member.display_name} · Started {member.starts_on}</p></div><Activity size={30} /></div>
         {!writable && <p className="member-alert">{member.status === 'paused' ? 'Your program is paused. Your history remains available; ask your coach to resume logging.' : 'Your program starts soon. Logging opens on your start date.'}</p>}

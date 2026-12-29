@@ -199,7 +199,7 @@ export function FitnessAdmin(){
   useEffect(()=>{void memberRequest<{ready:boolean;issue?:string}>('/api/renewals').then(setSetup).catch(()=>setSetup({ready:false,issue:'Unable to check email service'}));},[]);
   const [members,setMembers]=useState<CoachingMember[]>([]);
   const [member,choose]=useState('');
-  const [area,open]=useState<FitnessPage>('membership');
+  const [area,open]=useState<FitnessPage>(()=>typeof window!=='undefined' && new URLSearchParams(location.search).get('view')==='tickets'?'tickets':'membership');
   const [page,setPage]=useState(0);
   const [version,refresh]=useState(0);
   const [inbox,setInbox]=useState<Inbox>();

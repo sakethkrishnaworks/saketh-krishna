@@ -1,5 +1,6 @@
 'use client';
 
+import AdminNotifications from './AdminNotifications';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -469,11 +470,11 @@ export default function AdminDashboard({
   const { toast, confirm } = useToast();
   const tourSection = React.useContext(TourSection);
   const displayKey = 'fitkaizen:admin-display:' + user?.id;
-  const [display, setDisplay] = useState({size:'standard',wide:false});
+  const [display, setDisplay] = useState({wide:false});
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(displayKey) || '{}');
-      setDisplay({size:['standard','large','extra'].includes(saved.size) ? saved.size : 'standard', wide:saved.wide === true});
+      setDisplay({wide:saved.wide === true});
     } catch { /* Use readable defaults when preferences are unavailable. */ }
   }, [displayKey]);
   function updateDisplay(next: typeof display) {
@@ -1190,7 +1191,7 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="admin-console relative min-h-screen bg-[#080808] pb-24 pt-6 safe-bottom md:pt-9" data-size={display.size}>
+    <div className="admin-console relative min-h-screen bg-[#080808] pb-24 pt-6 safe-bottom md:pt-9">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8">
         <div className={display.wide ? 'grid grid-cols-1' : 'grid gap-6 lg:grid-cols-[266px_minmax(0,1fr)]'}>
 
@@ -1250,6 +1251,7 @@ export default function AdminDashboard({
 
           <main className="min-w-0">
             <div className="admin-display">
+              {!isDemo && user && <AdminNotifications key={user.id} userId={user.id}/>}
               <label className={display.wide ? 'grow' : 'grow lg:hidden'}>
               Dashboard section
               <select data-tour="sections" value={tourSection && tourSection !== 'preview' ? tourSection : activeTab} onChange={event => openSection(event.target.value as AdminSection)}
@@ -1259,19 +1261,10 @@ export default function AdminDashboard({
                 ))}
               </select>
               </label>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2">Text size
-                  <select value={display.size} onChange={e=>updateDisplay({...display,size:e.target.value})}>
-                    <option value="standard">Standard</option>
-                    <option value="large">Large</option>
-                    <option value="extra">Extra large</option>
-                  </select>
-                </label>
                 <button type="button" className="hidden lg:inline-flex" aria-pressed={display.wide}
                   onClick={()=>updateDisplay({...display,wide:!display.wide})}>
                   {display.wide ? 'Show sidebar' : 'Hide sidebar'}
                 </button>
-              </div>
             </div>
             <div>
               {/* Section header */}
