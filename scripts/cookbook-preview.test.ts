@@ -35,3 +35,8 @@ test('private sources are scoped to the exact book and never accept arbitrary pa
   assert.equal(cookbookSource('private-cookbook://book-1/../'+file,'book-1'),null);
   assert.deepEqual(cookbookSource('https://drive.google.com/file/d/exampleFile123/view','book-1'),{kind:'drive',key:'exampleFile123'});
 });
+
+test('skips recipe layout guides before the first actual recipe',()=>{
+  const text=['Cover','Contents','Recipe name Directions Ingredients HOW TO READ A RECIPE','Classic Lemon Herb Marinade Directions Ingredients'];
+  assert.deepEqual(chooseSamples(text,42).map(sample=>sample.page),[2,4]);
+});

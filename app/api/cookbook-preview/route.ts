@@ -27,7 +27,7 @@ const generate = unstable_cache(async(source:NonNullable<ReturnType<typeof cookb
     chunks.push(value);
   }
   return renderCookbookSamples(new Uint8Array(Buffer.concat(chunks)));
-},['cookbook-samples-v1'],{revalidate:3600});
+},['cookbook-samples-v2'],{revalidate:3600});
 
 export async function GET(request:NextRequest){
   const params=request.nextUrl.searchParams;

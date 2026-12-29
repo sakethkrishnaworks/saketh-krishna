@@ -3,7 +3,7 @@ export type SamplePage = {src:string; label:string; alt:string};
 export function chooseSamples(text:string[],pageCount:number) {
   // Leave at least one page private. For scanned files, skip the cover.
   if (pageCount<2) return [];
-  const skip = /copyright|all rights reserved|about the author|how to use this book|kitchen essentials|disclaimer|isbn/i;
+  const skip = /copyright|all rights reserved|about the author|how to use this book|how to read a recipe|kitchen essentials|disclaimer|isbn/i;
   const contents = text.findIndex(t=>/\b(?:table of contents|contents|recipe index)\b/i.test(t.slice(0,180)));
   const recipe = text.findIndex((t,i)=>i!==contents && !skip.test(t) && /\bingredients?\b/i.test(t) &&
     /\b(?:method|directions|instructions|preparation|steps|procedure)\b/i.test(t));
