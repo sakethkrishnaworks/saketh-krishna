@@ -11,7 +11,7 @@ export async function GET(req:Request){
   try {
     const {data,error}=await bucket.list('admin-alerts',{limit:20,sortBy:{column:'created_at',order:'desc'}});
     if(error) throw error;
-    const alerts=await Promise.all(data.filter(row=>/^(consultation|cookbook|ticket|reply)-[\w-]+\.json$/.test(row.name)).map(async row=>{
+    const alerts=await Promise.all(data.filter(row=>/^(application|consultation|cookbook|ticket|reply)-[\w-]+\.json$/.test(row.name)).map(async row=>{
       let summary='';
       if(details){
         const file=await bucket.download('admin-alerts/'+row.name);

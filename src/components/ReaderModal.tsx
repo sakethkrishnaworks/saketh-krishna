@@ -1,11 +1,12 @@
 'use client';
 
+import { ContentSkeleton } from './Skeleton';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Loader2, Maximize, Minus, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, X } from 'lucide-react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { authedFetch } from '../lib/api';
-import BrandMark from './BrandMark';
+
 
 class ReaderLoadError extends Error {}
 
@@ -370,7 +371,7 @@ export default function ReaderModal({ cookbookId, title, userLabel, onClose }: R
             ) : error ? (
               <div><p role="alert">{error}</p><button type="button" className="reader-button mx-auto mt-4" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>
             ) : (
-              <div role="status"><BrandMark size={44} className="mx-auto mb-4" /><Loader2 className="animate-spin mx-auto mb-3" aria-hidden="true" /><p>{loading ? 'Opening your cookbook…' : 'Preparing page…'}</p></div>
+              <ContentSkeleton layout="document" label={loading ? 'Opening your cookbook' : 'Preparing page'}/>
             )}
           </div>
         )}

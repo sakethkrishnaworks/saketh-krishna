@@ -1,5 +1,6 @@
 import { paymentKeys } from '../../../../src/lib/razorpayServer';
 import { consultationTitle, parseServices } from '../../../../src/lib/sakethServices';
+import { parseApplication, prices, plans } from '../../../../src/lib/akApplication';
 import { validFee } from '../../../../src/lib/consultation';
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -31,6 +32,7 @@ const MAX_PHONE = 24;
 interface CreateOrderBody {
   serviceInterests?: unknown;
   expectedFee?: number;
+  application?: Record<string,unknown>;
   packageId?: string;
   coachId?: string;
   name?: string;
@@ -107,7 +109,11 @@ export async function POST(request: NextRequest) {
     packageId,
     coachId
   );
-  if (coachId === 'akash') {
+  const planKey=packageId.slice(3) as keyof typeof plans;
+  const isApplication=coachId==='akash' && packageId.startsWith('ak-') && Object.hasOwn(plans,planKey);
+  if (isApplication) {
+    pkg={id:packageId,title:plans[planKey][0]};
+  } else if (coachId === 'akash') {
     const { data: packageRow, error: packageError } = await supabase
       .from('training_packages')
       .select('*')
@@ -136,7 +142,8 @@ export async function POST(request: NextRequest) {
   const { data: settings, error: settingsError } = await supabase
     .from('site_content').select('content').eq('key', 'site').maybeSingle();
   if (settingsError) return fail('Unable to check the current consultation fee. Please retry.', 503);
-  const fee = settings?.content?.consultationFee ?? TRAINING_DEPOSIT;
+  const rates=prices(settings?.content?.pages?.Application);
+  const fee = isApplication ? Number(rates.registration) : settings?.content?.consultationFee ?? TRAINING_DEPOSIT;
   if (!validFee(fee)) return fail('Consultation pricing is unavailable.', 503);
   if ((body.expectedFee ?? TRAINING_DEPOSIT) !== fee) {
     return fail('The consultation fee has changed. Refresh and review the new fee before paying.', 409);
@@ -157,6 +164,14 @@ export async function POST(request: NextRequest) {
     return fail('Please enter a valid email address so we can send your meeting link.');
   }
 
+  const application=isApplication ? parseApplication({
+    ...body.application,plan:planKey,name,phone,email
+  },rates) : null;
+  if(isApplication) {
+    if(!application) return fail('Please complete your coaching application.');
+    if(body.application?.price!==application.price) return fail('Plan price changed. Refresh to review pricing.',409);
+    pkg.title=application.plan+' · ₹'+Number(application.price).toLocaleString('en-IN');
+  }
   const slotId = makeTrainingSlotId(date, time, coachId);
 
   // Reclaim holds and pending attempts abandoned by other visitors.
@@ -260,6 +275,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if(application){
+      const {error}=await supabase.storage.from('coaching-private').upload(
+        'coaching-applications/'+bookingId+'.json',
+        JSON.stringify({...application,date:new Date().toISOString()}),
+        {contentType:'application/json',upsert:false}
+      );
+      if(error) throw error;
+    }
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const order = await razorpay.orders.create({
       amount: fee * 100,

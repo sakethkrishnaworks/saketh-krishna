@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, ArrowLeft, ArrowRight, ArrowUpRight, MessageSquareQuote } from 'lucide-react';
 import { publishedFeedback } from '../lib/clientStories';
 import { useSiteContent } from './SiteContentProvider';
-import SmartImage from './SmartImage';
+import StoryPhotos from './StoryPhotos';
 
 function useFeedback(){
   const {content,loading}=useSiteContent();
@@ -109,7 +109,7 @@ export function HomeTestimonials({open}:{open:()=>void}){
       <div className="story-card">
         <figure aria-live="polite" aria-atomic="true">
           {current.images.length>0 && <div className="story-images">
-            {current.images.map((src,i)=><SmartImage key={src+i} src={src} alt={current.name+' progress photo '+(i+1)}/>)}
+            <StoryPhotos images={current.images} name={current.name} mode="home"/>
           </div>}
           <figcaption>
             <blockquote>“{current.quote}”</blockquote>

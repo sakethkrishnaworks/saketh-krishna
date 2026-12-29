@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import { CoachId, TrainingBooking, TrainingSlot } from '../types';
 import {
-  COACH_IDS,
   COACH_NAMES,
   TRAINING_BOOKING_HORIZON_DAYS,
 
@@ -59,7 +58,7 @@ import { authedFetch } from '../lib/api';
 import { useToast } from './ToastProvider';
 import { LoadingLabel, SkeletonRows } from './Skeleton';
 import TrainingCalendar from './TrainingCalendar';
-import TrainingPackagesAdmin from './TrainingPackagesAdmin';
+import {BookingApplication} from './ApplicationsAdmin';
 
 interface TrainingAdminProps {
   isDemo: boolean;
@@ -151,7 +150,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const knownBookingIds = useRef<Set<string>>(new Set());
   const firstLoad = useRef(true);
-  const [coach, setCoach] = useState<CoachId>('akash');
+  const [coach, setCoach] = useState<CoachId>('saketh');
 
   const coachBookings = useMemo(
     () => bookings.filter((booking) => normalizeCoachId(booking.coachId) === coach),
@@ -806,11 +805,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             Coach calendars
           </p>
           <p className="mt-1 text-xs text-white/75">
-            Akash and Saketh publish and manage their availability separately.
+            Saketh and Akash publish and manage their availability separately.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {COACH_IDS.map((id) => {
+          {(['saketh','akash'] as const).map((id) => {
             const total = bookings.filter(
               (booking) => normalizeCoachId(booking.coachId) === id
             ).length;
@@ -1136,7 +1135,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         }}
       />
 
-      <TrainingPackagesAdmin isDemo={isDemo} />
+
 
       {/* Bookings */}
       <section className="border border-white/10 bg-[#0b0b0b]">
@@ -1265,6 +1264,8 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                         </span>
                       </div>
 
+                      {booking.packageId?.startsWith('ak-') && ['confirmed','attended'].includes(booking.status) &&
+                        <BookingApplication booking={booking.id}/>}
                       <div className="mt-3 grid gap-x-6 gap-y-2 text-xs text-white/75 sm:grid-cols-2">
                         <a href={`tel:${booking.phone}`} className="inline-flex items-center gap-2 hover:text-white">
                           <Phone className="h-3.5 w-3.5 text-white/75" />
@@ -1281,7 +1282,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                         )}
                         <span className="inline-flex items-center gap-2">
                           <CreditCard className="h-3.5 w-3.5 text-white/75" />
-                          {booking.packageTitle} &middot; ₹{booking.depositAmount} deposit
+                          {booking.packageTitle} &middot; ₹{booking.depositAmount} fee
                         </span>
                         <span className="inline-flex items-center gap-2">
                           <CalendarDays className="h-3.5 w-3.5 text-white/75" />
@@ -1454,7 +1455,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </section>
 
       <p className="border border-dashed border-white/15 px-4 py-3 admin-caption leading-relaxed text-white/75">
-        New consultations cost ₹{content.consultationFee}, redeemable against the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
+        Registration fees are credited towards the first membership. Apply credit manually using the booking reference. Legacy ₹199 deposits are refunded after attendance. Refunds in live mode are issued through Razorpay and
         recorded against the original payment.
       </p>
     </div>

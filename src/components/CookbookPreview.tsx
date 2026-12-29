@@ -1,5 +1,7 @@
 'use client';
 
+import { ContentSkeleton } from './Skeleton';
+import SmartImage from './SmartImage';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -78,7 +80,7 @@ export default function CookbookPreview({book,action,onAction}:{
             <div><p>Free preview</p><h2 id={heading}>{title}</h2></div>
             <button aria-label="Close preview" onClick={()=>setOpen(false)}><X/></button>
           </header>
-          {loading ? <div className="sample-overview" role="status">Preparing your free sample…</div> :
+          {loading ? <div className="sample-overview"><ContentSkeleton label="Preparing your free sample" layout="document"/></div> :
           overview ? <div className="sample-overview">
             <h3>Inside the book</h3>
             <p>{book.description}</p>
@@ -103,7 +105,7 @@ export default function CookbookPreview({book,action,onAction}:{
               if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*2) select(index+(dx<0?1:-1));
             }}>
             {failed ? <button onClick={()=>setFailed(false)}>Page unavailable · Retry</button> :
-              <img key={current.src} src={current.src} alt={current.alt} width={1361} height={1760} onError={()=>setFailed(true)}/>}
+              <SmartImage eager key={current.src} src={current.src} alt={current.alt} width={1361} height={1760} onError={()=>setFailed(true)}/>}
           </div>
           </>}
           <footer>

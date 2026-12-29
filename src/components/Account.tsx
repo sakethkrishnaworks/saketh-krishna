@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentSkeleton } from './Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { Renewal } from './Fitness';
 import { LayoutDashboard, LogOut, Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, Ticket, BookOpen, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
@@ -147,7 +148,7 @@ export function Billing({ purchases, navigate, email }: { purchases: PurchaseRec
       </select>
     </div>
     {error ? <p role="alert">Consultation payments could not load. <button className="underline" onClick={() => setAttempt(n => n+1)}>Retry</button></p>
-      : !sessions && <p role="status">Checking consultation payments…</p>}
+      : !sessions && filter!=='Store' && <ContentSkeleton rows={orders.length?1:3} label="Checking consultation payments"/>}
     {sessions && !orders.length && <p className="rounded-xl border border-white/10 p-6">No payments found for this selection.</p>}
     {orders.map(p => <details key={p.category+p.order} className="mb-3 rounded-2xl border border-white/10 bg-[#121212] p-5">
       <summary className="flex cursor-pointer items-center gap-3">

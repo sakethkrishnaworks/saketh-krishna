@@ -1,0 +1,5 @@
+.pair {display:flex;align-items:start;gap:3px;width:100%;margin-inline:auto;}
+.frame {position:relative;display:block;overflow:hidden;min-width:0;background:#191919;}
+.frame img {display:block;position:absolute;max-width:none;}
+.frame .framed {width:auto;}
+.frame .original {inset:0;width:100%;height:100%;object-fit:contain;}

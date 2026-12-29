@@ -98,9 +98,11 @@ export default function CookbooksView({
               </button>
             ))}
           </div>
-          <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
-            {filteredCookbooks.length} {filteredCookbooks.length === 1 ? 'edition' : 'editions'}
-          </p>
+          {isLoading ? <Skeleton className="h-4 w-20"/> : (
+            <p className="font-mono text-xs uppercase tracking-wider text-white/75">
+              {filteredCookbooks.length} {filteredCookbooks.length === 1 ? 'edition' : 'editions'}
+            </p>
+          )}
         </div>
 
         <div

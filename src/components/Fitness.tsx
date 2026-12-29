@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentSkeleton } from './Skeleton';
 import {useLiveUpdates} from '../lib/useLiveUpdates';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {ActiveTab} from '../types';
@@ -163,7 +164,8 @@ export default function Fitness({area,member,navigate}:{area:FitnessPage;member?
     </div>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {data && ['workouts','nutrition'].includes(area) && <p>{data.program} · {data.name} {data.plan.coach && ' · Coach '+data.plan.coach}</p>}
-    {!data && !error && <p role="status">Loading…</p>}
+    {!data && !error && <ContentSkeleton label={'Loading '+titles[area]} rows={4}
+      layout={conversation?'conversation':area==='membership'?'summary':area==='workouts'?'list':'cards'}/>}
     {data && <fieldset disabled={busy}>
       {area==='membership' && (member?<PlanEditor data={data} save={save}/>:<div className="fk-panel">
         <h3>{data.program} · {data.active?'Active':left!==null&&left<0?'Expired':'Inactive'}</h3>
@@ -228,7 +230,8 @@ export function FitnessAdmin(){
       {member&&!members.some(m=>m.user_id===member)&&<option value={member}>Account {member.slice(0,8)}</option>}
     </select></label>
     {error && <p role="alert">{error}</p>}
-    {messages && <div className="fk-panel"><div className="fk-actions"><h3>Inbox</h3>{inbox?<small>{live?'● Live':'Connecting · automatic sync'}</small>:<button onClick={()=>refresh(n=>n+1)}>Retry</button>}</div>
+    {messages && <div className="fk-panel"><div className="fk-actions"><h3>Inbox</h3>{inbox?<small>{live?'● Live':'Connecting · automatic sync'}</small>:error && <button onClick={()=>refresh(n=>n+1)}>Retry</button>}</div>
+      {!inbox && !error && <ContentSkeleton label="Loading inbox"/>}
       {inbox?.threads.length===0&&<p>No conversations yet.</p>}
       {inbox?.threads.map(({member:id,latest})=><button key={id} className="w-full" aria-pressed={member===id} onClick={()=>choose(id)}>
         {members.find(m=>m.user_id===id)?.display_name || 'Account '+id.slice(0,8)} · {latest?.subject||latest?.text.slice(0,55)} · {latest?.status||latest?.author}

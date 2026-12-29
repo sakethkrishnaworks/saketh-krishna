@@ -1,9 +1,10 @@
 'use client';
 
+import StoryPhotos from './StoryPhotos';
 import { FestivalGreeting } from './FestivalCelebration';
 import { duration, schedule, withPresets } from '../lib/festivalPresets';
 import { indiaDay, validFestival } from '../lib/promo';
-import { hasPublicPhotos } from '../lib/clientStories';
+import { storyPhotos, hasPublicPhotos } from '../lib/clientStories';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import {
   ChevronDown,
@@ -30,7 +31,10 @@ import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
 import { validFee } from '../lib/consultation';
 import ImageUploadField from './ImageUploadField';
 
+import {plans,defaultPrices} from '../lib/akApplication';
+
 interface SiteContentAdminProps {
+  coachingPricing?: boolean;
   isDemo: boolean;
 }
 
@@ -348,7 +352,7 @@ function adminDraft(content: SiteContent) {
   return { ...content, festivals: withPresets(content.festivals) };
 }
 
-export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
+export default function SiteContentAdmin({ isDemo, coachingPricing }: SiteContentAdminProps) {
   const { toast, confirm } = useToast();
   const [draft, setDraft] = useState<SiteContent>(() => adminDraft(clone(DEFAULT_SITE_CONTENT)));
   const [activeTab, setActiveTab] = useState<ContentTab>('pages');
@@ -431,6 +435,11 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
       toast('Add a name and feedback before showing a testimonial.', 'error');
       return;
     }
+    const rates=draft.pages.Application;
+    if(Object.keys(defaultPrices).some(key=>!/^[1-9]\d{0,5}$/.test(rates[key as keyof typeof defaultPrices]))||!validFee(Number(rates.registration))){
+      toast('Enter whole rupee amounts for Akash’s plans and a valid registration fee. ₹199 is reserved for legacy refunds.', 'error');
+      return;
+    }
     if (!validFee(draft.consultationFee)) {
       setActiveTab('training');
       toast('Enter a whole rupee fee between 1 and 100,000. ₹199 is reserved for legacy refunds.', 'error');
@@ -462,6 +471,22 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
     setDraft(adminDraft(clone(DEFAULT_SITE_CONTENT)));
     toast('Draft reset to bundled defaults.', 'info');
   };
+
+  if(coachingPricing) return <section className="space-y-6 rounded-xl border border-white/15 p-6">
+    <h2 className="text-2xl font-bold">Coaching prices · INR</h2>
+    <p>Registration fees are collected at booking and credited towards the first membership.</p>
+    <div className="grid gap-5 sm:grid-cols-2">
+      <Field label="Saketh · Registration fee" value={String(draft.consultationFee||'')} type="number"
+        disabled={loading||isDemo||loadFailed} onChange={text=>update(next=>{next.consultationFee=Number(text);})}/>
+      {(['registration',...Object.keys(plans)] as (keyof typeof defaultPrices)[]).map(key=>
+        <Field key={key} label={'Akash · '+(key==='registration'?'Registration fee':plans[key][0])}
+          type="number" value={draft.pages.Application[key]} disabled={loading||isDemo||loadFailed}
+          onChange={text=>update(next=>{next.pages.Application[key]=text;})}/>)}
+    </div>
+    <p className="text-white/80">Manage Saketh’s nutrition plans in Coaching plans.</p>
+    {loadFailed&&<p role="alert">Unable to retrieve prices. Refresh to try again.</p>}
+    <button className="coaching-button" disabled={saving||loading||loadFailed||isDemo} onClick={handleSave}>Publish prices</button>
+  </section>;
 
   const transformList = draft.clients.transformations;
 
@@ -691,22 +716,12 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
 
                   <SectionHeader eyebrow="03 — Images" title="Core photography" />
                   <div className="grid gap-6 md:grid-cols-2">
-                    <ImageUploadField label="Consultation · Saketh (defaults to Story portrait)"
+                    <ImageUploadField label="Home & consultation · Saketh (defaults to Story portrait)"
                       value={draft.global.sakethImage} folder="site-global" disabled={isDemo}
                       onChange={value => update(next => { next.global.sakethImage = value; })} />
-                    <ImageUploadField label="Consultation · Akash"
+                    <ImageUploadField label="Home & consultation · Akash"
                       value={draft.global.akashImage} folder="site-global" disabled={isDemo}
                       onChange={value => update(next => { next.global.akashImage = value; })} />
-                    <ImageUploadField label="Second home slide · clear to disable rotation"
-                      value={draft.global.secondaryHeroImage} folder="site-global" disabled={isDemo}
-                      onChange={value => update(next => { next.global.secondaryHeroImage = value; })} />
-                    <ImageUploadField
-                      label="Home portrait"
-                      value={draft.global.heroImage}
-                      onChange={(value) => update((next) => { next.global.heroImage = value; })}
-                      folder="site-global"
-                      disabled={isDemo}
-                    />
                     <ImageUploadField
                       label="Story portrait"
                       value={draft.global.storyImage}
@@ -875,8 +890,7 @@ export default function SiteContentAdmin({ isDemo }: SiteContentAdminProps) {
                       <summary className="cursor-pointer font-medium">{index + 1}. {story.name || 'New testimonial'} · {story.visible ? 'Visible' : 'Hidden'}</summary>
                       <div className={hasPublicPhotos(story.id) ? "mt-4 grid gap-4 md:grid-cols-[160px_1fr]" : "mt-4 grid gap-4 lg:grid-cols-2"}>
                         <div className="flex flex-wrap gap-y-3">
-                          {hasPublicPhotos(story.id) ? [0, 1].map(n => <img key={n} loading="lazy" className="max-h-40 w-1/2 object-contain"
-                            alt={`Progress photo ${n + 1}`} src={`/testimonials/${story.id}-${n}.webp`} />) : [0, 1].map(n => (
+                          {hasPublicPhotos(story.id) ? <StoryPhotos images={storyPhotos(story)} name={story.name} mode="admin"/> : [0, 1].map(n => (
                               <div key={n} className="w-full">
                                 <ImageUploadField label={n ? 'Second photo (optional)' : 'First photo'} folder="testimonials"
                                   disabled={isDemo || saving} value={story.photos?.[n] ?? ''}

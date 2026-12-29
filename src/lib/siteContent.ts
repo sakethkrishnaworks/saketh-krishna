@@ -35,8 +35,6 @@ export interface SiteContent {
     brandRole: string;
     footerDescription: string;
     footerSignature: string;
-    secondaryHeroImage: string;
-    heroImage: string;
     storyImage: string;
     coachingImage: string;
     ctaTexture: string;
@@ -180,8 +178,6 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     footerDescription:
       'Unlock your potential with personalised training, practical nutrition and consistent coaching. Built around your goals and your lifestyle.',
     footerSignature: 'Unlock your potential.',
-    secondaryHeroImage: '/images/coaching/athlete-portrait.jpg',
-    heroImage: SK.src,
     storyImage: SK.src,
     coachingImage: SK.src,
     ctaTexture: ASSET_IMAGES.ctaTexture,
@@ -197,11 +193,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     youtube: 'https://youtube.com',
   },
   home: {
-    eyebrow: 'Online coaching · Fit Kaizen',
-    titleLine1: 'Unlock your',
-    titleLine2: 'potential.',
+    eyebrow: 'Train · Eat · Progress',
+    titleLine1: 'Tired of trying different things',
+    titleLine2: 'without getting consistent results?',
     intro:
-      'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.',
+      'Then Fit Kaizen has you covered.',
     primaryCta: 'Start your transformation',
     secondaryCta: 'Meet your coaches',
     clientsCoached: '100+',
@@ -457,7 +453,6 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
       brandRole: DEFAULT_SITE_CONTENT.global.brandRole,
       footerDescription: DEFAULT_SITE_CONTENT.global.footerDescription,
       footerSignature: DEFAULT_SITE_CONTENT.global.footerSignature,
-      heroImage: DEFAULT_SITE_CONTENT.global.heroImage,
       storyImage: DEFAULT_SITE_CONTENT.global.storyImage,
       coachingImage: DEFAULT_SITE_CONTENT.global.coachingImage,
     };
@@ -491,9 +486,17 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
   }
   merged.story.eyebrow = merged.story.eyebrow.replaceAll('Akash & Saketh', 'Saketh & Akash');
   merged.training.intro = merged.training.intro.replaceAll('Akash and Saketh', 'Saketh and Akash');
-  if (merged.global.heroImage === '/images/coaching/athlete-portrait.jpg') merged.global.heroImage = SK.src;
+  // Only upgrade the previous bundled defaults in saved snapshots.
+  if (isObject(raw) && !(isObject(raw.pages) && isObject(raw.pages.Home) && 'progressSteps' in raw.pages.Home)) {
+    const old = {eyebrow:'Online coaching · Fit Kaizen',titleLine1:'Unlock your',titleLine2:'potential.',
+      intro:'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.'};
+    for(const field of Object.keys(old) as (keyof typeof old)[]){
+      if(merged.home[field]===old[field]) merged.home[field]=DEFAULT_SITE_CONTENT.home[field];
+    }
+  }
   if (merged.global.coachingImage === '/images/coaching/competition.jpg') merged.global.coachingImage = SK.src;
   if (!validFee(merged.consultationFee)) merged.consultationFee = TRAINING_DEPOSIT;
+  merged.pages.Coaches.akashProfile = merged.pages.Coaches.akashProfile.replace(/^Training & performance$/m,'Fitness and lifestyle coach');
   return merged;
 }
 

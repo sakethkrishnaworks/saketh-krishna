@@ -1,9 +1,10 @@
+import { ContentSkeleton, Skeleton } from './Skeleton';
 import {useEffect,useState} from 'react';
 import {Bell} from 'lucide-react';
 import {memberRequest} from '../lib/memberApi';
 
-const labels={consultation:'Consultation booked',cookbook:'Cookbook purchased',ticket:'New support ticket',reply:'Support reply'};
-const destinations={consultation:'training',cookbook:'overview',ticket:'fitness?view=tickets',reply:'fitness?view=tickets'};
+const labels={application:'Train with AK',consultation:'Consultation booked',cookbook:'Cookbook purchased',ticket:'New support ticket',reply:'Support reply'};
+const destinations={application:'members',consultation:'training',cookbook:'overview',ticket:'fitness?view=tickets',reply:'fitness?view=tickets'};
 type Alert={kind:keyof typeof labels;id:string;date:string;summary:string};
 
 export default function AdminNotifications({userId}:{userId:string}){
@@ -19,12 +20,24 @@ export default function AdminNotifications({userId}:{userId:string}){
     const controller=new AbortController();
     const {signal}=controller;
     let pending=false;
+    let lastList='';
+
     async function refresh(){
       if(pending || document.hidden) return;
       pending=true;
       try {
-        const response=await memberRequest<{alerts:Alert[]}>('/api/admin/notifications'+(open?'?details=1':''),{signal});
-        if(!signal.aborted){setAlerts(response.alerts);setFailed(false);}
+        const path='/api/admin/notifications';
+        const {alerts:list}=await memberRequest<{alerts:Alert[]}>(path,{signal});
+        const ids=list.map(item=>item.id).join(',');
+        if(signal.aborted)return;
+        if(!open || !list.length)setAlerts(list);
+        else if(ids!==lastList){
+          const details=await memberRequest<{alerts:Alert[]}>(path+'?details=1',{signal});
+          if(signal.aborted)return;
+          setAlerts(details.alerts);
+          lastList=ids;
+        }
+        setFailed(false);
       }catch{if(!signal.aborted)setFailed(true);}
       finally{pending=false;}
     }
@@ -51,10 +64,10 @@ export default function AdminNotifications({userId}:{userId:string}){
         <span>Latest 20 updates</span>
         {count>0 && <button className="underline" onClick={markRead}>Mark all read</button>}
       </div>
-      {failed ? <p>Couldn’t refresh. Retrying automatically.</p> : !alerts ? <p>Loading…</p> : !alerts.length && <p>No notifications yet.</p>}
+      {failed ? <p>Couldn’t refresh. Retrying automatically.</p> : !alerts ? <ContentSkeleton label="Loading notifications"/> : !alerts.length && <p>No notifications yet.</p>}
       {alerts?.map(item=><a className="block break-words border-t border-white/15 py-3 hover:underline" key={item.id} href={'/admin/'+destinations[item.kind]}>
         <strong>{item.date>seen?'● ':''}{labels[item.kind]} →</strong>
-        <p>{item.summary}</p>
+        {item.summary ? <p>{item.summary}</p> : !failed && <Skeleton className="my-2 h-4 w-2/3"/>}
         <time className="text-sm text-white/75" dateTime={item.date}>{new Date(item.date).toLocaleString('en-IN')}</time>
       </a>)}
     </div>}

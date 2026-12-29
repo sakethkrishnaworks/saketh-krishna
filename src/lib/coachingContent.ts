@@ -9,7 +9,7 @@ export const COACHES = [
   },
   {
     name: 'Akash',
-    role: 'Training & performance',
+    role: 'Fitness and lifestyle coach',
     focus: 'Strength. Structure. Progression.',
     bio: 'Natural bodybuilding athlete and fitness coach. Akash leads strength training, physique development and performance-focused programming, with a plan shaped around your experience and equipment.',
     responsibilities: ['Personalised workout programming', 'Strength and physique development', 'Exercise technique and progression'],

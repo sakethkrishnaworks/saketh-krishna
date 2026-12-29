@@ -1044,8 +1044,7 @@ button, a {
 .client-counts dt { color: #eee; font-size: 1rem; }
 .client-counts dd { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 700; line-height: 1; overflow-wrap: anywhere; }
 .story-card { border: 1px solid #ffffff30; background: #212121; border-radius: 1.25rem; overflow: hidden; color: white; }
-.story-images { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: #101010; gap: 3px; }
-.story-images img { width: 100%; height: clamp(200px, 30vw, 330px); object-fit: contain; }
+.story-images {background:#101010;}
 .story-card figcaption { padding: 1.4rem; overflow-wrap: anywhere; }
 .story-card blockquote { font-size: clamp(1.05rem, 1.45vw, 1.25rem); line-height: 1.55; margin-bottom: .75rem; }
 .story-controls { display: flex; gap: .65rem; align-items: center; padding: 0 1.4rem 1.25rem; }

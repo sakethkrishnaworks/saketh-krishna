@@ -1,31 +1,27 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { ContentSkeleton } from './components/Skeleton';
+import AppSkeleton from './components/AppSkeleton';
 import { useState, useEffect, useCallback } from 'react';
 import { AccountNav, AccountReminder, Billing, Support, sections } from './components/Account';
 import { BUNDLE_CONTENTS } from './lib/products';
 import { changePath, paths, pageAt, fitnessPages, type FitnessPage } from './lib/pages';
 import Fitness from './components/Fitness';
-import MemberDashboard from './components/MemberDashboard';
 import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
 import FestivalCelebration from './components/FestivalCelebration';
 import HomeView from './components/HomeView';
 import CookbooksView from './components/CookbooksView';
-import CoachingView from './components/CoachingView';
-import ResourcesView from './components/ResourcesView';
-import ServicesView from './components/ServicesView';
 import AdminWorkspace from './components/AdminWorkspace';
-import AdminDashboard from './components/AdminDashboard';
 import StoryView from './components/StoryView';
 import HealthCalculator from './components/HealthCalculator';
 import TestimonialsView from './components/TestimonialsView';
 import ConsultationConfirmation from './components/ConsultationConfirmation';
 import type { TrainingBooking } from './types';
-import ConsultationView from './components/ConsultationView';
 import ScrollButton from './components/ScrollButton';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
-import PurchaseLibraryView from './components/PurchaseLibraryView';
 import { ToastProvider, useToast } from './components/ToastProvider';
 import { SiteContentProvider } from './components/SiteContentProvider';
 import BrandMark from './components/BrandMark';
@@ -44,6 +40,28 @@ import { isAuthorizedAdminEmail } from './lib/admins';
 import { normalizeCookbook, normalizeEvent, normalizePurchase } from './lib/normalize';
 import { normalizeCartItems, mergeCart, cookbookToProduct, dietPlanToProduct, coachingPlanToProduct, consultationToProduct, courseToProduct } from './lib/products';
 import { User } from '@supabase/supabase-js';
+
+const AdminDashboard = dynamic(()=>import('./components/AdminDashboard'),{
+  loading:()=> <div className="p-6"><ContentSkeleton layout="cards" label="Loading admin dashboard" rows={4}/></div>,
+});
+const MemberDashboard = dynamic(()=>import('./components/MemberDashboard'),{
+  loading:()=> <div className="pt-2"><ContentSkeleton layout="cards" label="Loading member dashboard" rows={4}/></div>,
+});
+const PurchaseLibraryView = dynamic(()=>import('./components/PurchaseLibraryView'),{
+  loading:()=> <div className="pt-2"><ContentSkeleton layout="list" label="Loading library" rows={4}/></div>,
+});
+const ConsultationView = dynamic(()=>import('./components/ConsultationView'),{
+  loading:()=> <div className="mx-auto max-w-6xl px-5 pt-28"><ContentSkeleton layout="cards" label="Loading consultation options" rows={4}/></div>,
+});
+const CoachingView = dynamic(()=>import('./components/CoachingView'),{
+  loading:()=> <div className="mx-auto max-w-6xl px-5 pt-28"><ContentSkeleton layout="cards" label="Loading coaching options" rows={4}/></div>,
+});
+const ServicesView = dynamic(()=>import('./components/ServicesView'),{
+  loading:()=> <div className="mx-auto max-w-6xl px-5 pt-28"><ContentSkeleton layout="list" label="Loading services" rows={4}/></div>,
+});
+const ResourcesView = dynamic(()=>import('./components/ResourcesView'),{
+  loading:()=> <div className="mx-auto max-w-6xl px-5 pt-28"><ContentSkeleton layout="cards" label="Loading resources" rows={4}/></div>,
+});
 
 function cartStorageKey(userId?: string | null): string {
   // Carts are scoped per account so a shared browser can't leak items between
@@ -612,12 +630,7 @@ function AppContent() {
 
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   if (loading || checkingRole) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-[#080808]" role="status">
-        <BrandMark size={64} priority />
-        <span className="sr-only">Checking your session</span>
-      </div>
-    );
+    return <AppSkeleton/>;
   }
 
   if (user && role?.failed) {
@@ -735,7 +748,7 @@ function AppContent() {
           </div> : page === 'billing' ? !visitor ?
             <div className="p-12 text-center text-white"><h1 className="mb-6 text-3xl">Sign in to view billing history</h1>
               <button className="coaching-button" onClick={() => { sessionStorage.setItem('saketh_auth_return_tab', 'billing'); login(); }}>Sign in with Google</button>
-            </div> : isPurchasesLoading ? <p role="status" className="p-10 text-center text-white">Loading payments…</p> :
+            </div> : isPurchasesLoading ? <ContentSkeleton label="Loading payments"/> :
             <Billing key={visitor.id} email={visitor.email} purchases={purchases.filter(row => row.user_id === visitor.id)} navigate={navigate}/> :
             <PurchaseLibraryView key={visitor?.id}
               purchases={purchases.filter(row => row.user_id === visitor?.id && row.status === 'paid')}

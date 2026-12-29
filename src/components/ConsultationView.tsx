@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
   Check,
   Clock3,
   ShoppingBag,
@@ -25,9 +24,6 @@ import {
 } from '../types';
 import {
   SAKETH_CONSULTATION_PACKAGE,
-  TRAINING_PACKAGES,
-  normalizeCoachId,
-  normalizeTrainingPackage,
 } from '../lib/training';
 import ConsultationSteps from './ConsultationSteps';
 import {
@@ -37,11 +33,12 @@ import {
   dietPlanToProduct,
 } from '../lib/products';
 import { serviceIds, type ServiceId } from '../lib/sakethServices';
-import { supabase } from '../lib/supabase';
+import {AkashPlans} from './Application';
+import {prices} from '../lib/akApplication';
 import { useSiteContent } from './SiteContentProvider';
 import SmartImage from './SmartImage';
 import TrainingBookingDialog from './TrainingBookingDialog';
-import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
+import { Skeleton } from './Skeleton';
 
 interface ConsultationViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -56,30 +53,6 @@ interface ConsultationViewProps {
   isDemo: boolean;
   isCatalogLoading?: boolean;
   onPreviewBooking?: () => void;
-}
-
-function SectionHeading({
-  index,
-  title,
-  body,
-  bodySize = 'text-sm',
-}: {
-  index: string;
-  title: string;
-  body?: string;
-  bodySize?: 'text-sm' | 'text-[13px]';
-}) {
-  return (
-    <div className="mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <p className="font-mono text-[13px] uppercase tracking-[0.06em] text-white/85">
-          {index}
-        </p>
-        <h3 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">{title}</h3>
-      </div>
-      {body && <p className={`max-w-xs ${bodySize} leading-relaxed text-white/85`}>{body}</p>}
-    </div>
-  );
 }
 
 function CoachCard({id,onSelect,image,eyebrow,name,focus}:{
@@ -99,142 +72,6 @@ function CoachCard({id,onSelect,image,eyebrow,name,focus}:{
       <span className="consult-choice">Choose {id==='saketh'?'Saketh':'Akash'} <ArrowRight size={19}/></span>
     </span>
   </button>;
-}
-
-function AkashPanel({
-  packages,
-  packagesLoading,
-  onBook,
-  contentNote,
-}: {
-  packages: TrainingPackage[];
-  packagesLoading: boolean;
-  onBook: (pkg: TrainingPackage) => void;
-  contentNote: string;
-}) {
-  const { content } = useSiteContent();
-  const copy = content.pages.Consultation;
-
-
-  return (
-    <div>
-      <div className="border-b border-white/10 p-5 md:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#ff996c]">{copy.trainingPerformance} </p>
-            <h2 className="mt-2 font-serif text-3xl leading-none md:text-4xl">{copy.akash}<span className="text-[#ff6b2c]">.</span>
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/85">{copy.text11TrainingTrainingConsultations} </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 border border-white/15 px-2.5 py-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
-            <CalendarDays className="h-3 w-3" /> {copy.timesInIST} </span>
-        </div>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85">{copy.naturalBodybuildingAthleteAndFitness} </p>
-        <ul className="mt-4 flex flex-wrap gap-1.5">
-          {[copy.personalisedProgramming, copy.strengthPhysique, copy.techniqueProgression].map(
-            (item) => (
-              <li
-                key={item}
-                className="border border-white/15 px-2.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85"
-              >
-                {item}
-              </li>
-            )
-          )}
-        </ul>
-      </div>
-
-      <div className="space-y-8 p-5 md:p-7">
-        <section id="consultation-programs" className="scroll-mt-24">
-          <SectionHeading
-            index="01 — Training packs"
-            title={copy.chooseYourLevel}
-            body={contentNote}
-          />
-          {packagesLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <LoadingLabel label={copy.loadingTrainingProgrammes} />
-              {[0, 1].map((key) => (
-                <div key={key} className="border border-white/10 p-4" aria-hidden="true">
-                  <Skeleton className="h-5 w-40" />
-                  <SkeletonText lines={2} className="mt-3" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {packages.map((pkg) => (
-                <article key={pkg.id} className="border border-white/10 bg-[#080808] p-4 md:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-serif text-xl leading-tight md:text-2xl">
-                          {pkg.title}
-                        </h4>
-                        {pkg.badge && (
-                          <span className="bg-white px-2 py-0.5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#080808]">
-                            {pkg.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-[13px] uppercase tracking-[0.06em] text-white/85">
-                        {pkg.tagline}
-                      </p>
-                    </div>
-                    <dl className="grid w-full grid-cols-3 gap-2 text-left sm:w-auto sm:text-right">
-                      <div>
-                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.length} </dt>
-                        <dd className="mt-0.5 text-sm text-white/85">{pkg.duration}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.sessions} </dt>
-                        <dd className="mt-0.5 text-sm text-white/85">
-                          {pkg.sessions.replace(' / ', '/')}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[13px] uppercase tracking-[0.06em] text-white/85">{copy.format} </dt>
-                        <dd className="mt-0.5 text-sm text-white/85">{copy.text11}</dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <p className="mt-3 text-sm leading-relaxed text-white/85">
-                    {pkg.description}
-                  </p>
-
-                  <ul className="mt-4 grid gap-1.5 sm:grid-cols-2">
-                    {pkg.features.slice(0, 4).map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-1.5 text-sm leading-relaxed text-white/85"
-                      >
-                        <Check className="mt-0.5 h-3 w-3 flex-none text-white/85" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                    <p className="text-[13px] uppercase tracking-[0.06em] text-white/85">
-                      {pkg.format}
-                    </p>
-                    <button
-                      type="button"
-                      aria-label={`Check availability for ${pkg.title}`} onClick={() => onBook(pkg)}
-                      className="inline-flex items-center gap-1.5 border border-white/25 px-4 py-2.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                    >Check availability <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-      </div>
-    </div>
-  );
 }
 
 function SakethPanel({
@@ -386,7 +223,7 @@ function SakethPanel({
                           </ul>}
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                             <strong>₹{product.price.toLocaleString('en-IN')}</strong>
-                            {canBuy && (
+                            {canBuy && id!=='sessions' && (
                               <button className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/25 px-4 text-sm hover:bg-white/10"
                                 onClick={() => onAdd(product)} aria-label={`${copy.addToCart} · ${product.title}`}>
                                 <ShoppingBag size={15}/>{copy.addToCart}
@@ -405,7 +242,7 @@ function SakethPanel({
         </div>
         <button onClick={() => onBook(call)}
           className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#ff985e] px-6 text-sm font-semibold text-black transition-colors hover:bg-orange-200 sm:w-auto">
-          Check availability<ArrowUpRight size={17} />
+          Continue to application<ArrowUpRight size={17} />
         </button>
       </section>
     </div>
@@ -428,46 +265,34 @@ export default function ConsultationView({
 }: ConsultationViewProps) {
   const { content } = useSiteContent();
   const copy = content.pages.Consultation;
-  const [coach, setCoach] = useState<CoachId | null>(null);
-  const [packages, setPackages] = useState<TrainingPackage[]>(TRAINING_PACKAGES);
-  const [packagesLoading, setPackagesLoading] = useState(!isDemo);
+  const [coach, setCoach] = useState<CoachId | null>(()=>{
+    const id=typeof window==='undefined'?null:new URLSearchParams(location.search).get('coach');
+    return id==='akash'||id==='saketh'?id:null;
+  });
   const [interests, setInterests] = useState<ServiceId[]>([]);
   const [booking, setBooking] = useState<TrainingPackage | null>(null);
 
-  const loadPackages = useCallback(async () => {
-    if (isDemo) {
-      setPackages(TRAINING_PACKAGES);
-      setPackagesLoading(false);
-      return;
-    }
-    setPackagesLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('training_packages')
-        .select('*')
-        .order('sort_order', { ascending: true });
-      if (!error && data?.length) {
-        const akashPackages = data
-          .map(normalizeTrainingPackage)
-          .filter((pkg) => normalizeCoachId(pkg.coachId) === 'akash');
-        setPackages(akashPackages.length ? akashPackages : TRAINING_PACKAGES);
-      } else {
-        setPackages(TRAINING_PACKAGES);
-      }
-    } catch (error) {
-      console.error('Training packages failed to load:', error);
-      setPackages(TRAINING_PACKAGES);
-    } finally {
-      setPackagesLoading(false);
-    }
-  }, [isDemo]);
-
-  useEffect(() => {
-    if (coach === 'akash') void loadPackages();
-  }, [coach, loadPackages]);
-
+  useEffect(()=>{
+    const syncCoach=()=>{
+      const id=new URLSearchParams(location.search).get('coach');
+      const service=new URLSearchParams(location.search).get('service');
+      if(id==='saketh' && serviceIds.includes(service as ServiceId)) setInterests([service as ServiceId]);
+      setCoach(id==='akash'||id==='saketh'?id:null);
+      setBooking(null);
+    };
+    syncCoach();
+    window.addEventListener('popstate',syncCoach);
+    return ()=>window.removeEventListener('popstate',syncCoach);
+  },[]);
 
   const selectCoach = (next: CoachId | null) => {
+    if(location.pathname==='/coaching'){
+      const url=new URL(location.href);
+      if(next) url.searchParams.set('coach',next);
+      else url.searchParams.delete('coach');
+      url.searchParams.delete('service');
+      history.pushState(null,'',url);
+    }
     setCoach(next);
     requestAnimationFrame(() => {
       window.scrollTo(0,0);
@@ -484,10 +309,10 @@ export default function ConsultationView({
       <ConsultationSteps current={coach ? 2 : 1}/>
       {coach && <button className="consult-back" onClick={()=>selectCoach(null)}>← Change coach</button>}
       <header className="consult-intro">
-        <p>{copy.consultation} · 1:1 video call</p>
+        <p>Coaching · 1:1 video call</p>
         <h1 id="consultation-heading" tabIndex={-1}>{coach ? (coach==='saketh' ? 'Nutrition with Saketh' : 'Training with Akash') : 'Choose your coach'}</h1>
-        <div>{coach ? (coach==='saketh' ? 'Select the topics you want to discuss, then choose a time.' : 'Choose a programme to discuss during your call.') : content.training.intro}</div>
-        {coach && <div className="consult-fee"><strong>₹{content.consultationFee} consultation</strong><span>Credited towards your first coaching membership</span></div>}
+        <div>{coach ? (coach==='saketh' ? 'Choose your interests, share your details and book your introductory call.' : 'Choose a plan, complete your application and book your introductory call.') : "Explore services and pricing, then book a call with your coach."}</div>
+        {coach && <div className="consult-fee"><strong>₹{coach==='akash'?prices(content.pages.Application).registration:content.consultationFee} registration</strong><span>Credited towards your first coaching membership</span></div>}
       </header>
       {!coach ? (
             <div className="grid min-w-0 gap-5 sm:grid-cols-2">
@@ -503,7 +328,7 @@ export default function ConsultationView({
                 id="akash"
                 onSelect={selectCoach}
                 image={content.global.akashImage}
-                eyebrow={copy.trainingPerformance}
+                eyebrow={content.pages.Coaches.akashProfile.split('\n')[1]}
                 name={copy.akash}
                 focus={copy.text11TrainingAndTraining}
               />
@@ -514,12 +339,7 @@ export default function ConsultationView({
               className="scroll-mt-24 border border-white/15 bg-[#0b0b0b]"
             >
               {coach === 'akash' ? (
-                <AkashPanel
-                  packages={packages}
-                  packagesLoading={packagesLoading}
-                  onBook={openBooking}
-                  contentNote={content.training.packagesBody}
-                />
+                <AkashPlans onBook={openBooking}/>
               ) : (
                 <SakethPanel
                   selected={interests}

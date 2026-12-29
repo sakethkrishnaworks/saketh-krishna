@@ -1,5 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import SmartImage from './SmartImage';
+import {LoadingLabel, Skeleton} from './Skeleton';
+import { useEffect, useRef, useState } from 'react';
 import { LockKeyhole, Trash2 } from 'lucide-react';
 import { authedFetch } from '../lib/api';
 import { ProgressPhoto, WeightEntry } from '../lib/memberProgress';
@@ -18,10 +20,21 @@ export function WeightTrend({ entries }: { entries: WeightEntry[] }) {
 }
 
 export function PrivateProgressPhoto({ photo }: { photo: ProgressPhoto }) {
+  const target=useRef<HTMLDivElement>(null);
+  const [near,setNear]=useState(false);
+  useEffect(()=>{
+    if(!target.current || typeof IntersectionObserver==='undefined'){setNear(true);return;}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
+    },{rootMargin:'400px'});
+    observer.observe(target.current);
+    return ()=>observer.disconnect();
+  },[]);
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if(!near)return;
     let active = true, objectUrl = '';
     const controller = new AbortController();
     setUrl(''); setFailed(false);
@@ -34,8 +47,8 @@ export function PrivateProgressPhoto({ photo }: { photo: ProgressPhoto }) {
       } catch { if (active) setFailed(true); }
     })();
     return () => { active = false; controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [photo.id, retry]);
-  return url ? <img src={url} alt={`Private progress photo for ${photo.month.slice(0, 7)}`} className="member-photo" /> : <div className="member-photo member-photo-placeholder">{failed ? <button onClick={() => setRetry(value => value + 1)}>Photo unavailable. Retry</button> : <span role="status">Loading private photo…</span>}</div>;
+  }, [photo.id, retry, near]);
+  return url ? <SmartImage src={url} alt={`Private progress photo for ${photo.month.slice(0, 7)}`} className="member-photo" /> : <div ref={target} className="member-photo member-photo-placeholder">{failed ? <button onClick={() => setRetry(value => value + 1)}>Photo unavailable. Retry</button> : <><LoadingLabel label="Loading private photo"/><Skeleton className="h-full w-full"/></>}</div>;
 }
 
 export default function MemberProgress({ weights, photos, onEdit, onDelete, busy }: {

@@ -1,3 +1,4 @@
+import { fulfillApplication } from '../../../../src/lib/fulfillApplication';
 import { paymentKeys } from '../../../../src/lib/razorpayServer';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import Razorpay from 'razorpay';
@@ -36,6 +37,10 @@ export async function POST(request: Request) {
   try {
     const gateway = new Razorpay({ key_id, key_secret });
     const order = await gateway.orders.fetch(orderId);
+    if (order.notes?.fitkaizen === 'ak-registration') {
+      const result = await fulfillApplication(db,gateway,orderId,paymentId);
+      return new Response(null,{status:result.ok ? 204 : 503});
+    }
     const booking = order.notes?.training_booking_id;
     // Ignore unrelated products if the merchant account is shared.
     if (!booking && !order.notes?.lines0 && !order.notes?.cart) return new Response(null, { status: 204 });

@@ -55,6 +55,7 @@ import { LoadingLabel, Skeleton, SkeletonRows } from './Skeleton';
 import { TourSection } from './AdminWorkspace';
 import { changePath } from '../lib/pages';
 import { FitnessAdmin } from './Fitness';
+import ApplicationsAdmin from './ApplicationsAdmin';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -97,7 +98,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
-  { id: 'training', label: 'Training', description: 'Consultations & paid discovery calls', icon: Dumbbell },
+  { id: 'training', label: 'Coaching management', description: 'Applications, calls & onboarding', icon: Dumbbell },
   { id: 'dietPlans', label: 'Coaching plans', description: 'Diet plan catalog', icon: Star },
   { id: 'schedules', label: 'Service catalog', description: 'Workshops & events', icon: CalendarDays },
   { id: 'services', label: 'Services', description: 'Tiers, sessions & inquiries', icon: Briefcase },
@@ -121,8 +122,8 @@ const SECTION_META: Record<AdminSection, { title: string; description: string }>
     description: 'Publish titles, pricing, cover art and protected PDF delivery.',
   },
   training: {
-    title: 'Training & deposits',
-    description: 'Publish consultation availability, track bookings and settle deposits.',
+    title: 'Coaching management',
+    description: 'Review applications and payments, publish availability and activate members.',
   },
   dietPlans: {
     title: 'Coaching plans',
@@ -481,6 +482,7 @@ export default function AdminDashboard({
     setDisplay(next);
     try { localStorage.setItem(displayKey,JSON.stringify(next)); } catch { /* Session only. */ }
   }
+  const [desk,setDesk]=useState('Bookings');
   const [activeTab, setActiveTab] = useState<AdminSection>('overview');
   useEffect(() => {
     const sync = () => {
@@ -2083,11 +2085,20 @@ export default function AdminDashboard({
 
               {/* ---------------------------------------------------- Training */}
               {activeTab === 'training' && (
-                <TrainingAdmin isDemo={isDemo} onUnseenChange={setTrainingUnseen} />
+                <div className="space-y-6">
+                  <nav aria-label="Coaching management" className="flex flex-wrap gap-2">
+                    {['Bookings','Pricing','Onboarding'].map(label=><button key={label}
+                      aria-pressed={desk===label} onClick={()=>setDesk(label)}
+                      className={'rounded-lg px-4 py-3 font-semibold '+(desk===label?'bg-orange-300 text-black':'bg-white/10 text-white')}>{label}</button>)}
+                  </nav>
+                  {desk==='Bookings' && <TrainingAdmin isDemo={isDemo} onUnseenChange={setTrainingUnseen} />}
+                  {desk==='Pricing' && <SiteContentAdmin isDemo={isDemo} coachingPricing/>}
+                  {desk==='Onboarding' && <MembersAdmin/>}
+                </div>
               )}
 
               {/* ------------------------------------------------ Site content */}
-              {activeTab === 'members' && <MembersAdmin />}
+              {activeTab === 'members' && <><ApplicationsAdmin /><MembersAdmin /></>}
               {activeTab === 'fitness' && <FitnessAdmin/>}
               {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 

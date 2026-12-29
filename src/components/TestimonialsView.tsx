@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, Quote, Maximize2, X } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { useSiteContent } from './SiteContentProvider';
 import SmartImage from './SmartImage';
+import StoryPhotos from './StoryPhotos';
 
 interface TestimonialsViewProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -94,12 +95,9 @@ export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) 
           <div className="mt-8 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
             {stories.map((story, index) => (
               <figure key={story.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#121212]">
-                {story.images.length > 0 && <button className="group relative grid w-full grid-flow-col auto-cols-fr gap-1 bg-black p-2 focus-visible:outline-offset-[-4px]"
+                {story.images.length > 0 && <button className="group relative block w-full bg-[#0e0e0e] focus-visible:outline-offset-[-4px]"
                   aria-label={`View photos for ${story.name}, story ${index + 1}`} onClick={() => setSelected(story.id)}>
-                  {story.images.map((url, n) => (
-                    <SmartImage key={n} src={url} alt={`${story.name} progress photo ${n + 1}`}
-                      eager={index < 2} className="h-full max-h-[360px] w-full rounded-lg bg-[#191919] object-contain" />
-                  ))}
+                  <StoryPhotos images={story.images} name={story.name} eager={index < 2}/>
                   <span className="absolute bottom-3 right-3 rounded-full bg-black/75 p-2 group-hover:text-orange-300"><Maximize2 size={16}/></span>
                 </button>}
                 <figcaption className="flex items-center justify-between px-6 pt-5">
@@ -116,10 +114,7 @@ export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) 
                 <h2 className="font-serif text-3xl">{current.name}</h2>
                 <button className="rounded-full bg-white/10 p-3" aria-label="Close photos" onClick={() => setSelected(null)}><X size={20}/></button>
               </div>
-              <div className={current.images.length === 2 ? "grid gap-2 sm:grid-cols-2" : "grid"}>
-                {current.images.map((url, n) => <SmartImage key={n} eager src={url}
-                  alt={`${current.name} progress photo ${n + 1}`} className="max-h-[65dvh] w-full object-contain" />)}
-              </div>
+              <StoryPhotos images={current.images} name={current.name} eager mode="dialog"/>
               <blockquote className="mx-auto max-w-2xl py-4 leading-7 text-white/85">{current.quote}</blockquote>
             </>}
           </dialog>

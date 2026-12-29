@@ -47,7 +47,6 @@ export default function Header({
   const NAV_ITEMS: Array<{ label: string; tab: ActiveTab }> = [
     { label: copy.home, tab: 'home' },
     { label: copy.cookbooks, tab: 'cookbooks' },
-    { label: copy.consultation, tab: 'training' },
     { label: copy.testimonials, tab: 'testimonials' },
     { label: copy.calculator, tab: 'calculator' },
   ];
@@ -106,7 +105,13 @@ export default function Header({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const bookConsultation = () => navigate('training');
+  const startCoaching = () => {
+    if (location.pathname==='/coaching' && location.search) {
+      history.pushState(null,'','/coaching');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    navigate('training');
+  };
 
   return (
     <>
@@ -160,9 +165,9 @@ export default function Header({
               </button>
             ))}
             <button
-              onClick={bookConsultation}
+              onClick={startCoaching}
               className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff6b2c] px-5 py-2.5 text-sm font-bold tracking-normal text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-            >{copy.bookConsultation} </button>
+            >{copy.startCoaching} </button>
           </nav>
 
           {/* Utility actions */}
@@ -255,9 +260,9 @@ export default function Header({
         <div className="mt-8 space-y-3">
           {shortcuts.map(({tab,label,Icon}) => <button key={tab} onClick={() => navigate(tab)} className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-sm font-semibold text-white">{label}<Icon size={16}/></button>)}
           <button
-            onClick={bookConsultation}
+            onClick={startCoaching}
             className="flex w-full items-center justify-between bg-[#ff6b2c] px-5 py-4 text-sm font-bold text-[#080808]"
-          >{copy.bookConsultation} </button>
+          >{copy.startCoaching} </button>
 
           {user ? (
             <button

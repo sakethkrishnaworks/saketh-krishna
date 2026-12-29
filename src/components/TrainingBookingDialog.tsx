@@ -18,6 +18,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {AkashQuestions} from './Application';
+import {parseApplication,prices} from '../lib/akApplication';
 import ConsultationSteps from './ConsultationSteps';
 import { TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
 import {
@@ -77,11 +79,14 @@ export default function TrainingBookingDialog({
   const { content } = useSiteContent();
   const coachId = normalizeCoachId(trainingPackage.coachId, 'akash');
   const isSaketh = coachId === 'saketh';
+  const rates=prices(content.pages.Application);
+  const fee=isSaketh ? content.consultationFee : Number(rates.registration);
+  const [answers,setAnswers]=useState<Record<string,string>>({});
   const bookingTitle = consultationTitle(trainingPackage.title, serviceInterests, content.pages.Consultation);
   const backLabel = isSaketh ? 'Back to Saketh' : 'Back to packages';
   const [mounted, setMounted] = useState(false);
   const [pendingCheck,setPendingCheck] = useState<{id:string; check:()=>Promise<void>} | null>(null);
-  const [step, setStep] = useState<BookingStep>('availability');
+  const [step, setStep] = useState<BookingStep>('details');
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState('');
@@ -92,7 +97,7 @@ export default function TrainingBookingDialog({
   const [email, setEmail] = useState(userEmail ?? '');
   const [phone, setPhone] = useState('');
   const [acceptedFee, setAcceptedFee] = useState<number | null>(null);
-  const acceptedPolicy = acceptedFee === content.consultationFee;
+  const acceptedPolicy = acceptedFee === fee;
   const [isPaying, setIsPaying] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
   const [error, setError] = useState('');
@@ -111,7 +116,7 @@ export default function TrainingBookingDialog({
   const firstMonth = useMemo(() => monthStart(new Date()), []);
   const lastMonth = useMemo(() => shiftMonth(firstMonth, 5), [firstMonth]);
 
-  const stepTitle = step === 'availability' ? 'Choose a time · IST' : step === 'details' ? 'Your contact details' : 'Review and pay';
+  const stepTitle = step === 'availability' ? 'Choose a time · IST' : step === 'details' ? 'Your application' : 'Review and pay';
 
   useEffect(() => {
     setMounted(true);
@@ -319,12 +324,16 @@ export default function TrainingBookingDialog({
       setError('Please enter a valid email address for your confirmation and meeting link.');
       return;
     }
-    if (!selectedDate || !selectedTime) {
-      setError('Please choose an available consultation date and time.');
-      return;
+    if (!isSaketh) {
+      const values=Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement)) as Record<string,string>;
+      const application={...values,plan:trainingPackage.id.slice(3),name:clientName,email,phone};
+      if(!parseApplication(application,rates)){
+        setError('Please check your answers and measurements.');
+        return;
+      }
+      setAnswers(values);
     }
-
-    setStep('payment');
+    setStep('availability');
   };
 
   const releasePendingBooking = async (bookingId: string) => {
@@ -387,7 +396,7 @@ export default function TrainingBookingDialog({
         clientEmail: email.trim().toLowerCase(),
         date: selectedDate,
         time: selectedTime,
-        depositAmount: content.consultationFee,
+        depositAmount: fee,
         currency: 'INR',
         razorpayOrderId: 'demo_order',
         razorpayPaymentId: 'demo_payment',
@@ -419,7 +428,8 @@ export default function TrainingBookingDialog({
         method: 'POST',
         body: JSON.stringify({
           serviceInterests,
-          expectedFee: content.consultationFee,
+          expectedFee: fee,
+          application:isSaketh ? undefined : {...answers,price:rates[trainingPackage.id.slice(3) as keyof typeof rates]},
           packageId: trainingPackage.id,
           coachId,
           name: clientName.trim(),
@@ -603,7 +613,7 @@ export default function TrainingBookingDialog({
         </div>
 
         <div className="px-5 py-3 md:px-7">
-          <ConsultationSteps current={step==='availability'?3:step==='details'?4:5}/>
+          <ConsultationSteps current={step==='availability'?4:step==='details'?3:5}/>
         </div>
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {step === 'details' && (
@@ -646,7 +656,7 @@ export default function TrainingBookingDialog({
                       Your details
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-white/80">
-                      No account required. These details go to the coaching team with your booking.
+                      {userEmail ? 'Your booking will appear in My training.' : 'Sign in before applying to track your booking in My training, or continue as a guest for email confirmation.'}
                     </p>
 
                     <div className="mt-4 space-y-4">
@@ -720,25 +730,7 @@ export default function TrainingBookingDialog({
                       </div>
                     </div>
 
-                    <div className="mt-5 border border-white/10 bg-[#0b0b0b] p-4">
-                      <div className="flex items-center gap-2">
-                        <Clock3 className="h-4 w-4 text-white/80" />
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                          Selected time
-                        </p>
-                      </div>
-                      {selectedDate && selectedTime ? (
-                        <p className="mt-2 font-serif text-lg leading-snug">
-                          {formatTrainingDate(selectedDate)} &middot;{' '}
-                          {formatTrainingTime(selectedTime)}
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-sm leading-relaxed text-white/80">
-                          Pick an open date and time from the calendar.
-                        </p>
-                      )}
-                    </div>
-
+                    {!isSaketh && <AkashQuestions answers={answers}/>}
                     {error && (
                       <div
                         role="alert"
@@ -753,9 +745,9 @@ export default function TrainingBookingDialog({
                   <div className="mt-5 border border-white/10 bg-white/[0.02] p-4">
                     <div className="flex items-baseline justify-between gap-4">
                       <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                        Consultation fee
+                        Registration fee
                       </p>
-                      <p className="font-serif text-2xl">₹{content.consultationFee}</p>
+                      <p className="font-serif text-2xl">₹{fee}</p>
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-white/80">
                       Redeemable in full against your first coaching membership. This is a
@@ -769,7 +761,7 @@ export default function TrainingBookingDialog({
           {step === 'availability' && (
             <div className="p-4 md:p-7">
               {!slotsLoading && !slotsError && !selectedDate && <p role="status" className="mb-3 text-orange-200">No open times this month. Check another month or choose a different coach.</p>}
-              <p className="mb-4 text-base font-semibold text-orange-200">{isSaketh ? trainingPackage.title : 'Akash · ' + trainingPackage.title} · ₹{content.consultationFee}</p>
+              <p className="mb-4 text-base font-semibold text-orange-200">{isSaketh ? trainingPackage.title : 'Akash · ' + trainingPackage.title} · ₹{fee}</p>
                   <TrainingCalendar
                     hint="Numbers below dates show open times"
                     month={visibleMonth}
@@ -1043,12 +1035,12 @@ export default function TrainingBookingDialog({
                           <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                             Due today
                           </p>
-                          <p className="mt-1 font-serif text-4xl">₹{content.consultationFee}</p>
+                          <p className="mt-1 font-serif text-4xl">₹{fee}</p>
                         </div>
                         <CreditCard className="mt-1 h-5 w-5 text-white/80" />
                       </div>
                       <p className="mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-white/80">
-                        {CONSULTATION_POLICY.replace('₹299', '₹' + content.consultationFee)}
+                        {CONSULTATION_POLICY.replace('₹299', '₹' + fee)}
                       </p>
                     </div>
 
@@ -1056,7 +1048,7 @@ export default function TrainingBookingDialog({
                       <input
                         type="checkbox"
                         checked={acceptedPolicy}
-                        onChange={(event) => setAcceptedFee(event.target.checked ? content.consultationFee : null)}
+                        onChange={(event) => setAcceptedFee(event.target.checked ? fee : null)}
                         className="mt-0.5 h-4 w-4 flex-none accent-white"
                       />
                       <span className="text-sm leading-relaxed text-white/80">
@@ -1103,29 +1095,29 @@ export default function TrainingBookingDialog({
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                  {selectedDate && selectedTime
+                  {step==='details' ? 'Complete your application' : selectedDate && selectedTime
                     ? `${formatTrainingDate(selectedDate)} · ${formatTrainingTime(selectedTime)}`
                     : 'Choose a time to continue'}
                 </p>
                 <div className="flex flex-row gap-2 sm:justify-end">
                   <button
                     type="button"
-                    onClick={step==='availability' ? onChangePackage : ()=>setStep('availability')}
-                    aria-label={step==='availability' ? backLabel : 'Change time'}
+                    onClick={step==='details' ? onChangePackage : ()=>setStep('details')}
+                    aria-label={step==='details' ? backLabel : 'Edit application'}
                     className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span className="sm:hidden">Back</span>
-                    <span className="hidden sm:inline">{step==='availability' ? backLabel : 'Change time'}</span>
+                    <span className="hidden sm:inline">{step==='details' ? backLabel : 'Edit application'}</span>
                   </button>
                   <button
                     type={step==='availability' ? 'button' : 'submit'}
-                    onClick={step==='availability' ? ()=>setStep('details') : undefined}
+                    onClick={step==='availability' ? ()=>setStep('payment') : undefined}
                     form={step==='details' ? detailsFormId : undefined}
-                    disabled={slotsLoading || !selectedDate || !selectedTime}
+                    disabled={step==='availability' && (slotsLoading || !selectedDate || !selectedTime)}
                     className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
                   >
-                    {step==='availability' ? 'Your details' : 'Review payment'}
+                    {step==='availability' ? 'Review payment' : 'Choose time'}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1146,10 +1138,10 @@ export default function TrainingBookingDialog({
                   onClick={() => {
                     setError('');
                     setPaymentMessage('');
-                    setStep('details');
+                    setStep('availability');
                   }}
                   disabled={isPaying}
-                  aria-label="Back to details"
+                  aria-label="Back to time selection"
                   className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-5"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -1173,7 +1165,7 @@ export default function TrainingBookingDialog({
                     </>
                   ) : (
                     <>
-                      Pay ₹{content.consultationFee}{' '}&amp; confirm
+                      Pay ₹{fee}{' '}&amp; confirm
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </>
                   )}

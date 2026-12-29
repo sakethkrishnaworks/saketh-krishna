@@ -17,15 +17,13 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
   const EXPLORE_LINKS: Array<{ label: string; tab: ActiveTab }> = [
     { label: copy.home, tab: 'home' },
     { label: copy.cookbooks, tab: 'cookbooks' },
-    { label: copy.consultation, tab: 'training' },
+    { label: 'Start Coaching', tab: 'training' },
     { label: copy.ourCoaches, tab: 'about' },
     { label: copy.testimonials, tab: 'testimonials' },
     { label: copy.calculator, tab: 'calculator' },
   ];
   const PROGRAM_LINKS: Array<{ label: string; tab: ActiveTab }> = [
-    { label: copy.trainingPrograms, tab: 'training' },
-    { label: copy.text11Coaching, tab: 'training' },
-    { label: copy.consultations, tab: 'training' },
+    { label: copy.trainingPrograms, tab: 'coaching' },
     { label: copy.freeResources, tab: 'resources' },
     { label: copy.services, tab: 'services' },
     { label: copy.myDashboard, tab: 'dashboard' },

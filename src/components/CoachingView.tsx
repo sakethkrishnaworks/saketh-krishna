@@ -2,7 +2,7 @@
 
 import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -24,7 +24,6 @@ import {
 } from '../types';
 import {
   coachingPlanToProduct,
-  consultationToProduct,
   courseToProduct,
   dietPlanToProduct,
 } from '../lib/products';
@@ -71,56 +70,12 @@ export default function CoachingView({
   ) : '₹' + price.toLocaleString('en-IN');
   const copy = site.pages.Coaching;
   const { toast } = useToast();
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [bookedSessions, setBookedSessions] = useState<string[]>([]);
   const [authPrompt, setAuthPrompt] = useState<string>('');
   const [transformationUser, setTransformationUser] = useState('');
   const transformations = site.clients.transformations.filter(item => item.before && item.after);
   const selected = transformations.find(item => item.name === transformationUser) ?? transformations[0];
   const [transformationSlider, setTransformationSlider] = useState<number>(50);
-
-  const [bookingDate, setBookingDate] = useState<string>('');
-  const [bookingTime, setBookingTime] = useState<string>('');
-  const [bookingName, setBookingName] = useState<string>('');
-  const [bookingEmail, setBookingEmail] = useState<string>('');
-  const [isBookingSubmitting, setIsBookingSubmitting] = useState<boolean>(false);
-  const [isBookingSuccess, setIsBookingSuccess] = useState<boolean>(false);
-
-  // Next 5 upcoming weekdays, generated from today so the slots never go stale.
-  const availableDays = useMemo(() => {
-    const days: { value: string; label: string }[] = [];
-    const base = new Date();
-    let added = 0;
-    let offset = 1;
-
-    while (added < 5 && offset < 30) {
-      const candidate = new Date(base);
-      candidate.setDate(base.getDate() + offset);
-      const weekday = candidate.getDay();
-
-      if (weekday !== 0 && weekday !== 6) {
-        days.push({
-          value: candidate.toISOString().slice(0, 10),
-          label: candidate.toLocaleDateString('en-US', {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          }),
-        });
-        added += 1;
-      }
-      offset += 1;
-    }
-
-    return days;
-  }, []);
-
-  const availableTimes = ['09:00 AM EST', '11:30 AM EST', '02:00 PM EST', '04:30 PM EST'];
-
-  useEffect(() => {
-    if (!bookingName && userName) setBookingName(userName);
-    if (!bookingEmail && userEmail) setBookingEmail(userEmail);
-  }, [bookingEmail, bookingName, userEmail, userName]);
 
   const handleRSVP = async (eventId: string) => {
     if (!isSignedIn) {
@@ -142,56 +97,8 @@ export default function CoachingView({
     }
   };
 
-  const handleBookingSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isSignedIn) {
-      setAuthPrompt('Please sign in to book a session.');
-      onLogin();
-      return;
-    }
-    if (!bookingDate || !bookingTime || !bookingName || !bookingEmail || !userId) return;
-
-    setIsBookingSubmitting(true);
-    try {
-      const { error } = await supabase.from('bookings').insert({
-        id: `bk_${userId}_${Date.now()}`,
-        user_id: userId,
-        name: bookingName,
-        email: bookingEmail,
-        plan: selectedPlan,
-        session_date: bookingDate,
-        session_time: bookingTime,
-        status: 'confirmed',
-      });
-
-      if (error) throw error;
-      setIsBookingSuccess(true);
-      toast('Consultation booked successfully.', 'success');
-    } catch (err) {
-      console.error('Booking failed:', err);
-      toast('Booking failed. Please try again.', 'error');
-    } finally {
-      setIsBookingSubmitting(false);
-    }
-  };
-
-  const resetBookingForm = () => {
-    setIsBookingSuccess(false);
-    setBookingDate('');
-    setBookingTime('');
-    setBookingName('');
-    setBookingEmail('');
-  };
-
-  const handleSelectPlan = (planTitle: string) => {
-    if (!isSignedIn) {
-      setAuthPrompt('Please sign in to select a plan.');
-      onLogin();
-      return;
-    }
-    setSelectedPlan(planTitle);
-    const el = document.getElementById('scheduler-module');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const handleSelectPlan = (service:string) => {
+    window.location.assign('/coaching?coach=saketh&service='+service);
   };
 
   const handleAddProduct = (product: PurchasableProduct) => {
@@ -269,7 +176,7 @@ export default function CoachingView({
                     </span>
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => handleSelectPlan(plan.title)}
+                        onClick={() => handleSelectPlan('diet')}
                         className="border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
                       >{copy.select} </button>
                       <button
@@ -334,7 +241,7 @@ export default function CoachingView({
                     </p>
                     <div className="mt-4 flex gap-2">
                       <button
-                        onClick={() => handleSelectPlan(tier.title)}
+                        onClick={() => handleSelectPlan('coaching')}
                         className="flex-1 border border-white/25 px-3 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white/[0.05]"
                       >{copy.bookACall} </button>
                       <button
@@ -381,16 +288,9 @@ export default function CoachingView({
                       <span className="font-serif text-lg">{displayPrice(item.price)}</span>
                       <div className="flex gap-1.5">
                         <button
-                          onClick={() => handleSelectPlan(item.title)}
+                          onClick={() => handleSelectPlan('sessions')}
                           className="border border-white/20 px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
                         >{copy.book} </button>
-                        <button
-                          onClick={() => handleAddProduct(consultationToProduct(item))}
-                          aria-label={`Add ${item.title} to cart`}
-                          className="flex h-7 w-7 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                        >
-                          <ShoppingBag className="h-3 w-3" />
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -588,176 +488,7 @@ export default function CoachingView({
           </section>
         )}
 
-        {/* Booking */}
-        <section id="scheduler-module" className="scroll-mt-28">
-          <div className="grid overflow-hidden border border-white/15 lg:grid-cols-5">
-            <div className="bg-[#0f0f0f] p-6 md:p-10 lg:col-span-2">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.bookAConsultation} </p>
-              <h2 className="mt-4 font-serif text-3xl leading-tight md:text-4xl">{copy.letUsLookAtYour} </h2>
-              <p className="mt-4 text-sm leading-relaxed text-white/50">{copy.pickATimeAndTell} </p>
-              <ul className="mt-8 space-y-3 text-[11px] text-white/55">
-                <li className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-white/60" />{copy.weekdaySlotsNextTwoWeeks} </li>
-                <li className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-white/60" />{copy.text4560MinutePrivateSession} </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle className="h-3.5 w-3.5 text-white/60" />{copy.confirmationSentToYourEmail} </li>
-              </ul>
-            </div>
-
-            <div className="bg-[#0b0b0b] p-6 md:p-10 lg:col-span-3">
-              {!isSignedIn && (
-                <div className="mb-5 border border-white/20 bg-white/[0.04] px-4 py-3 text-center">
-                  <p className="text-[11px] text-white/70">{copy.signInToBookA}</p>
-                  <button
-                    onClick={onLogin}
-                    className="mt-2 bg-white px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                  >{copy.signInWithGoogle} </button>
-                </div>
-              )}
-
-              {isBookingSuccess ? (
-                <div className="space-y-5 py-4 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/5">
-                    <CheckCircle className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-2xl">{copy.confirmed}</h3>
-                    <p className="mt-1 text-xs text-white/45">{copy.yourSessionWithCoachSaketh} </p>
-                  </div>
-                  <div className="mx-auto max-w-sm space-y-2 border border-white/10 bg-[#080808] p-4 text-left font-mono text-xs">
-                    <div className="flex justify-between gap-4">
-                      <span className="text-white/40">{copy.client}</span>
-                      <span className="text-white">{bookingName}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-white/40">{copy.plan}</span>
-                      <span className="text-right text-white">{selectedPlan || 'Consultation'}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-white/40">{copy.date}</span>
-                      <span className="text-white">{bookingDate}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-white/40">{copy.time}</span>
-                      <span className="text-white">{bookingTime}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={resetBookingForm}
-                    className="bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                  >{copy.bookAnother} </button>
-                </div>
-              ) : (
-                <form onSubmit={handleBookingSubmit} className="space-y-4">
-                  {selectedPlan && (
-                    <div className="flex items-center justify-between border border-white/20 bg-white/[0.05] px-4 py-3">
-                      <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">{copy.selected} {selectedPlan}
-                      </span>
-                      <CheckCircle className="h-4 w-4 text-white" />
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.topic} </label>
-                    <select
-                      value={selectedPlan ?? ''}
-                      onChange={(event) => setSelectedPlan(event.target.value || null)}
-                      className={FIELD}
-                    >
-                      <option value="">{copy.generalConsultation}</option>
-                      {dietPlans.map((plan) => (
-                        <option key={plan.id} value={plan.title}>
-                          {plan.title}
-                        </option>
-                      ))}
-                      {coachingPlans.map((tier) => (
-                        <option key={tier.id} value={tier.title}>
-                          {tier.title}
-                        </option>
-                      ))}
-                      {consultations.map((item) => (
-                        <option key={item.id} value={item.title}>
-                          {item.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.fullName} </label>
-                      <input
-                        type="text"
-                        required
-                        value={bookingName}
-                        onChange={(event) => setBookingName(event.target.value)}
-                        placeholder="Your name"
-                        className={FIELD}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.email} </label>
-                      <input
-                        type="email"
-                        required
-                        value={bookingEmail}
-                        onChange={(event) => setBookingEmail(event.target.value)}
-                        placeholder="your@email.com"
-                        className={FIELD}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.date} </label>
-                      <select
-                        required
-                        value={bookingDate}
-                        onChange={(event) => setBookingDate(event.target.value)}
-                        className={FIELD}
-                      >
-                        <option value="">{copy.selectADay}</option>
-                        {availableDays.map((day) => (
-                          <option key={day.value} value={day.value}>
-                            {day.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{copy.time} </label>
-                      <select
-                        required
-                        value={bookingTime}
-                        onChange={(event) => setBookingTime(event.target.value)}
-                        className={FIELD}
-                      >
-                        <option value="">{copy.selectTime}</option>
-                        {availableTimes.map((time) => (
-                          <option key={time} value={time}>
-                            {time}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isBookingSubmitting || !isSignedIn}
-                    className="flex w-full items-center justify-center gap-2 bg-white py-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
-                  >
-                    {isBookingSubmitting ? 'Booking…' : 'Confirm booking'}
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                  <p className="text-center text-[9px] uppercase tracking-[0.14em] text-white/30">{copy.noChargeForTheIntroductory} </p>
-                </form>
-              )}
-            </div>
-          </div>
-        </section>
+        <a href="/coaching" className="coaching-button">{site.pages.Header.startCoaching}</a>
 
         {/* Closing link */}
         <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-white/10 pt-8 md:flex-row md:items-center">
