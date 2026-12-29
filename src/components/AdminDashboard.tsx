@@ -1820,7 +1820,7 @@ export default function AdminDashboard({
                           )}
                         </div>
                         <div className="md:col-span-2">
-                          <label className={labelClass}>Protected PDF / Google Drive link</label>
+                          <label className={labelClass}>Protected PDF source</label>
                           <div className="flex flex-col gap-2 md:flex-row">
                             <input
                               name="pdfUrl"
@@ -1852,7 +1852,9 @@ export default function AdminDashboard({
                               />
                             </div>
                           )}
-                          {cookbookPdfUrl && (
+                          {cookbookPdfUrl.startsWith('private-cookbook://') ?
+                            <p className="mt-2 text-sm text-emerald-200">Private PDF linked · Full access requires purchase</p>
+                            : cookbookPdfUrl && (
                             <a
                               href={cookbookPdfUrl}
                               target="_blank"

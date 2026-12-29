@@ -23,3 +23,15 @@ test('preview accepts only a catalog ID, never custom pages, files or external U
     assert.equal(response.status,status,query);
   }
 });
+
+import { cookbookSource } from '../src/lib/cookbookSource';
+
+test('private sources are scoped to the exact book and never accept arbitrary paths',()=>{
+  const file='a'.repeat(64)+'.pdf';
+  const ref='private-cookbook://book-1/'+file;
+  assert.deepEqual(cookbookSource(ref,'book-1'),{kind:'storage',key:'book-1/'+file});
+  assert.equal(cookbookSource(ref,'book-2'),null);
+  assert.equal(cookbookSource(ref+'?other','book-1'),null);
+  assert.equal(cookbookSource('private-cookbook://book-1/../'+file,'book-1'),null);
+  assert.deepEqual(cookbookSource('https://drive.google.com/file/d/exampleFile123/view','book-1'),{kind:'drive',key:'exampleFile123'});
+});

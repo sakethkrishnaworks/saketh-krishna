@@ -1,8 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '../../../src/lib/serverSupabase';
-import { driveFileId } from '../../../src/lib/driveFileId';
-import { getDriveAccessToken } from '../../../src/lib/driveUpload';
+import { cookbookSource, fetchCookbook } from '../../../src/lib/cookbookSource';
 import { renderCookbookSamples } from '../../../src/lib/renderCookbookSamples';
 
 export const runtime='nodejs';
@@ -10,12 +9,8 @@ export const maxDuration=60;
 const maxBytes=50*1024*1024;
 
 // Cache only the rendered samples. A replacement PDF gets a different key.
-const generate = unstable_cache(async(fileId:string)=>{
-  const token=await getDriveAccessToken();
-  const response=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media&supportsAllDrives=true',{
-    headers:{Authorization:'Bearer '+token,Accept:'application/pdf'},
-    cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000),
-  });
+const generate = unstable_cache(async(source:NonNullable<ReturnType<typeof cookbookSource>>)=>{
+  const response=await fetchCookbook(source,AbortSignal.timeout(35000));
   if(!response.ok || !response.body || response.headers.get('content-type')?.split(';')[0]!=='application/pdf' ||
     Number(response.headers.get('content-length'))>maxBytes){
     await response.body?.cancel();
@@ -44,9 +39,9 @@ export async function GET(request:NextRequest){
     if(!db) return new NextResponse(null,{status:503});
     const {data,error}=await db.from('cookbooks').select('pdfurl').eq('id',id).maybeSingle();
     if(error) throw error;
-    const fileId=driveFileId(data?.pdfurl);
-    if(!fileId) return new NextResponse(null,{status:404});
-    const pages=await generate(fileId);
+    const source=cookbookSource(data?.pdfurl,id);
+    if(!source) return new NextResponse(null,{status:404});
+    const pages=await generate(source);
     return NextResponse.json({pages},{headers:{'Cache-Control':'private, no-store'}});
   } catch {
     return NextResponse.json({error:'Preview unavailable'},{status:503});

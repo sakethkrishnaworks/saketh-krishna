@@ -1,10 +1,10 @@
-import { driveFileId } from '../../../src/lib/driveFileId';
+import { cookbookSource, fetchCookbook } from '../../../src/lib/cookbookSource';
 import { NextRequest, NextResponse } from 'next/server';
 import { BUNDLE_CONTENTS } from '../../../src/lib/products';
-import { getDriveAccessToken } from '../../../src/lib/driveUpload';
 import { createServerClient } from '../../../src/lib/serverSupabase';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 const privateHeaders = {
@@ -68,21 +68,13 @@ export async function GET(request: NextRequest) {
     if (cookbookError) return failure(503);
 
     const currentUrl = cookbook?.pdfurl;
-    const fileId = driveFileId(
-      typeof currentUrl === 'string' && currentUrl.trim() ? currentUrl : purchase?.pdf_url
+    const source = cookbookSource(
+      typeof currentUrl === 'string' && currentUrl.trim() ? currentUrl : purchase?.pdf_url,
+      cookbookId
     );
-    if (!fileId) return failure(404);
+    if (!source) return failure(404);
 
-    const accessToken = await getDriveAccessToken();
-    const response = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true`,
-      {
-        headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/pdf' },
-        cache: 'no-store',
-        redirect: 'error',
-        signal: request.signal,
-      }
-    );
+    const response = await fetchCookbook(source, request.signal);
     if (
       !response.ok || !response.body ||
       response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/pdf'
