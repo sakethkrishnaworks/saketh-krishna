@@ -36,7 +36,6 @@ export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) 
 
   const go = (tab: ActiveTab) => {
     onNavigate(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (

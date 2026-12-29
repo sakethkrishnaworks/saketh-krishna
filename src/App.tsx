@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { ContentSkeleton } from './components/Skeleton';
 import AppSkeleton from './components/AppSkeleton';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { AccountNav, AccountReminder, Billing, Support, sections } from './components/Account';
 import { BUNDLE_CONTENTS } from './lib/products';
 import { changePath, paths, pageAt, fitnessPages, type FitnessPage } from './lib/pages';
@@ -89,11 +89,22 @@ function AppContent() {
 
   const [receipt,setReceipt] = useState<TrainingBooking | null>(null);
   const [activeTab, showTab] = useState<ActiveTab>('home');
+  // Reset after the new view commits, before paint. A smooth scroll can be
+  // interrupted by the mobile menu unlocking or the destination changing height.
+  const [navigation, setNavigation] = useState(0);
+  useLayoutEffect(() => {
+    if (!navigation) return;
+    const reset = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    reset();
+    const frame = requestAnimationFrame(reset);
+    return () => cancelAnimationFrame(frame);
+  }, [navigation]);
+
   const setActiveTab = useCallback((tab: ActiveTab) => {
     if (tab !== 'confirmation') setReceipt(null);
     changePath(paths[tab]);
     showTab(tab);
-    window.scrollTo(0,0);
+    setNavigation(n => n + 1);
   }, []);
   useEffect(() => {
     const openSection = () => {

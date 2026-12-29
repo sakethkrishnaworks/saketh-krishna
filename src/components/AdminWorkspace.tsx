@@ -126,7 +126,7 @@ export default function AdminWorkspace({ userId, onLogout, children, renderPrevi
   function navigate(next: ActiveTab) {
     if (!(next in previewPages)) return;
     setPage(next);
-    window.scrollTo(0, 0);
+    window.scrollTo({top:0,behavior:'instant'});
   }
   function switchView(next: boolean) {
     if (preview === next) return;

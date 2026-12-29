@@ -83,7 +83,7 @@ export default function Header({
     if (!menuOpen) {
       if (wasMenuOpen.current) {
         wasMenuOpen.current = false;
-        menuButtonRef.current?.focus();
+        menuButtonRef.current?.focus({preventScroll:true});
       }
       return;
     }
@@ -102,7 +102,6 @@ export default function Header({
   const navigate = (tab: ActiveTab) => {
     setMenuOpen(false);
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const startCoaching = () => {

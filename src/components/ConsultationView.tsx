@@ -295,7 +295,7 @@ export default function ConsultationView({
     }
     setCoach(next);
     requestAnimationFrame(() => {
-      window.scrollTo(0,0);
+      window.scrollTo({top:0,behavior:'instant'});
       document.getElementById('consultation-heading')?.focus({preventScroll:true});
     });
   };

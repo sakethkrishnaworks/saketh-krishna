@@ -51,7 +51,6 @@ export default function Footer({ onNavigate, onSubscribe }: FooterProps) {
 
   const go = (tab: ActiveTab) => {
     onNavigate(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (

@@ -538,7 +538,7 @@ export default function AdminDashboard({
   const openSection = (section: AdminSection) => {
     changePath('/admin/'+section);
     setActiveTab(section);
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   /* ------------------------------------------------------------------ */

@@ -41,7 +41,7 @@ export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAd
     {profile:content.pages.Coaches.akashProfile,src:content.global.akashImage || '/images/coaching/athlete-portrait.jpg'},
   ];
 
-  const go = (tab: ActiveTab) => { onNavigate(tab); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = onNavigate;
   return (
     <div className="coaching-public">
       <div className={guide.guide}>

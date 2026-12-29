@@ -61,7 +61,7 @@ export function AccountMenu({ navigate, logout }: { navigate: Navigate; logout: 
 }
 
 export function AccountNav({ page, navigate, email }: { page: ActiveTab; navigate: Navigate; email?: string }) {
-  const go = (tab:ActiveTab)=>{navigate(tab);window.scrollTo(0,0);};
+  const go = navigate;
   return <aside className="member-rail">
     <div className="member-id">
       <span aria-hidden="true">{email?.[0]?.toUpperCase() || 'FK'}</span>
