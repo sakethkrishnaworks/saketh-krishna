@@ -74,7 +74,7 @@ export default function CookbookCard({ book, onAdd, onLibrary, added = false }: 
           <button className="edition-details" aria-controls={details} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? copy.collapse : copy.inside} <ChevronDown size={16} />
           </button>
-          <CookbookPreview id={book.id} title={book.title}
+          <CookbookPreview key={book.pdfUrl || book.id} book={book}
             action={onLibrary ? 'Open My Library' : added ? undefined : `Add to cart · ₹${total.toLocaleString('en-IN')}`}
             onAction={onLibrary ?? (added ? undefined : onAdd)}/>
           <div className="edition-buy">

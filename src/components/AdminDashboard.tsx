@@ -1841,6 +1841,9 @@ export default function AdminDashboard({
                               />
                             </label>
                           </div>
+                          <p className="mt-3 text-sm leading-relaxed text-white/85">
+                            For larger PDFs, paste a file link from the connected private Drive folder. Saving a linked cookbook automatically makes up to two sample pages public. The preview looks for contents and a recipe, or uses interior pages. Without a PDF, visitors see the book overview.
+                          </p>
                           {isUploadingCookbookPdf && (
                             <div className="mt-2 h-1.5 overflow-hidden bg-white/10">
                               <div

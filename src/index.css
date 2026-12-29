@@ -1275,3 +1275,9 @@ html:has(.sample-reader[open]) {overflow:hidden;}
   .sample-reader footer {grid-column:1/-1;}
   .sample-page img {height:auto;}
 }
+.sample-overview {grid-row:2/4;overflow:auto;padding:clamp(1rem,5vw,2.5rem);line-height:1.7;background:#101010;}
+.sample-overview h3 {font:500 2rem/1.2 var(--font-serif);margin-bottom:1rem;}
+.sample-overview ul {margin:1rem 0;padding-left:1.25rem;list-style:disc;}
+.sample-overview li::marker,.sample-overview button {color:#ffab7a;}
+.sample-overview button {padding-inline:.6rem;text-decoration:underline;}
+@media(max-height:500px){.sample-overview{grid-row:2;grid-column:1/-1;}}
