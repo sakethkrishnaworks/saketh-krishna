@@ -55,8 +55,13 @@ function Welcome({coached,count,open}:{coached:string;count:number;open:()=>void
   useEffect(()=>{
     const dialog = ref.current;
     if (!dialog || dismissed) return;
-    dialog.showModal();
-    return ()=>dialog.close();
+    const timer = window.setTimeout(() => {
+      if (!dismissed && dialog.isConnected) dialog.showModal();
+    }, 5000);
+    return () => {
+      window.clearTimeout(timer);
+      dialog.close();
+    };
   },[]);
   function close() {
     dismissed = true;

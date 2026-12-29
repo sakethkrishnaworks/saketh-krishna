@@ -204,7 +204,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Personalised training, practical nutrition and consistent coaching — built around your goals and your lifestyle.',
     primaryCta: 'Start your transformation',
     secondaryCta: 'Meet your coaches',
-    clientsCoached: '',
+    clientsCoached: '100+',
     showStats: false,
     stats: [
       { label: 'Experience', value: '10+ years' },
