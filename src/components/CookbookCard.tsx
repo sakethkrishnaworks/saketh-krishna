@@ -6,6 +6,7 @@ import { COOKBOOKS_DATA } from '../data';
 import { Cookbook } from '../types';
 import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
+import CookbookPreview from './CookbookPreview';
 import SmartImage from './SmartImage';
 
 export function cookbookRow(books: Cookbook[]) {
@@ -73,6 +74,9 @@ export default function CookbookCard({ book, onAdd, onLibrary, added = false }: 
           <button className="edition-details" aria-controls={details} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? copy.collapse : copy.inside} <ChevronDown size={16} />
           </button>
+          <CookbookPreview id={book.id} title={book.title}
+            action={onLibrary ? 'Open My Library' : added ? undefined : `Add to cart · ₹${total.toLocaleString('en-IN')}`}
+            onAction={onLibrary ?? (added ? undefined : onAdd)}/>
           <div className="edition-buy">
             {onLibrary ? <button className="cookbook-add" onClick={onLibrary} aria-label={`Find ${book.title} in My Library`}><Check size={16}/> In My Library</button> : onAdd ? <>
             {offer.valid && <div className="w-full break-words text-xs text-orange-200">{offer.label}</div>}

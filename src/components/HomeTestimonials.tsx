@@ -56,7 +56,7 @@ function Welcome({coached,count,open}:{coached:string;count:number;open:()=>void
     const dialog = ref.current;
     if (!dialog || dismissed) return;
     const timer = window.setTimeout(() => {
-      if (!dismissed && dialog.isConnected) dialog.showModal();
+      if (!dismissed && dialog.isConnected && !document.querySelector('dialog[open]')) dialog.showModal();
     }, 5000);
     return () => {
       window.clearTimeout(timer);
