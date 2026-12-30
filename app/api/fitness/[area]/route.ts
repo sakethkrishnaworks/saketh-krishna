@@ -1,3 +1,5 @@
+import {coachingUpdate} from '../../../../src/lib/email';
+import {createHash} from 'node:crypto';
 import { notifyAdmins } from '../../../../src/lib/adminAlerts';
 import {liveTopic, notifyConversation} from '../../../../src/lib/conversationServer';
 import { NextResponse } from 'next/server';
@@ -116,7 +118,13 @@ async function handle(req:Request, {params}:Context) {
     if(body.plan){
       if(!admin)return memberError('Only a coach can assign plans.',403);
       if(!validPlan(body.plan) || (body.plan.ends && body.plan.ends<member.starts_on))return memberError('Check dates, targets and video links. Use HTTPS links to YouTube, Vimeo or Google Drive.');
-      return save(planFolder+'/plan.json',body.plan);
+      const result=await save(planFolder+'/plan.json',body.plan);
+      if(member.email&&JSON.stringify(plan)!==JSON.stringify(body.plan)){
+        const version=createHash('sha256').update(JSON.stringify(body.plan)).digest('hex');
+        await coachingUpdate(member.email,'Your coaching plan has been updated',
+          'Review your latest training schedule, nutrition targets and membership dates in your dashboard.',id+'-'+version).catch(()=>null);
+      }
+      return result;
     }
     if(!active)return memberError('An active membership is required.',403);
     const date=body.date;

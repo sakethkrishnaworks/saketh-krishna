@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
   const [weights, photos, checkins] = await Promise.all([
     auth.db.from('member_weights').select('id, logged_on, weight_kg').eq('user_id', userId).order('logged_on', { ascending: false }).limit(366),
     auth.db.from('member_photos').select('id, month, created_at').eq('user_id', userId).order('month', { ascending: false }).limit(60),
-    auth.db.from('member_checkins').select('id, user_id, checkin_on, mood, note, quote, quote_source, created_at').eq('user_id', userId).order('checkin_on', { ascending: false }).limit(30),
+    auth.db.from('member_checkins').select('id, user_id, checkin_on, mood, note, quote, quote_source, created_at').eq('user_id', userId).order('checkin_on', { ascending: false }).limit(31),
   ]);
   if (weights.error || photos.error) return memberError('Progress could not be loaded. Please try again.', 503);
   // Check-ins are additive: if that migration has not been run yet, the rest of

@@ -1,3 +1,4 @@
+import {coachingUpdate} from './email';
 import { notifyAdmins } from './adminAlerts';
 import { NextResponse } from 'next/server';
 import type Razorpay from 'razorpay';
@@ -95,7 +96,12 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
   }
 
   // Only hydrate display and delivery fields. The verified order fixes the price.
-  if (typeof order.notes.cart !== 'string') {
+  const followup=order.notes.followup;
+  if(typeof followup==='string' && /^trn_[a-z0-9-]+$/i.test(followup)){
+    if(items.length!==1||!['diet','coaching'].includes(items[0].kind)||typeof order.notes.plan_title!=='string')
+      return failure('Invalid coaching order.',409);
+    items[0].title=order.notes.plan_title;
+  }else if (typeof order.notes.cart !== 'string') {
     for (const kind of new Set(items.map(item => item.kind))) {
       const group = items.filter(item => item.kind === kind);
       const table = supabase.from(KIND_TABLES[kind]);
@@ -139,6 +145,19 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
   const recordedIds = new Set((recordedRows ?? []).map((row) => row.id));
   if (insertError || rows.some((row) => !recordedIds.has(row.id))) {
     return failure('Payment was confirmed but your purchase could not be recorded. Please retry verification or contact support; do not pay again.', 503);
+  }
+
+  if(typeof followup==='string'){
+    const diet=items[0].kind==='diet';
+    await Promise.allSettled([
+      notifyAdmins(supabase,{kind:'journey',id:orderId,summary:items[0].title+' · ₹'+amount/100+' paid · '+(diet?'Awaiting questionnaire':'Ready for onboarding')}),
+      (async()=>{
+        const account=await supabase.auth.admin.getUserById(userId);
+        const email=account.data?.user?.email;
+        if(email)await coachingUpdate(email,'Payment confirmed · '+items[0].title,
+          'We received ₹'+amount/100+'. '+(diet?'Complete your private diet questionnaire in My training.':'Your coach will set up your programme. Track progress in My training.'),orderId);
+      })()
+    ]);
   }
 
   const books = rows.filter(row=>row.product_kind==='cookbook');

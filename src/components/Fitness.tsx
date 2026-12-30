@@ -28,6 +28,9 @@ function PlanEditor({data,save}:{data:FitnessData;save:Save}){
       {metrics.map(([k,label,u])=><label key={k}>Daily {label.toLowerCase()} ({u})<input type="number" min="0" value={plan[k]||''} placeholder="No target" onChange={e=>set({...plan,[k]:Number(e.target.value)})}/></label>)}
     </div>
     <label className="!flex items-center gap-2"><input type="checkbox" checked={plan.emailReminder!==false} onChange={e=>set({...plan,emailReminder:e.target.checked})}/>Email once per renewal date during the reminder window</label>
+    <h3>Meal plan & follow-up</h3>
+    <label>Personalised meal plan<textarea rows={8} maxLength={6000} placeholder="Meal timings, portions, alternatives and preparation notes" value={plan.mealPlan??''} onChange={e=>set({...plan,mealPlan:e.target.value})}/></label>
+    <label>Check-in schedule and coaching instructions<textarea rows={3} maxLength={1000} value={plan.checkinInstructions??''} onChange={e=>set({...plan,checkinInstructions:e.target.value})}/></label>
     <label>Renewal instructions<textarea value={plan.note} maxLength={1000} onChange={e=>set({...plan,note:e.target.value})}/></label>
     <h3>Repeating weekly schedule</h3><p>Assign one or more exercises per day. Use YouTube, Vimeo or Google Drive for optional video links.</p>
     {plan.exercises.map((e,i)=><fieldset key={i} className="fk-grid">
@@ -164,6 +167,8 @@ export default function Fitness({area,member,navigate}:{area:FitnessPage;member?
     </div>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {data && ['workouts','nutrition'].includes(area) && <p>{data.program} · {data.name} {data.plan.coach && ' · Coach '+data.plan.coach}</p>}
+    {data&&area==='nutrition'&&data.plan.mealPlan&&<section className="fk-panel"><h3>Your meal plan</h3><p className="whitespace-pre-wrap wrap-anywhere">{data.plan.mealPlan}</p></section>}
+    {data&&['membership','workouts','nutrition'].includes(area)&&data.plan.checkinInstructions&&<section className="fk-panel"><h3>Coach check-ins</h3><p className="whitespace-pre-wrap wrap-anywhere">{data.plan.checkinInstructions}</p></section>}
     {!data && !error && <ContentSkeleton label={'Loading '+titles[area]} rows={4}
       layout={conversation?'conversation':area==='membership'?'summary':area==='workouts'?'list':'cards'}/>}
     {data && <fieldset disabled={busy}>
@@ -200,7 +205,7 @@ export function FitnessAdmin(){
   const [setup,setSetup]=useState<{ready:boolean;issue?:string}>();
   useEffect(()=>{void memberRequest<{ready:boolean;issue?:string}>('/api/renewals').then(setSetup).catch(()=>setSetup({ready:false,issue:'Unable to check email service'}));},[]);
   const [members,setMembers]=useState<CoachingMember[]>([]);
-  const [member,choose]=useState('');
+  const [member,choose]=useState(()=>typeof window==='undefined'?'':new URLSearchParams(location.search).get('member')||'');
   const [area,open]=useState<FitnessPage>(()=>typeof window!=='undefined' && new URLSearchParams(location.search).get('view')==='tickets'?'tickets':'membership');
   const [page,setPage]=useState(0);
   const [version,refresh]=useState(0);

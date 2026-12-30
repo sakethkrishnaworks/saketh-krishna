@@ -2,6 +2,8 @@ import {isCalendarDate} from './memberProgress';
 
 export interface Exercise { day:number; title:string; details:string; video:string }
 export interface Plan {
+  mealPlan?:string;
+  checkinInstructions?:string;
   emailReminder?:boolean;
   exercises:Exercise[];
   calories:number; protein:number; water:number;
@@ -28,7 +30,7 @@ export function validVideo(url:string){
   } catch {return false;}
 }
 export function validPlan(p:Plan){
-  return !!p && (p.emailReminder===undefined || typeof p.emailReminder==='boolean') && validNumber(p.calories,30000) && validNumber(p.protein,2000) && validNumber(p.water,30000)
+  return !!p && (p.mealPlan===undefined||validText(p.mealPlan,6000)) && (p.checkinInstructions===undefined||validText(p.checkinInstructions,1000)) && (p.emailReminder===undefined || typeof p.emailReminder==='boolean') && validNumber(p.calories,30000) && validNumber(p.protein,2000) && validNumber(p.water,30000)
     && validNumber(p.remind,90) && validText(p.coach,80) && validText(p.note,1000) && (!p.ends ? p.ends==='' : isCalendarDate(p.ends))
     && Array.isArray(p.exercises) && p.exercises.length<=60 && p.exercises.every(e=>e && validNumber(e.day,6)
       && validText(e.title,100) && e.title.trim() && validText(e.details,500) && validText(e.video,500) && validVideo(e.video));

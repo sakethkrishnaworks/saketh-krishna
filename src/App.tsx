@@ -760,7 +760,16 @@ function AppContent() {
             sessionStorage.setItem('saketh_auth_return_tab',page); login();
           }}>Sign in with Google to continue</button></div>)}
 
-        {!isAdmin && page === 'dashboard' && <MemberDashboard key={visitor?.id} userId={visitor?.id} onNavigate={navigate} onLogin={() => {
+        {!isAdmin && page === 'dashboard' && <MemberDashboard onPaid={async (order,diet)=>{
+          try{
+            const rows=await refreshPurchases();
+            if(!diet)return;
+            const plan=rows?.find(p=>p.razorpay_order_id===order&&p.product_kind==='diet'&&p.status==='paid'&&p.user_id===visitor?.id);
+            if(!plan)throw Error();
+            setDietIntake(plan.id);
+            navigate('library');
+          }catch{toast(!diet?'Refresh My library to see your purchase. Do not pay again.':'Please refresh My library to open the paid questionnaire. Do not pay again.','warning');}
+        }} key={visitor?.id} userId={visitor?.id} onNavigate={navigate} onLogin={() => {
           sessionStorage.setItem('saketh_auth_return_tab', 'dashboard');
           login();
         }}/>}

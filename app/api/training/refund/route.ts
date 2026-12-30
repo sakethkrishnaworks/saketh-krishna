@@ -1,3 +1,5 @@
+import {notifyAdmins} from '../../../../src/lib/adminAlerts';
+import {coachingUpdate} from '../../../../src/lib/email';
 import { paymentKeys } from '../../../../src/lib/razorpayServer';
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
@@ -66,6 +68,12 @@ export async function POST(request: NextRequest) {
       .update({ status: 'attended', admin_seen: true, updated_at: new Date().toISOString() })
       .eq('id', bookingId).eq('status', 'confirmed').select('*').maybeSingle();
     if (error || !attended) return fail('Could not mark this consultation attended.', 409);
+    const name=booking.coach_id==='saketh'||booking.package_id==='saketh-consultation'?'Saketh':'Akash';
+    await Promise.allSettled([
+      notifyAdmins(supabase,{kind:'journey',id:bookingId,summary:name+' · Call completed. Review the consultation and send a plan recommendation.'}),
+      coachingUpdate(booking.client_email||'','Your call with '+name+' is complete',
+        'Your coach will review your goals. Check My training for your recommendation and message the team with questions.',bookingId+'-attended')
+    ]);
     return NextResponse.json({ attended: true, refunded: false, booking: attended },
       { headers: { 'Cache-Control': 'private, no-store' } });
   }

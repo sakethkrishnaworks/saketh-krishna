@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {coachingUpdate} from '../../../../src/lib/email';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../src/lib/serverAuth';
 import { createServerClient } from '../../../../src/lib/serverSupabase';
@@ -48,11 +50,33 @@ export async function POST(request: NextRequest) {
     }
   }
   if (!user) return memberError('Ask the client to sign in with Google once, then activate their registered email.', 409);
+  // Legacy/manual onboarding remains available when no recommendation was issued.
+  const folder='followup/'+consultation.id;
+  const bucket=ctx.db.storage.from('coaching-private');
+  const records=await bucket.list(folder);
+  if(records.error)return memberError('Unable to verify onboarding prerequisites.',503);
+  if(records.data.some(f=>f.name==='offer.json')){
+    if(!records.data.some(f=>f.name==='order.json'))return memberError('Awaiting plan payment.',409);
+    const file=await bucket.download(folder+'/order.json');
+    if(!file.data)return memberError('Unable to verify the order.',503);
+    const order=JSON.parse(await file.data.text());
+    if(user.id!==order.buyer)return memberError('Activate the registered account that purchased this plan.',409);
+    const purchase=await ctx.db.from('purchases').select('id,product_kind').eq('razorpay_order_id',order.id)
+      .eq('user_id',user.id).eq('status','paid').maybeSingle();
+    if(!purchase.data)return memberError('Verified plan payment required.',409);
+    if(purchase.data.product_kind==='diet'){
+      const key=createHash('sha256').update(purchase.data.id).digest('hex');
+      const intake=await bucket.list('diet-intakes/'+key);
+      if(!intake.data?.some(f=>f.name==='submitted.json'))return memberError('Awaiting the completed diet questionnaire.',409);
+    }
+  }
   const { data, error } = await ctx.db.from('coaching_members').insert({
     user_id: user.id, consultation_id: consultation.id, display_name: consultation.client_name,
     email, program_title: title, starts_on: body.startsOn, status: 'active', enrolled_by: ctx.admin.userId,
   }).select('*').single();
   if (error) return memberError(error.code === '23505' ? 'This client or consultation already has a dashboard.' : 'Dashboard could not be activated. Check member setup.', error.code === '23505' ? 409 : 503);
+  await coachingUpdate(email,'Your coaching dashboard is active',
+    title+' starts on '+body.startsOn+'. Open My training to check in and track your progress.',consultation.id+'-active').catch(()=>null);
   return NextResponse.json({ member: data }, { status: 201, headers: MEMBER_PRIVATE_HEADERS });
 }
 export async function PATCH(request: NextRequest) {

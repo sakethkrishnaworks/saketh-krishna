@@ -2,16 +2,18 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { CoachingMember, MemberDashboardData, memberToday, moodLabel } from '../lib/memberProgress';
 import { memberRequest } from '../lib/memberApi';
+import {ClientCharts} from './CoachingCharts';
+import type {Journey} from '../lib/coachingJourney';
 import MemberProgress from './MemberProgress';
 import { LoadingLabel, SkeletonRows } from './Skeleton';
 
 type AttendedConsultation = { id: string; client_name: string; package_title: string; session_date: string; user_id: string | null };
-export default function MembersAdmin() {
+export default function MembersAdmin({initial}:{initial?:Journey}) {
   const [members, setMembers] = useState<CoachingMember[]>([]);
   const [consultations, setConsultations] = useState<AttendedConsultation[]>([]);
-  const [consultationId, setConsultationId] = useState('');
+  const [consultationId, setConsultationId] = useState(initial?.id||'');
   const [email, setEmail] = useState('');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initial?.offer?.title||'');
   const [startsOn, setStartsOn] = useState(memberToday());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,7 @@ export default function MembersAdmin() {
     </section>
     {progress?.member && <section aria-label="Selected client progress">
       <div className="member-panel-heading"><h2 className="text-2xl">{progress.member.display_name} · Progress</h2><button onClick={() => setProgress(null)} className="member-link">Close progress</button></div>
+      <ClientCharts data={progress} admin/>
       <MemberProgress weights={progress.weights} photos={progress.photos} />
       {progress.checkinsReady && <div className="member-panel member-checkin-log">
         <div className="member-panel-heading"><div><h3>Daily check-ins</h3><p className="member-muted">Mood, notes and the intention saved for each IST day.</p></div></div>

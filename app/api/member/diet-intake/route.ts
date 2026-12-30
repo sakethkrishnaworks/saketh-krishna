@@ -1,3 +1,4 @@
+import {coachingUpdate} from '../../../../src/lib/email';
 import {randomUUID,createHash} from 'node:crypto';
 import sharp from 'sharp';
 import {authenticateMember,memberError,MEMBER_PRIVATE_HEADERS as headers} from '../../../../src/lib/memberServer';
@@ -42,7 +43,7 @@ async function access(req:Request){
   const list=await bucket.list(path);
   if(list.error)return unavailable();
   const exists=(file:string)=>list.data.some(row=>row.name===file+'.json');
-  return {db,bucket,path,key,review,exists,order};
+  return {db,bucket,path,key,review,exists,order,email:user.email};
 }
 
 export async function GET(req:Request){
@@ -127,6 +128,8 @@ export async function POST(req:Request){
     }
     await Promise.allSettled([
       bucket.remove([path+'/draft.json']),
+      coachingUpdate(ctx.email||'','Diet questionnaire received',
+        'Your answers and photos have been submitted privately. Saketh’s team will review them before preparing your plan.',key+'-intake'),
       notifyAdmins(db,{kind:'diet',id:key,summary:'A diet questionnaire is ready in Coaching plans.'+(ctx.order?' Order '+ctx.order:'')})
     ]);
     return json({submitted:true});

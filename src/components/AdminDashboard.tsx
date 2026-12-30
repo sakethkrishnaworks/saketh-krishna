@@ -57,6 +57,9 @@ import { changePath } from '../lib/pages';
 import { FitnessAdmin } from './Fitness';
 import ApplicationsAdmin from './ApplicationsAdmin';
 import DietIntake from './DietIntake';
+import {CallAnalytics} from './CoachingCharts';
+import CoachingJourney from './CoachingJourney';
+import type {Journey} from '../lib/coachingJourney';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -483,7 +486,8 @@ export default function AdminDashboard({
     setDisplay(next);
     try { localStorage.setItem(displayKey,JSON.stringify(next)); } catch { /* Session only. */ }
   }
-  const [desk,setDesk]=useState('Bookings');
+  const [desk,setDesk]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(location.search).get('view')==='followup'?'After calls':'Bookings');
+  const [enrolment,prepare]=useState<Journey>();
   const [activeTab, setActiveTab] = useState<AdminSection>('overview');
   useEffect(() => {
     const sync = () => {
@@ -1341,6 +1345,7 @@ export default function AdminDashboard({
               {/* ---------------------------------------------------- Overview */}
               {activeTab === 'overview' && (
                 <div className="space-y-8">
+                  <button className="coaching-button" onClick={()=>{setDesk('After calls');openSection('training');}}>Review post-call recommendations and payments →</button>
                   <div className="admin-metrics grid gap-3">
                     <MetricCard
                       label="Gross revenue"
@@ -1372,13 +1377,13 @@ export default function AdminDashboard({
                     <MetricCard
                       label="Upcoming consultations"
                       value={trainingSummary.upcoming.length.toLocaleString('en-IN')}
-                      hint="Confirmed sessions inside the next two weeks"
+                      hint="Confirmed sessions today or later"
                       icon={CalendarDays}
                     />
                     <MetricCard
-                      label="Deposits held"
+                      label="Confirmed call fees"
                       value={money(trainingSummary.depositsHeld)}
-                      hint="Consultation credits awaiting attendance"
+                      hint="Fees for calls awaiting attendance"
                       icon={ShieldCheck}
                     />
                     <MetricCard
@@ -1394,6 +1399,7 @@ export default function AdminDashboard({
                       icon={Clock3}
                     />
                   </div>
+                  {!trainingLoading&&<CallAnalytics bookings={trainingBookings}/>}
 
                   <div className="grid gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
                     <section className="border border-white/10 bg-[#0b0b0b]">
@@ -2088,13 +2094,14 @@ export default function AdminDashboard({
               {activeTab === 'training' && (
                 <div className="space-y-6">
                   <nav aria-label="Coaching management" className="flex flex-wrap gap-2">
-                    {['Bookings','Pricing','Onboarding'].map(label=><button key={label}
-                      aria-pressed={desk===label} onClick={()=>setDesk(label)}
+                    {['Bookings','After calls','Pricing','Onboarding'].map(label=><button key={label}
+                      aria-pressed={desk===label} onClick={()=>{prepare(undefined);setDesk(label);}}
                       className={'rounded-lg px-4 py-3 font-semibold '+(desk===label?'bg-orange-300 text-black':'bg-white/10 text-white')}>{label}</button>)}
                   </nav>
                   {desk==='Bookings' && <TrainingAdmin isDemo={isDemo} onUnseenChange={setTrainingUnseen} />}
                   {desk==='Pricing' && <SiteContentAdmin isDemo={isDemo} coachingPricing/>}
-                  {desk==='Onboarding' && <MembersAdmin/>}
+                  {desk==='After calls'&&<CoachingJourney admin onSetup={row=>{prepare(row);setDesk('Onboarding');}}/>}
+                  {desk==='Onboarding' && <MembersAdmin initial={enrolment}/>}
                 </div>
               )}
 

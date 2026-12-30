@@ -381,12 +381,20 @@ export async function sendRenewalEmail(to:string,end:string,key:string,details:R
   return Boolean(result.data?.id && !result.error);
 }
 
-export function sendAdminUpdate(kind:'nutrition'|'diet'|'application'|'cookbook'|'ticket'|'reply',summary:string,to:string[],key:string) {
-  const title={nutrition:'New booking questionnaire',diet:'New diet questionnaire',application:'New Train with AK registration',cookbook:'Cookbook purchase confirmed',ticket:'New support ticket',reply:'New support reply'}[kind];
-  const url='https://www.fitkaizen.in/admin/'+(kind==='nutrition'?'training':kind==='diet'?'dietPlans':kind==='application'?'members':kind==='cookbook'?'overview':'fitness?view=tickets');
-  const action=kind==='nutrition'?'Review booking':kind==='diet'?'Review questionnaire':kind==='application'?'Review application':kind==='cookbook'?'View sales':'Open support tickets';
+export function sendAdminUpdate(kind:'journey'|'nutrition'|'diet'|'application'|'cookbook'|'ticket'|'reply',summary:string,to:string[],key:string) {
+  const title={journey:'Coaching update',nutrition:'New booking questionnaire',diet:'New diet questionnaire',application:'New Train with AK registration',cookbook:'Cookbook purchase confirmed',ticket:'New support ticket',reply:'New support reply'}[kind];
+  const url='https://www.fitkaizen.in/admin/'+(kind==='journey'?'training?view=followup':kind==='nutrition'?'training':kind==='diet'?'dietPlans':kind==='application'?'members':kind==='cookbook'?'overview':'fitness?view=tickets');
+  const action=kind==='journey'?'Review follow-up':kind==='nutrition'?'Review booking':kind==='diet'?'Review questionnaire':kind==='application'?'Review application':kind==='cookbook'?'View sales':'Open support tickets';
   return send({to,idempotencyKey:key,subject:'Fit Kaizen · '+title,
     text:[title,summary,action,url].join('\n'),
     html:shell(title,`<h1 style="font-size:24px">${title}</h1><p>${esc(summary)}</p>
       <a href="${url}" style="display:inline-block;padding:14px 20px;background:#080808;color:#fff;border-radius:8px">${action}</a>`)});
+}
+
+export function coachingUpdate(to:string,title:string,message:string,key:string){
+  const url='https://www.fitkaizen.in/account/training';
+  return send({to,subject:'Fit Kaizen · '+title,idempotencyKey:'coaching-'+key,
+    text:[title,message,'Open My training',url].join('\n'),
+    html:shell(title,`<h1 style="font-size:24px">${esc(title)}</h1><p style="line-height:1.6">${esc(message)}</p>
+    <a href="${url}" style="display:inline-block;padding:14px 22px;background:#ff854a;color:#151515;border-radius:8px;font-weight:bold">Open My training</a>`)});
 }

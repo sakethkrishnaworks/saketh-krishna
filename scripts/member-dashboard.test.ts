@@ -19,6 +19,7 @@ async function setup() {
   });
   const files = new Map<string, Uint8Array>();
   db.storage = { from: (bucket: string) => {
+    if(bucket==='coaching-private')return {list:async()=>({data:[],error:null})};
     assert.equal(bucket, 'member-progress');
     return {
       upload: async (path: string, bytes: Uint8Array) => { files.set(path, bytes); return { error: null }; },
