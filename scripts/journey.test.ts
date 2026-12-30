@@ -45,6 +45,16 @@ for(const coach of ['saketh','akash']){
     admin.ok=true;
     assert.equal((await send()).status,403);
     db.tables.training_bookings[0].status='attended';
+    const choices=async()=> (await (await route.GET(new Request(url+'?admin=1',{headers}))).json()).choices.filter((p:any)=>p.coach==='saketh');
+    assert.deepEqual((await choices()).map((p:any)=>p.id),['diet123']);
+    if(diet){
+      db.tables.dietplans=[];
+      const defaults=await choices();
+      assert.equal(defaults.length,14);
+      assert.equal(defaults.find((p:any)=>p.id==='custom-diet-plan').price,3999);
+      assert.equal((await send({plan:'custom-diet-plan',price:1})).status,409);
+      db.tables.dietplans=[{id:'diet123',price:5000,title:'Custom diet',period:'3 months'}];
+    }
     assert.equal((await send({price:1})).status,409);
     assert.equal((await send({plan:diet?'ak-pro3':'diet123'})).status,400);
     assert.equal((await send()).status,200);

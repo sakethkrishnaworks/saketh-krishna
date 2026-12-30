@@ -35,6 +35,7 @@ function Recommend({row,choices,refresh}:{row:Journey;choices:Choice[];refresh:(
   const [busy,setBusy]=useState(false);
   const [error,fail]=useState('');
   const options=choices.filter(p=>p.coach===row.coach);
+  if(!options.length)return <p role="status">No priced plans available. <a className="underline" href="/admin/dietPlans">Manage coaching plans</a> or <button type="button" className="underline" onClick={refresh}>refresh</button>.</p>;
   const plan=options.find(p=>p.id===selected);
   const applied=apply?row.credit:0;
   return <form className={s.wrap} onSubmit={async e=>{
@@ -47,7 +48,7 @@ function Recommend({row,choices,refresh}:{row:Journey;choices:Choice[];refresh:(
     }catch(err){fail((err as Error).message);setBusy(false);}
   }}>
     <label>Recommended plan<select required value={selected} onChange={e=>choose(e.target.value)}>
-      <option value="">Choose a plan for {row.client}</option>
+      <option value="">Choose a plan for {row.client} ({options.length} available)</option>
       {options.map(p=><option key={p.id} value={p.id}>{p.title} · {money(p.price)}</option>)}
     </select></label>
     {plan&&<>

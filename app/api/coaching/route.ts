@@ -1,3 +1,4 @@
+import {DEFAULT_DIET_PLANS} from '../../../src/lib/defaultDietPlans';
 import Razorpay from 'razorpay';
 import {createHash} from 'node:crypto';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -24,9 +25,10 @@ async function catalog(db:SupabaseClient):Promise<Choice[]>{
   const [diet,site]=await Promise.all([db.from('dietplans').select('id,title,price,period,description'),
     db.from('site_content').select('content').eq('key','site').maybeSingle()]);
   if(diet.error||site.error)throw Error();
+  const dietPlans = diet.data.length ? diet.data : DEFAULT_DIET_PLANS;
   const rates=prices(site.data?.content?.pages?.Application);
   return [
-    ...diet.data.filter(p=>Number(p.price)>0&&p.title).map(p=>({id:p.id,title:p.title,coach:'saketh' as const,
+    ...dietPlans.filter(p=>Number(p.price)>0&&p.title).map(p=>({id:p.id,title:p.title,coach:'saketh' as const,
       description:p.description||'',duration:p.period||'',price:Number(p.price)})),
     ...(Object.keys(plans) as (keyof typeof plans)[]).map(k=>({id:'ak-'+k,coach:'akash' as const,
       title:plans[k][0],duration:plans[k][0].split(' · ')[1],description:plans[k][1],price:Number(rates[k])}))
