@@ -1,4 +1,3 @@
-import {paidSakethBooking} from '../../../src/lib/dietIntake';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateMember, memberError, MEMBER_PRIVATE_HEADERS } from '../../../src/lib/memberServer';
@@ -12,7 +11,6 @@ const CONSULTATION_STATUSES = ['confirmed', 'attended', 'no_show', 'cancelled'] 
 function mapConsultation(row: any): MemberConsultation {
   const status = CONSULTATION_STATUSES.includes(row?.status) ? row.status : 'cancelled';
   return {
-    dietIntake: paidSakethBooking(row),
     id: String(row?.id ?? ''),
     coachId: normalizeCoachId(row?.coach_id, row?.package_id === SAKETH_CONSULTATION_ID ? 'saketh' : 'akash'),
     packageTitle: String(row?.package_title ?? 'Training consultation'),

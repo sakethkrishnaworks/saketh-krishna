@@ -69,11 +69,11 @@ function Review({record}:{record:RecordData}){
   </div>;
 }
 
-export function BookingDietIntake({id,admin=false,autoOpen=false}:{id:string;admin?:boolean;autoOpen?:boolean}){
-  const [open,setOpen]=useState(autoOpen);
+export function LegacyBookingReview({id}:{id:string}){
+  const [open,setOpen]=useState(false);
   return <div className="my-4">
-    <button type="button" className={button} onClick={()=>setOpen(true)}>{admin?'Review diet questionnaire':'Open diet questionnaire'}</button>
-    {open&&<IntakeDialog booking plan={{id,title:'Nutrition coaching'}} admin={admin} close={()=>setOpen(false)}/>}
+    <button type="button" className="text-sm underline" onClick={()=>setOpen(true)}>Check for earlier booking questionnaire</button>
+    {open&&<IntakeDialog booking plan={{id,title:'Nutrition coaching'}} admin close={()=>setOpen(false)}/>}
   </div>;
 }
 
@@ -149,7 +149,7 @@ function IntakeDialog({plan,admin,close,booking=false}:{booking?:boolean;plan:Pi
           <h3 className="text-2xl font-semibold">{section.title}</h3></div>
         {step===0&&<div className="rounded-xl bg-white/5 p-4 text-sm leading-6">
           <p className="flex items-center gap-2 font-semibold text-orange-200"><LockKeyhole size={16}/> Payment confirmed</p>
-          <p>Each completed section saves privately. Return through {booking?'My training':'My Library'}. Enter “None” where a question doesn’t apply.</p>
+          <p>Each completed section saves privately. Return through My Library. Enter “None” where a question doesn’t apply.</p>
           <label className="mt-3 flex gap-3"><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)} className="mt-1 size-5 shrink-0 accent-orange-500"/>
           I agree to Fit Kaizen saving my health and lifestyle details privately and sharing my submitted answers and photos with the coaching team for diet planning and progress assessment.</label>
         </div>}

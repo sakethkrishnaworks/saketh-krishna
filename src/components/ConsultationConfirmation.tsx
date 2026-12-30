@@ -7,14 +7,12 @@ import type { ActiveTab, TrainingBooking } from '../types';
 import type { MemberDashboardData, MemberConsultation } from '../lib/memberProgress';
 import { memberRequest } from '../lib/memberApi';
 import { formatTrainingDate, formatTrainingTime } from '../lib/training';
-import {BookingDietIntake} from './DietIntake';
 import ConsultationSteps from './ConsultationSteps';
 
-export default function ConsultationConfirmation({booking,navigate,signedIn,login}:{
+export default function ConsultationConfirmation({booking,navigate,signedIn}:{
   booking: TrainingBooking | null;
   navigate: (page:ActiveTab)=>void;
   signedIn: boolean;
-  login:()=>void;
 }) {
   const [saved,setSaved] = useState<MemberConsultation | null>(null);
   const [checking,setChecking] = useState(!booking && signedIn);
@@ -51,12 +49,7 @@ export default function ConsultationConfirmation({booking,navigate,signedIn,logi
           <div><dt>Registration fee</dt><dd>{demo?'Demo':'Paid'} · ₹{entry.depositAmount}</dd></div>
           <div><dt>Booking reference</dt><dd>{entry.id}</dd></div>
         </dl>
-        {!demo && entry.coachId==='saketh' && (signedIn ?
-          <BookingDietIntake key={entry.id} id={entry.id} autoOpen/> :
-          <div className="my-5">
-            <p>Sign in with your booking email to open Saketh’s private diet questionnaire. No additional payment is needed.</p>
-            <button type="button" className="coaching-button mt-4" onClick={login}>Sign in to complete questionnaire</button>
-          </div>)}
+        {!demo && entry.coachId==='saketh' && <p>After your call, choose a diet plan in My training. Your private questionnaire opens when your plan payment is confirmed.</p>}
         {!demo && <p>Your fee is credited towards your first coaching membership. Cancellations and missed calls are non-refundable.</p>}
       </> : <>
         <h1>Check your booking</h1>

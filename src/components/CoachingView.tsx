@@ -138,6 +138,7 @@ export default function CoachingView({
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.26em] text-white/40">{copy.text01NutritionProtocols} </p>
               <h2 className="mt-2 font-serif text-2xl leading-tight md:text-4xl">{copy.chooseYourProtocol} </h2>
+              <p className="mt-3 text-base text-white/85">Your private diet questionnaire opens once your plan payment is confirmed.</p>
             </div>
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
               {dietPlans.length} {copy.plans} </p>
@@ -174,19 +175,12 @@ export default function CoachingView({
                         / {plan.period}
                       </span>
                     </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleSelectPlan('diet')}
-                        className="border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#080808]"
-                      >{copy.select} </button>
-                      <button
-                        onClick={() => handleAddProduct(dietPlanToProduct(plan))}
-                        aria-label={`Add ${plan.title} to cart`}
-                        className="flex h-8 w-8 items-center justify-center bg-white text-[#080808] transition-colors hover:bg-[#d4d4d4]"
-                      >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleAddProduct(dietPlanToProduct(plan))}
+                      aria-label={`Add ${plan.title} to cart`}
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-orange-400 px-4 py-2 text-sm font-semibold text-black hover:bg-orange-300">
+                      <ShoppingBag size={16}/> Add to cart
+                    </button>
                   </div>
                 </div>
               </article>

@@ -78,47 +78,17 @@ test('Paid diet intake protects drafts, verifies ownership and shares submitted 
   assert.deepEqual((await (await get()).json()).images,{});
 });
 
-test('Saketh booking unlocks intake without a store purchase, including verified guest recovery',async()=>{
-  const db:any=database({training_bookings:[{
-    id:'trn_paid',coach_id:'saketh',user_id:'buyer',client_email:'example@example.org',
-    status:'confirmed',razorpay_payment_id:'pay_verified',deposit_amount:299,refund_status:'not_due'
-  }]});
-  const row=db.tables.training_bookings[0];
-  const files=new Map<string,string>();
-  db.storage={from:()=>({
-    list:async(path:string)=>({data:[...files.keys()].filter(k=>k.startsWith(path+'/')).map(k=>({name:k.split('/').pop()}))}),
-    upload:async(path:string,data:string)=>{files.set(path,data);return {};},
-    download:async(path:string)=>({data:new Blob([files.get(path)!])})
-  })};
-  const admin={ok:false};
-  const {GET,POST}=await loadRoute('app/api/member/diet-intake/route.ts',{db,admin});
-  const url='https://example.org/api/member/diet-intake?booking=trn_paid';
+test('Saketh registration and attendance alone never unlock a diet questionnaire',async()=>{
+  const db=database({training_bookings:[{id:'trn_paid',coach_id:'saketh',user_id:'buyer',
+    status:'confirmed',razorpay_payment_id:'pay_verified',deposit_amount:299,refund_status:'not_due'}]});
+  const {GET,POST}=await loadRoute('app/api/member/diet-intake/route.ts',{db,admin:{ok:false}});
   const headers={Authorization:'Bearer test-token'};
-  const get=(review=false)=>GET(new Request(url+(review?'&review=1':''),{headers}));
-  const form=new FormData();
-  form.set('consent','yes');form.set('step','0');form.set('name','Private draft');
-  const post=()=>POST(new Request(url,{method:'POST',headers,body:form}));
-  assert.equal((await get()).status,200);
-  assert.equal((await post()).status,200);
-  assert.equal((await (await get()).json()).answers.name,'Private draft');
-  assert.equal((await get(true)).status,403);
-  admin.ok=true;
-  assert.deepEqual((await (await get(true)).json()).answers,{});
-  admin.ok=false;
-  for(const [key,value] of [['coach_id','akash'],['status','pending_payment'],['status','cancelled'],['refund_status','refunded'],['razorpay_payment_id',null],['user_id','other']]){
-    const original=row[key];row[key]=value;
-    assert.equal((await get()).status,403);
-    assert.equal((await post()).status,403);
-    row[key]=original;
+  for(const status of ['confirmed','attended']){
+    db.tables.training_bookings[0].status=status;
+    for(const param of ['booking=trn_paid','purchase=trn_paid','booking=trn_paid&review=1']){
+      const url='https://example.com/api/member/diet-intake?'+param;
+      assert.equal((await GET(new Request(url,{headers}))).status,403);
+      assert.equal((await POST(new Request(url,{headers,method:'POST'}))).status,403);
+    }
   }
-  row.status='attended';
-  assert.equal((await get()).status,200);
-  row.user_id=null;
-  const user={id:'guest',email:'example@example.org',email_confirmed_at:''};
-  db.auth.getUser=async()=>({data:{user}});
-  assert.equal((await get()).status,403);
-  user.email_confirmed_at='verified';
-  assert.equal((await get()).status,200);
-  user.email='other@example.org';
-  assert.equal((await get()).status,403);
 });

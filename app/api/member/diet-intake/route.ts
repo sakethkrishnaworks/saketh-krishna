@@ -16,20 +16,18 @@ async function access(req:Request){
   const params=new URL(req.url).searchParams;
   const booking=params.get('booking');
   const purchase=params.get('purchase');
+  if(params.has('booking')&&params.has('purchase'))return memberError('Select only one record.');
   if(Boolean(booking)===Boolean(purchase)||(booking||purchase||'').length>512)
     return memberError('Select a paid booking or diet plan.');
   const review=params.has('review');
   if(review && (req.method!=='GET'||!(await requireAdmin(req)).ok))return memberError('Administrator access required.',403);
   let order:string|null=null;
   if(booking){
+    // Retain read-only admin access to previously submitted booking forms.
+    if(!review)return memberError('A paid diet plan is required.',403);
     const {data,error}=await db.from('training_bookings').select('*').eq('id',booking).maybeSingle();
     if(error)return unavailable();
-    const guest=data?.user_id===null && user.email_confirmed_at && user.email &&
-      data.client_email?.trim().toLowerCase()===user.email.trim().toLowerCase();
-    if(!data || (!review&&data.user_id!==user.id&&!guest) ||
-      !paidSakethBooking(data))
-      return memberError('Sign in with the account used for your paid Saketh booking.',403);
-    order=booking;
+    if(!data||!paidSakethBooking(data))return memberError('Booking unavailable.',403);
   }else{
     let query=db.from('purchases').select('id,razorpay_order_id').eq('id',purchase!).eq('product_kind','diet').eq('status','paid');
     if(!review) query=query.eq('user_id',user.id);
@@ -44,7 +42,7 @@ async function access(req:Request){
   const list=await bucket.list(path);
   if(list.error)return unavailable();
   const exists=(file:string)=>list.data.some(row=>row.name===file+'.json');
-  return {db,bucket,path,key,review,exists,order,booking};
+  return {db,bucket,path,key,review,exists,order};
 }
 
 export async function GET(req:Request){
@@ -129,7 +127,7 @@ export async function POST(req:Request){
     }
     await Promise.allSettled([
       bucket.remove([path+'/draft.json']),
-      notifyAdmins(db,{kind:ctx.booking?'nutrition':'diet',id:key,summary:ctx.booking?'Diet questionnaire submitted for Saketh. Open Coaching management · Bookings. Reference '+ctx.booking:'A diet questionnaire is ready in Coaching plans.'+(ctx.order?' Order '+ctx.order:'')})
+      notifyAdmins(db,{kind:'diet',id:key,summary:'A diet questionnaire is ready in Coaching plans.'+(ctx.order?' Order '+ctx.order:'')})
     ]);
     return json({submitted:true});
   }catch{return unavailable();}

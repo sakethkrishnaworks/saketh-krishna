@@ -58,7 +58,7 @@ import { authedFetch } from '../lib/api';
 import { useToast } from './ToastProvider';
 import { LoadingLabel, SkeletonRows } from './Skeleton';
 import TrainingCalendar from './TrainingCalendar';
-import {BookingDietIntake} from './DietIntake';
+import {LegacyBookingReview} from './DietIntake';
 import {BookingApplication} from './ApplicationsAdmin';
 
 interface TrainingAdminProps {
@@ -1266,7 +1266,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
                       </div>
 
                       {coach==='saketh' && booking.razorpayPaymentId && booking.refundStatus!=='refunded' &&
-                        ['confirmed','attended'].includes(booking.status) && <BookingDietIntake id={booking.id} admin/>}
+                        ['confirmed','attended'].includes(booking.status) && <LegacyBookingReview id={booking.id}/>}
                       {booking.packageId?.startsWith('ak-') && ['confirmed','attended'].includes(booking.status) &&
                         <BookingApplication booking={booking.id}/>}
                       <div className="mt-3 grid gap-x-6 gap-y-2 text-xs text-white/75 sm:grid-cols-2">

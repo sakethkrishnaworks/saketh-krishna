@@ -5,7 +5,6 @@ import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { formatTrainingDate, formatTrainingTime } from '../lib/training';
 import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MEMBER_CHECKIN_EVENT, MEMBER_CHECKIN_SAVED_EVENT, MemberConsultation, MemberDashboardData, moodLabel, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
-import {BookingDietIntake} from './DietIntake';
 import MemberProgress from './MemberProgress';
 import { LoadingLabel, Skeleton } from './Skeleton';
 
@@ -59,7 +58,6 @@ function ConsultationCard({ entry, today }: { entry: MemberConsultation; today: 
           {formatTrainingTime(entry.time)} IST · {formatTrainingDate(entry.date)}
         </p>
         <p className="member-consultation-note break-all">Reference · {entry.id}</p>
-        {entry.dietIntake&&<BookingDietIntake id={entry.id}/>}
         {canJoin ? (
           <a
             className="coaching-button member-consultation-join"
@@ -232,6 +230,12 @@ export default function MemberDashboard({ userId, onLogin, onNavigate }: { userI
               <Icon size={20} className="shrink-0 text-orange-300"/>{label}
             </button>)}
         </div>
+        {data.consultations?.some(c=>c.coachId==='saketh'&&c.status==='attended')&&
+          <section className="member-panel mb-6">
+            <h2 className="text-xl font-semibold">Diet plans with Saketh</h2>
+            <p className="my-3">Choose the plan you discussed with Saketh. Your questionnaire opens after payment. Already purchased? Open your questionnaire in My library.</p>
+            <button className="coaching-button" onClick={()=>onNavigate('coaching')}>Explore diet plans</button>
+          </section>}
         <MemberConsultations consultations={data.consultations ?? []} today={data.today} />
         {!member ? <section className="member-panel member-welcome"><CalendarDays size={30} /><h2>Coaching access</h2><p>Your coach activates daily check-ins and monthly progress photos after your consultation. You can use your library and contact support anytime.</p><div className="coaching-actions"><button className="coaching-button" onClick={() => onNavigate('training')}>Book a consultation</button><button className="coaching-button secondary" onClick={() => void refresh()} disabled={loading}>Check access again</button></div></section>
       : member.user_id === userId ? <>
