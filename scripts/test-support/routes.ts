@@ -35,13 +35,14 @@ export function database(seed: Record<string, any[]>) {
     tables, queries,
     auth: { getUser: async (token: string) => ({ data: { user: token === 'test-token' ? { id: 'buyer' } : null }, error: token !== 'test-token' ? { message: 'Invalid token' } : null }) },
     from(table: string) {
+      let skipExisting=false;
       let operation = 'select', values: any, columns = '*', single = false, conflict = 'id', limit = Infinity;
       const ordering: Array<{ key: string; ascending: boolean }> = [];
       const filters: Array<(row: any) => boolean> = [];
       const query: any = {
         select(value = '*') { columns = value; return query; },
         insert(value: any) { operation = 'insert'; values = value; return query; },
-        upsert(value: any, options?: { onConflict?: string }) { operation = 'upsert'; values = value; conflict = options?.onConflict || 'id'; return query; },
+        upsert(value: any, options?: { onConflict?: string; ignoreDuplicates?:boolean }) { skipExisting=!!options?.ignoreDuplicates;operation = 'upsert'; values = value; conflict = options?.onConflict || 'id'; return query; },
         update(value: any) { operation = 'update'; values = value; return query; },
         delete() { operation = 'delete'; return query; },
         is(key: string, value: null) { filters.push(row => row[key] === value); return query; },
@@ -66,7 +67,7 @@ export function database(seed: Record<string, any[]>) {
             if (operation === 'insert' || operation === 'upsert') {
               rows = (Array.isArray(values) ? values : [values]).map(value => {
                 const existing = operation === 'upsert' && tables[table].find(row => conflict.split(',').every(key => row[key] === value[key]));
-                if (existing) return Object.assign(existing, value);
+                if (existing) return skipExisting?existing:Object.assign(existing, value);
                 const row = { id: randomUUID(), created_at: new Date().toISOString(), ...value };
                 tables[table].push(row); return row;
               });

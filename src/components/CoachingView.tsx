@@ -1,6 +1,7 @@
 'use client';
 
-import { bestOffer, offerAmounts } from '../lib/promo';
+import {PlanOffer} from './PlanOffer';
+import { bestOffer, offerAmounts, seasonalPrice } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
 import React, { useState } from 'react';
 import {
@@ -63,6 +64,12 @@ export default function CoachingView({
 }: CoachingViewProps) {
   const { content: site, day } = useSiteContent();
   const offer = bestOffer(site.festivals, undefined, day);
+  const planPrice = (price:number) => {
+    const quote=seasonalPrice(price,offer);
+    return <span className="inline-flex max-w-full flex-col items-start gap-2">
+      <PlanOffer season={quote.season}/>₹{quote.price.toLocaleString('en-IN')}
+    </span>;
+  };
   const displayPrice = (price: number) => offer.valid ? (
     <span>₹{offerAmounts(price, offer.rate).total.toLocaleString('en-IN')} <s className="text-sm text-white/50">₹{price.toLocaleString('en-IN')}</s>
       <small className="block font-sans text-xs text-orange-200">{offer.label}</small>
@@ -165,12 +172,13 @@ export default function CoachingView({
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="font-serif text-xl leading-snug">{plan.title}</h3>
+                  <p className="mt-2 text-sm text-orange-200">Includes one free cookbook</p>
                   <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-white/45">
                     {plan.description}
                   </p>
                   <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
                     <span className="font-serif text-xl">
-                      {displayPrice(plan.price)}
+                      {planPrice(plan.price)}
                       <span className="ml-1 font-sans text-[9px] uppercase tracking-wider text-white/35">
                         / {plan.period}
                       </span>
@@ -218,6 +226,7 @@ export default function CoachingView({
                     )}
                   </div>
                   <h3 className="mt-5 font-serif text-2xl leading-tight">{tier.title}</h3>
+                  <p className="mt-2 text-sm text-orange-200">Includes one free cookbook</p>
                   <p className="mt-2 text-[11px] leading-relaxed text-white/45">{tier.description}</p>
 
                   <ul className="mt-5 space-y-2 border-t border-white/10 pt-5">
@@ -231,7 +240,7 @@ export default function CoachingView({
 
                   <div className="mt-auto pt-8">
                     <p className="font-serif text-3xl">
-                      {displayPrice(tier.price)}
+                      {planPrice(tier.price)}
                     </p>
                     <div className="mt-4 flex gap-2">
                       <button

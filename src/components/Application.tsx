@@ -1,24 +1,33 @@
+import {PlanOffer} from './PlanOffer';
+import {planOffer,seasonalPrice} from '../lib/promo';
 import {useState} from 'react';
 import {ArrowRight} from 'lucide-react';
 import type {TrainingPackage} from '../types';
-import {fields, plans, prices, questions} from '../lib/akApplication';
+import {fields, plans, prices, questions, strengthListPrice} from '../lib/akApplication';
 import {useSiteContent} from './SiteContentProvider';
 
 export function AkashPlans({onBook}:{onBook:(pkg:TrainingPackage)=>void}) {
-  const {content}=useSiteContent();
+  const {content,day}=useSiteContent();
+  const campaign=planOffer(content.festivals,day);
   const rates=prices(content.pages.Application);
   return <section className="p-5 md:p-7">
     <h2 className="font-serif text-3xl">Choose your plan</h2>
-    <p className="mt-2 mb-5 text-white/85">Only the ₹{rates.registration} registration fee is due today. Your preferred training schedule is separate from the introductory call.</p>
+    <p className="mt-2 mb-5 text-white/85">Only the ₹{rates.registration} registration fee is due today. Your preferred training schedule is separate from the introductory call. {campaign.valid && 'Seasonal prices apply to plans recommended during the offer.'}</p>
+    <p className="mb-4 text-sm font-medium text-orange-200">Choose a free cookbook with every training plan.</p>
     <div className="grid gap-4 sm:grid-cols-2">
       {(Object.keys(plans) as (keyof typeof plans)[]).map(key=>{
         const [name,description]=plans[key];
-        const price='₹'+Number(rates[key]).toLocaleString('en-IN');
+        const quote=seasonalPrice(Number(rates[key]),campaign);
+        const price='₹'+quote.price.toLocaleString('en-IN');
         return <button key={key} type="button" className="group flex flex-col items-start gap-3 rounded-xl border border-white/20 bg-[#151515] p-5 text-left hover:border-orange-400 focus-visible:outline-orange-300"
           onClick={()=>onBook({id:'ak-'+key,coachId:'akash',title:name+' · '+price,description,
             duration:'Introductory call',sessions:'1:1',format:'Video call',features:[],tagline:description})}>
+          <PlanOffer season={quote.season}/>
           <span className="text-xl font-semibold">{name}</span>
-          <strong className="text-3xl text-orange-300">{price}</strong>
+          <span className="flex flex-wrap items-baseline gap-2">
+            <strong className="text-3xl text-orange-300">{price}</strong>
+            {key==='strength1'&&Number(rates[key])<strengthListPrice&&<s className="text-white/75">₹10,000</s>}
+          </span>
           <span className="mb-3 text-white/85">{description}</span>
           <span className="mt-auto flex items-center gap-2 font-semibold text-orange-300">Apply for {name} <ArrowRight size={18}/></span>
         </button>;

@@ -1,3 +1,4 @@
+import {planOffer,seasonalPrice} from '../../../src/lib/promo';
 import {DEFAULT_DIET_PLANS} from '../../../src/lib/defaultDietPlans';
 import Razorpay from 'razorpay';
 import {createHash} from 'node:crypto';
@@ -26,12 +27,13 @@ async function catalog(db:SupabaseClient):Promise<Choice[]>{
     db.from('site_content').select('content').eq('key','site').maybeSingle()]);
   if(diet.error||site.error)throw Error();
   const dietPlans = diet.data.length ? diet.data : DEFAULT_DIET_PLANS;
+  const campaign=planOffer(site.data?.content?.festivals ?? []);
   const rates=prices(site.data?.content?.pages?.Application);
   return [
     ...dietPlans.filter(p=>Number(p.price)>0&&p.title).map(p=>({id:p.id,title:p.title,coach:'saketh' as const,
-      description:p.description||'',duration:p.period||'',price:Number(p.price)})),
+      description:p.description||'',duration:p.period||'',...seasonalPrice(Number(p.price),campaign)})),
     ...(Object.keys(plans) as (keyof typeof plans)[]).map(k=>({id:'ak-'+k,coach:'akash' as const,
-      title:plans[k][0],duration:plans[k][0].split(' · ')[1],description:plans[k][1],price:Number(rates[k])}))
+      title:plans[k][0],duration:plans[k][0].split(' · ')[1],description:plans[k][1],...seasonalPrice(Number(rates[k]),campaign)}))
   ];
 }
 function store(db:SupabaseClient){
@@ -131,7 +133,7 @@ export async function POST(req:Request){
       const choice=(await catalog(db)).find(p=>p.id===body.plan&&p.coach===coach(b));
       if(!choice||typeof body.message!=='string'||body.message.length>600)return memberError('Check the selected plan and note.');
       const applied=body.credit===true?credit(b):0;
-      if(choice.price!==body.price||body.applied!==applied||choice.price-applied<1)
+      if(choice.season?.label!==body.season || choice.price!==body.price||body.applied!==applied||choice.price-applied<1)
         return memberError('Check the current price and consultation credit.',409);
       const offer:Offer={...choice,credit:applied,message:body.message.trim(),sent:new Date().toISOString()};
       const saved=await write(folder+'/offer.json',offer);

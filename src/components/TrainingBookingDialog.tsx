@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {AkashQuestions} from './Application';
-import {parseApplication,prices} from '../lib/akApplication';
+import {parseApplication,applicationRates} from '../lib/akApplication';
 import ConsultationSteps from './ConsultationSteps';
 import { TrainingBooking, TrainingPackage, TrainingSlot } from '../types';
 import {
@@ -76,10 +76,10 @@ export default function TrainingBookingDialog({
   onChangePackage,
   onConfirmed,
 }: TrainingBookingDialogProps) {
-  const { content } = useSiteContent();
+  const { content,day } = useSiteContent();
   const coachId = normalizeCoachId(trainingPackage.coachId, 'akash');
   const isSaketh = coachId === 'saketh';
-  const rates=prices(content.pages.Application);
+  const rates=applicationRates(content.pages.Application,content.festivals,day);
   const fee=isSaketh ? content.consultationFee : Number(rates.registration);
   const [answers,setAnswers]=useState<Record<string,string>>({});
   const bookingTitle = consultationTitle(trainingPackage.title, serviceInterests, content.pages.Consultation);

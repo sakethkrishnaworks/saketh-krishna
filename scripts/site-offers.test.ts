@@ -1,6 +1,7 @@
+import {applicationRates} from '../src/lib/akApplication';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bestOffer, indiaDay, validFestival, offerAmounts } from '../src/lib/promo';
+import { bestOffer, planOffer, seasonalPrice, indiaDay, validFestival, offerAmounts } from '../src/lib/promo';
 import { clientStories, storyPhotos } from '../src/lib/clientStories';
 import { loadRoute } from './test-support/routes';
 
@@ -81,4 +82,17 @@ test('campaign durations are inclusive across calendar boundaries', () => {
   assert.equal(schedule('2028-02-28', 2).end, '2028-02-29');
   assert.equal(schedule('', 5).end, '');
   assert.equal(schedule('2027-12-31', 0).end, '');
+});
+
+test('plan tags respect the selected campaign, quote dates and fixed registration fee',()=>{
+  const sale={...offer,name:'New Year Offer',includePlans:true,percent:20};
+  const campaigns=[sale,{...offer,percent:40}];
+  const active=planOffer(campaigns,offer.start);
+  assert.equal(seasonalPrice(1000,active).season?.label,'New Year Offer');
+  assert.equal(seasonalPrice(1000,active).price,800);
+  assert.equal(applicationRates(undefined,campaigns,offer.start).registration,'299');
+  assert.equal(applicationRates(undefined,campaigns,offer.start).pro3,'12799.2');
+  assert.equal(planOffer(campaigns,'2026-12-26').valid,false);
+  assert.equal(planOffer([{...sale,enabled:false}],offer.start).valid,false);
+  assert.equal(planOffer([offer],offer.start).valid,false);
 });

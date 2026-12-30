@@ -1,4 +1,5 @@
 'use client';
+import {PlanOffer} from './PlanOffer';
 import {useEffect,useState} from 'react';
 import {ArrowRight,RefreshCw,LockKeyhole} from 'lucide-react';
 import {memberRequest} from '../lib/memberApi';
@@ -42,7 +43,7 @@ function Recommend({row,choices,refresh}:{row:Journey;choices:Choice[];refresh:(
     e.preventDefault();if(!plan||busy)return;
     setBusy(true);fail('');
     try{
-      const result=await post<{email:boolean}>('/api/coaching',{action:'recommend',id:row.id,plan:selected,message,credit:apply,applied,price:plan.price});
+      const result=await post<{email:boolean}>('/api/coaching',{action:'recommend',id:row.id,plan:selected,message,credit:apply,applied,price:plan.price,season:plan.season?.label});
       if(!result.email)fail('Published in the dashboard. Email delivery could not be confirmed.');
       else refresh();
     }catch(err){fail((err as Error).message);setBusy(false);}
@@ -52,6 +53,7 @@ function Recommend({row,choices,refresh}:{row:Journey;choices:Choice[];refresh:(
       {options.map(p=><option key={p.id} value={p.id}>{p.title} · {money(p.price)}</option>)}
     </select></label>
     {plan&&<>
+      <PlanOffer season={plan.season}/>
       <p>{plan.duration} · {plan.description}</p>
       <label>Note for the client<textarea maxLength={600} placeholder="Explain why this plan fits their routine and what happens next." value={message} onChange={e=>setMessage(e.target.value)}/></label>
       {row.credit>0&&<label className={s.check}><input type="checkbox" checked={apply} onChange={e=>toggle(e.target.checked)}/> Apply {money(row.credit)} consultation credit. I’ve checked it hasn’t already been used.</label>}
@@ -115,7 +117,9 @@ function JourneyRow({row,today,choices,refresh,admin,onSetup,onPaid}:Props&{row:
       <ol aria-label="Programme milestones"  className={s.flow}>{steps.map(([label,done])=><li key={label} data-done={done}>{done?'✓ ':'○ '}{label}</li>)}</ol>
       <div className={s.notice} role="status">{next}</div>
       {offer&&<>
+        <PlanOffer season={offer.season}/>
         <div><h3>{offer.title}</h3><p>{offer.duration&&!offer.title.includes(offer.duration)?offer.duration+' · ':''}{offer.description}</p>{offer.message&&<p className="mt-3 whitespace-pre-wrap">{offer.message}</p>}</div>
+        <p>Includes your choice of one free cookbook in My Library after payment.</p>
         <Metrics items={[[ 'Plan fee',money(offer.price)],['Credit applied',money(offer.credit)],[row.paid?'Paid':'Amount due',money(offer.price-offer.credit)]]}/>
         <small>Recommended {date(offer.sent)}{row.paid&&' · Paid '+date(row.paid)}{row.order&&' · '+row.order}</small>
       </>}
@@ -131,6 +135,7 @@ function JourneyRow({row,today,choices,refresh,admin,onSetup,onPaid}:Props&{row:
           {stage==='intake'&&<button className={primary} onClick={()=>onPaid?.(row.order!,true)}>Open questionnaire</button>}
           {row.member&&<a className={s.link} href={diet?'/account/nutrition':'/account/workouts'}>{diet?'Nutrition':'Workouts'}</a>}
           <a className={s.link} href="/account/messages">Message coach</a>
+          {row.paid&&<a className={s.link} href="/account/library">Free cookbook · My Library</a>}
           {row.paid&&<a className={s.link} href="/account/billing">Payment history</a>}
         </>}
       </div>

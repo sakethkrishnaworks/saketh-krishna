@@ -675,7 +675,7 @@ function AppContent() {
   const visitor = isAdmin ? null : user;
   const owned = new Set(purchases.flatMap(row => {
     const id = row.cookbook_id || row.product_id;
-    return visitor && row.user_id === visitor.id && row.status === 'paid' && row.product_kind === 'cookbook' && id
+    return visitor && row.user_id === visitor.id && row.status === 'paid' && (row.product_kind === 'cookbook' || row.cookbook_id) && id
       ? [id, ...(BUNDLE_CONTENTS[id] ?? [])] : [];
   }));
   const login = isAdmin ? previewNotice : handleLogin;
@@ -703,17 +703,12 @@ function AppContent() {
         {page === 'confirmation' && <ConsultationConfirmation booking={receipt} navigate={navigate} signedIn={Boolean(visitor)}/>}
         {page === 'training' && (
           <ConsultationView
-            onNavigate={navigate}
             dietPlans={dietPlans}
-            coachingPlans={coachingPlans}
-            consultations={consultations}
-            courses={courses}
             onConfirmed={booking=>{
               try { sessionStorage.setItem('fitkaizen:last-consultation',booking.id); } catch { /* Optional refresh recovery. */ }
               setReceipt(booking);
               navigate('confirmation');
             }}
-            onAddToCart={add}
             userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
             userEmail={visitor?.email || ''}
             isDemo={catalogSource === 'sample'}
@@ -783,7 +778,7 @@ function AppContent() {
               <button className="coaching-button" onClick={() => { sessionStorage.setItem('saketh_auth_return_tab', 'billing'); login(); }}>Sign in with Google</button>
             </div> : isPurchasesLoading ? <ContentSkeleton label="Loading payments"/> :
             <Billing key={visitor.id} email={visitor.email} purchases={purchases.filter(row => row.user_id === visitor.id)} navigate={navigate}/> :
-            <PurchaseLibraryView key={visitor?.id}
+            <PurchaseLibraryView refresh={()=>refreshPurchases()} key={visitor?.id}
               purchases={purchases.filter(row => row.user_id === visitor?.id && row.status === 'paid')}
               cookbooks={cookbooks} isSignedIn={Boolean(visitor)} isLoading={isPurchasesLoading}
               onLogin={() => { sessionStorage.setItem('saketh_auth_return_tab', 'library'); login(); }}

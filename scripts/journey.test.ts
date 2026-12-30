@@ -9,8 +9,13 @@ process.env.RAZORPAY_TEST_KEY_ID='rzp_test_isolated';
 process.env.RAZORPAY_TEST_KEY_SECRET='isolated';
 process.env.RESEND_API_KEY='test-only';
 process.env.ADMIN_NOTIFICATION_EMAIL='staff@example.org';
-for(const coach of ['saketh','akash']){
-  test(coach+' follow-up • attendance → quote → verified payment → intake where needed → activation → programme',async()=>{
+const cases=[
+  ['saketh','custom-diet-plan',3999],['saketh','student-budget',2999],
+  ['akash','ak-strength1',7999],['akash','ak-pro3',15999],['akash','ak-elite6',24999],
+  ['akash','ak-premium3',24999],['akash','ak-premium6',49000]
+] as const;
+for(const [coach,plan,price] of cases){
+  test(coach+' '+plan+' follow-up • attendance → quote → verified payment → intake where needed → activation → programme',async()=>{
     const id='trn_examplebooking';
     const email='buyer@example.org';
     const db:any=database({training_bookings:[{id,client_name:'Example',client_email:email,session_date:'2026-01-01',
@@ -29,7 +34,7 @@ for(const coach of ['saketh','akash']){
     const admin={ok:false,userId:'staff'};
     const deliveries=new Set<string>();
     const gateway=paymentGateway();
-    const fixtures={db,gateway,admin,send:async(_message:any,opts:any)=>{deliveries.add(opts.idempotencyKey);return {error:null};}};
+    const fixtures={db,gateway,admin,drive:{},send:async(_message:any,opts:any)=>{deliveries.add(opts.idempotencyKey);return {error:null};}};
     const route=await loadRoute('app/api/coaching/route.ts',fixtures);
     const verify=await loadRoute('app/api/verify-payment/route.ts',fixtures);
     const activate=await loadRoute('app/api/admin/members/route.ts',fixtures);
@@ -38,7 +43,7 @@ for(const coach of ['saketh','akash']){
     const post=(body:object)=>new Request(url,{method:'POST',headers,body:JSON.stringify(body)});
     const rows=async()=> (await (await route.GET(new Request(url,{headers}))).json()).rows;
     const diet=coach==='saketh';
-    const plan=diet?'diet123':'ak-pro3',price=diet?5000:15999;
+
     const send=(changes={})=>route.POST(post({action:'recommend',id,plan,price,credit:true,applied:299,message:'Welcome',...changes}));
     assert.equal((await route.GET(new Request(url+'?admin=1',{headers}))).status,403);
     assert.equal((await send()).status,403);
@@ -50,18 +55,25 @@ for(const coach of ['saketh','akash']){
     if(diet){
       db.tables.dietplans=[];
       const defaults=await choices();
-      assert.equal(defaults.length,14);
+      assert.equal(defaults.length,2);
       assert.equal(defaults.find((p:any)=>p.id==='custom-diet-plan').price,3999);
       assert.equal((await send({plan:'custom-diet-plan',price:1})).status,409);
-      db.tables.dietplans=[{id:'diet123',price:5000,title:'Custom diet',period:'3 months'}];
+
     }
     assert.equal((await send({price:1})).status,409);
     assert.equal((await send({plan:diet?'ak-pro3':'diet123'})).status,400);
-    assert.equal((await send()).status,200);
+    const campaign={name:'Pongal',percent:20,enabled:true,includePlans:true,start:'2025-01-01',end:'2099-01-01'};
+    db.tables.site_content=[{key:'site',content:{festivals:[campaign]}}];
+    const discounted=price*80/100;
+    assert.equal((await send()).status,409);
+    assert.equal((await send({price:discounted,season:'Pongal Offer'})).status,200);
+    campaign.enabled=false; // Existing recommendations retain their published amounts.
     assert.equal((await send()).status,409);
     const today='2026-01-03';
     const [row]=await rows();
     assert.equal(phase(row,today),'offer');
+    assert.equal(row.offer.season.original,price);
+    assert.equal(row.offer.season.percent,20);
     const setup=()=>activate.POST(post({consultationId:id,email,startsOn:today,programTitle:'Coaching'}));
     assert.equal((await setup()).status,409);
     const checkout=()=>route.POST(post({action:'checkout',id,sent:row.offer.sent,amount:1}));
@@ -69,7 +81,7 @@ for(const coach of ['saketh','akash']){
     assert.equal((await checkout()).status,403);
     db.tables.training_bookings[0].user_id='buyer';
     const order=await (await checkout()).json();
-    assert.equal(order.amount,(price-299)*100);
+    assert.equal(order.amount,Math.round((discounted-299)*100));
     assert.equal((await (await checkout()).json()).order_id,order.order_id);
     const payment=gateway.capture(order.order_id);
     const signature=createHmac('sha256','isolated').update(order.order_id+'|'+payment).digest('hex');
@@ -79,7 +91,41 @@ for(const coach of ['saketh','akash']){
     assert.equal((await checkout()).status,409);
     assert.equal(db.tables.purchases.length,1);
     assert.equal(db.tables.purchases[0].title,row.offer.title);
-    assert.equal(journeyTotals(await rows(),today).net,price-299);
+    assert.equal(journeyTotals(await rows(),today).net,discounted-299);
+    const pdf=await loadRoute('app/api/cookbook-pdf/route.ts',fixtures);
+    const open=(book:string)=>{
+      const nextUrl=new URL('https://example.org/api/cookbook-pdf?cookbookId='+book);
+      return pdf.GET(Object.assign(new Request(nextUrl,{headers}),{nextUrl}));
+    };
+    const claimRoute=await loadRoute('app/api/member/plan-book/route.ts',fixtures);
+    const books=['book-1798187232003','book-1798529628185'];
+    db.tables.cookbooks=books.map(id=>({id,pdfurl:'private-cookbook://'+id+'/'+'a'.repeat(64)+'.pdf'}));
+    const purchase=db.tables.purchases[0].id;
+    const claim=(book:string,id=purchase)=>claimRoute.POST(post({purchase:id,book}));
+    for(const selected of books){
+      assert.equal((await open(selected)).status,403);
+      assert.equal((await claim('other')).status,400);
+      assert.equal((await claim(selected,'unowned')).status,403);
+      assert.equal((await claim(selected)).status,200);
+      assert.equal((await callback()).status,200);
+      assert.equal((await claim(selected)).status,200);
+      assert.equal((await claim(books.find(b=>b!==selected)!)).status,409);
+      assert.equal(db.tables.purchases[0].cookbook_id,selected);
+      const savedFetch=globalThis.fetch;
+      try{
+        process.env.SUPABASE_SERVICE_ROLE_KEY='mock';
+        process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.org';
+        globalThis.fetch=async()=>new Response('%PDF-1.4',{headers:{'content-type':'application/pdf'}});
+        assert.equal((await open(selected)).status,200);
+        assert.equal((await open(books.find(b=>b!==selected)!)).status,403);
+        db.tables.purchases[0].status='refunded';
+        assert.equal((await open(selected)).status,403);
+        assert.equal((await claim(selected)).status,403);
+        db.tables.purchases[0].status='paid';
+      }finally{globalThis.fetch=savedFetch;}
+      assert.equal(db.tables.purchases.length,1);
+      if(selected===books[0])db.tables.purchases[0].cookbook_id=null; // Reset this isolated fixture to exercise the other title.
+    }
     if(diet){
       assert.equal(phase((await rows())[0],today),'intake');
       assert.equal((await setup()).status,409);

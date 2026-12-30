@@ -30,6 +30,7 @@ export const MIN_PAISE = 100;
 export const CURRENCY = 'INR';
 
 export interface Festival {
+  includePlans?: boolean;
   preset?: string;
   days?: number;
   name: string;
@@ -68,4 +69,17 @@ export function offerAmounts(subtotal: number, rate: number) {
   const base = rupeesToPaise(subtotal);
   const saving = Math.min(Math.round(base * Math.round(rate * 100) / 100), Math.max(0, base - MIN_PAISE));
   return { discount: paiseToRupees(saving), total: paiseToRupees(base - saving) };
+}
+
+// Registration fees stay separate. Only newly issued quotes use this campaign.
+export function planOffer(festivals: Festival[], day = indiaDay()) {
+  return bestOffer(Array.isArray(festivals) ? festivals.filter(f => f?.includePlans === true) : [], undefined, day);
+}
+
+export function seasonalPrice(price: number, offer: ReturnType<typeof bestOffer>) {
+  const {total, discount} = offerAmounts(price, offer.rate);
+  if (!offer.festival || discount <= 0) return {price, season: undefined};
+  const name = offer.festival.trim();
+  const label = /\boffer\b/i.test(name) ? name : name + ' Offer';
+  return {price: total, season: {label, percent: Math.round(offer.rate * 100), original: price}};
 }

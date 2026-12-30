@@ -1,5 +1,5 @@
 export type Coach='saketh'|'akash';
-export type Choice={id:string;coach:Coach;title:string;duration:string;description:string;price:number};
+export type Choice={id:string;coach:Coach;title:string;duration:string;description:string;price:number;season?:{label:string;percent:number;original:number}};
 export type Offer=Choice & {credit:number;message:string;sent:string};
 export type Journey={
   id:string;client:string;coach:Coach;date:string;interest:string;credit:number;offer?:Offer;

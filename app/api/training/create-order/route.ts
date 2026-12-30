@@ -1,6 +1,6 @@
 import { paymentKeys } from '../../../../src/lib/razorpayServer';
-import { consultationTitle, parseServices } from '../../../../src/lib/sakethServices';
-import { parseApplication, prices, plans } from '../../../../src/lib/akApplication';
+import { consultationTitle, parseServices, dietInterest } from '../../../../src/lib/sakethServices';
+import { parseApplication, applicationRates, plans } from '../../../../src/lib/akApplication';
 import { validFee } from '../../../../src/lib/consultation';
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -92,7 +92,10 @@ export async function POST(request: NextRequest) {
     return fail('Please choose a valid coach calendar.');
   }
   const coachId: CoachId = isCoachId(suppliedCoachId) ? suppliedCoachId : 'akash';
-  const interests = parseServices(body.serviceInterests);
+  const customPlans = Array.isArray(body.serviceInterests) && body.serviceInterests.some(id=>typeof id==='string'&&id.startsWith('plan:'));
+  const catalog = customPlans ? await supabase.from('dietplans').select('id,title') : null;
+  if(catalog?.error)return fail('Unable to verify your selection. Please retry.',503);
+  const interests = parseServices(body.serviceInterests,(catalog?.data??[]).map(dietInterest));
   if (!interests || (coachId !== 'saketh' && interests.length)) {
     return fail('Please choose valid services for this coach.');
   }
@@ -142,7 +145,7 @@ export async function POST(request: NextRequest) {
   const { data: settings, error: settingsError } = await supabase
     .from('site_content').select('content').eq('key', 'site').maybeSingle();
   if (settingsError) return fail('Unable to check the current consultation fee. Please retry.', 503);
-  const rates=prices(settings?.content?.pages?.Application);
+  const rates=applicationRates(settings?.content?.pages?.Application,settings?.content?.festivals ?? []);
   const fee = isApplication ? Number(rates.registration) : settings?.content?.consultationFee ?? TRAINING_DEPOSIT;
   if (!validFee(fee)) return fail('Consultation pricing is unavailable.', 503);
   if ((body.expectedFee ?? TRAINING_DEPOSIT) !== fee) {

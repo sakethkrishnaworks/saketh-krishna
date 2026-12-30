@@ -9,7 +9,7 @@ const form={name:'Test',phone:'9999999999',email:'test@example.com',location:'Ch
   ...Object.fromEntries(Object.entries(questions).map(([key,values])=>[key,values[1]]))};
 
 test('AK application matches brochure prices and validates choices',()=>{
-  for(const [plan,price] of Object.entries({pro3:'15999',elite6:'24999',premium3:'24999',premium6:'49000'}))
+  for(const [plan,price] of Object.entries({strength1:'7999',pro3:'15999',elite6:'24999',premium3:'24999',premium6:'49000'}))
     assert.equal(parseApplication({...form,plan})?.price,price);
   for(const bad of [{time:'10:00 PM'},{consent:''},{goal:''},{weight:'-5'},{plan:'fake'}])
     assert.equal(parseApplication({...form,...bad}),null);

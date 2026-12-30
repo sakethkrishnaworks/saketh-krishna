@@ -1,5 +1,7 @@
 'use client';
 
+import {PlanBookChoice} from './PlanBookChoice';
+import {isPlan} from '../lib/planBooks';
 import { useCallback, useState } from 'react';
 import { BookOpen, ArrowRight } from 'lucide-react';
 import { Cookbook, PurchaseRecord } from '../types';
@@ -9,6 +11,7 @@ import SmartImage from './SmartImage';
 import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface PurchaseLibraryViewProps {
+  refresh:()=>Promise<unknown>;
   purchases: PurchaseRecord[];
   cookbooks: Cookbook[];
   isSignedIn: boolean;
@@ -18,7 +21,7 @@ interface PurchaseLibraryViewProps {
 }
 
 export default function PurchaseLibraryView({
-  purchases,
+  purchases,refresh,
   cookbooks,
   isSignedIn,
   isLoading = false,
@@ -26,6 +29,7 @@ export default function PurchaseLibraryView({
   onBrowseCookbooks,
 }: PurchaseLibraryViewProps) {
   const [readerTarget, setReaderTarget] = useState<{ purchase: PurchaseRecord; cookbookId: string; title: string } | null>(null);
+  const owned=new Set(purchases.flatMap(p=>p.cookbook_id?[p.cookbook_id,...(BUNDLE_CONTENTS[p.cookbook_id]??[])]:[]));
   const closeReader = useCallback(() => setReaderTarget(null), []);
   const activeTarget = readerTarget && purchases.some((purchase) => purchase.id === readerTarget.purchase.id)
     ? readerTarget
@@ -172,13 +176,15 @@ export default function PurchaseLibraryView({
                             </button>
                           ))
                         ) : (
-                          <span className="text-xs font-sans text-white/85 italic">
+                          isPlan(kind)?null:<span className="text-xs font-sans text-white/85 italic">
                             {kind === 'cookbook' ? 'PDF coming soon' : 'Show this entry at your session'}
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
+                  {isPlan(kind)&&purchase.razorpay_payment_id&&<PlanBookChoice plan={purchase} books={cookbooks} owned={owned} refresh={refresh}
+                    read={(cookbookId,title)=>setReaderTarget({purchase,cookbookId,title})}/>}
                 </div>
               );
             })}

@@ -1,4 +1,5 @@
-export const defaultPrices = { pro3:'15999', elite6:'24999', premium3:'24999', premium6:'49000', registration:'299' };
+import {planOffer, seasonalPrice, type Festival} from './promo';
+export const defaultPrices = { strength1:'7999', pro3:'15999', elite6:'24999', premium3:'24999', premium6:'49000', registration:'299' };
 export function prices(raw?: Partial<typeof defaultPrices>) {
   const result = {...defaultPrices};
   for (const key of Object.keys(result) as (keyof typeof result)[]) {
@@ -7,7 +8,9 @@ export function prices(raw?: Partial<typeof defaultPrices>) {
   }
   return result;
 }
+export const strengthListPrice = 10000;
 export const plans = {
+  strength1:['Strength & Conditioning · 1 month','A month of structured strength training and conditioning with Akash.'],
   pro3:['Pro · 3 months','One weekly check-in to discuss progress, challenges and questions.'],
   elite6:['Elite · 6 months','Two weekly check-ins for more frequent progress reviews and guidance.'],
   premium3:['Premium · 3 months','4–5 live one-on-one sessions per week with personalised coaching.'],
@@ -43,3 +46,12 @@ export function parseApplication(input:Record<string,unknown>, rates=defaultPric
   return {answers,plan:plans[key][0],price:rates[key],fee:rates.registration,consent:true};
 }
 export type Registration = NonNullable<ReturnType<typeof parseApplication>> & {userId:string;orderId:string;paymentId:string;date:string};
+
+export function applicationRates(raw: Partial<typeof defaultPrices> | undefined, festivals: Festival[], day?: string) {
+  const rates = prices(raw);
+  const offer = planOffer(festivals, day);
+  for (const key of Object.keys(plans) as (keyof typeof plans)[]) {
+    rates[key] = String(seasonalPrice(Number(rates[key]), offer).price);
+  }
+  return rates;
+}

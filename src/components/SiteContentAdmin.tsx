@@ -808,7 +808,7 @@ export default function SiteContentAdmin({ isDemo, coachingPricing }: SiteConten
                   <SectionHeader eyebrow="Store promotions" title="Festival discounts">
                     <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
                       Choose a start date in India time. The first day counts toward the duration.
-                      Publish content to save changes. The best single offer applies worldwide to cart purchases, excluding trainer bookings. Minimum payment ₹1.
+                      Publish content to save changes. The best single offer applies worldwide to cart purchases, excluding registration fees. Enable recommended plans to show the offer tag on both coaches’ cards and apply the discount to new quotes before consultation credit. Sent quotes keep their price. Minimum payment ₹1.
                     </p>
                   </SectionHeader>
                   <div className="flex flex-wrap gap-3">
@@ -852,6 +852,8 @@ export default function SiteContentAdmin({ isDemo, coachingPricing }: SiteConten
                               onChange={end => patch({ end, days: undefined })} />
                             <label><input type="checkbox" disabled={isDemo} checked={offer.enabled}
                               onChange={event => patch({enabled:event.target.checked})} /> Enable offer</label>
+                            <label><input type="checkbox" disabled={isDemo} checked={offer.includePlans === true}
+                              onChange={event => patch({includePlans:event.target.checked})} /> Include recommended plans</label>
                             {offer.enabled && !validFestival(offer) && <span className="text-orange-200">Check the name, percentage and dates before publishing.</span>}
                             <button type="button" className="text-orange-200 underline underline-offset-4 motion-reduce:hidden"
                               onClick={() => setPreview(previous => ({ name: offer.name || 'Festival', sequence: previous.sequence + 1 }))}>

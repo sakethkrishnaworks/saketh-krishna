@@ -1,4 +1,11 @@
+import {foodServices} from './defaultDietPlans';
+
 export const serviceTitles = {
+  'custom-diet-plan':'Custom Diet Plan',
+  'student-budget':'Student Diet Plan',
+  'meal-prep':foodServices[0].title,
+  recipes:foodServices[1].title,
+  restaurant:foodServices[2].title,
   diet: 'Diet plans',
   coaching: 'Ongoing nutrition coaching',
   sessions: 'Individual nutrition and cooking sessions',
@@ -6,13 +13,18 @@ export const serviceTitles = {
   business: 'Restaurant and recipe consulting',
 };
 
-export type ServiceId = keyof typeof serviceTitles;
+export type ServiceId = keyof typeof serviceTitles | `plan:${string}`;
+export function dietInterest(plan:{id:string;title:string}):ServiceId{
+  if(plan.id==='custom-diet-plan'||plan.id==='student-budget')return plan.id;
+  return `plan:${plan.title.trim()}`;
+}
 export const serviceIds = Object.keys(serviceTitles) as ServiceId[];
 
-export function parseServices(value: unknown): ServiceId[] | null {
+export function parseServices(value: unknown, plans:ServiceId[]=[]): ServiceId[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > serviceIds.length) return null;
-  const selected = serviceIds.filter(id => value.includes(id));
+  const allowed = [...new Set([...serviceIds,...plans])];
+  if (!Array.isArray(value) || value.length > allowed.length) return null;
+  const selected = allowed.filter(id => value.includes(id));
   return selected.length === value.length ? selected : null;
 }
 
@@ -25,8 +37,10 @@ const keys = {
 
 export function serviceNames(services: ServiceId[], copy?: Record<string, unknown>) {
   return services.map(id => {
-    const label = copy?.[keys[id]];
-    return typeof label === 'string' && label.trim() ? label.trim() : serviceTitles[id];
+    if(id.startsWith('plan:'))return id.slice(5);
+    if (!(id in keys)) return serviceTitles[id as keyof typeof serviceTitles];
+    const label = copy?.[keys[id as keyof typeof keys]];
+    return typeof label === 'string' && label.trim() ? label.trim() : serviceTitles[id as keyof typeof serviceTitles];
   });
 }
 

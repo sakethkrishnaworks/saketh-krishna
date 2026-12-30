@@ -137,10 +137,10 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
     purchased_at: new Date(payment.created_at * 1000).toISOString(),
   }));
 
-  const { data: recordedRows, error: insertError } = await supabase
-    .from('purchases')
-    .upsert(rows, { onConflict: 'id' })
-    .select('id');
+  // Replayed callbacks must never reset an included cookbook or revive a refunded purchase.
+  const {error:insertError}=await supabase.from('purchases').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
+  const {data:recordedRows}=await supabase.from('purchases').select('id').eq('user_id',userId)
+    .eq('razorpay_order_id',orderId).eq('razorpay_payment_id',paymentId).eq('status','paid').in('id',rows.map(row=>row.id));
 
   const recordedIds = new Set((recordedRows ?? []).map((row) => row.id));
   if (insertError || rows.some((row) => !recordedIds.has(row.id))) {
@@ -155,7 +155,7 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
         const account=await supabase.auth.admin.getUserById(userId);
         const email=account.data?.user?.email;
         if(email)await coachingUpdate(email,'Payment confirmed · '+items[0].title,
-          'We received ₹'+amount/100+'. '+(diet?'Complete your private diet questionnaire in My training.':'Your coach will set up your programme. Track progress in My training.'),orderId);
+          'We received ₹'+amount/100+'. Choose your free cookbook in My Library. '+(diet?'Complete your private diet questionnaire in My training.':'Your coach will set up your programme. Track progress in My training.'),orderId);
       })()
     ]);
   }
