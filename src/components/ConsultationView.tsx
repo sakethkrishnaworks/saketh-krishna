@@ -157,6 +157,7 @@ function SakethPanel({
       <section className="border-t border-white/10 p-5 md:p-7">
         <h3 className="font-serif text-2xl">{copy.servicesHeading}</h3>
         <p className="mt-2 text-sm leading-6 text-white/85">{copy.servicesNote}</p>
+        <p className="mt-3 rounded-lg border border-orange-400/25 bg-orange-400/5 p-4 text-sm leading-6 text-orange-100">Your private diet questionnaire opens after booking payment. You can also find it under My training with your booking email.</p>
         <div className="mt-3 flex items-center justify-between border-b border-white/15">
           <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-semibold">
             <input type="checkbox" className="size-5 accent-orange-400" checked={allSelected}

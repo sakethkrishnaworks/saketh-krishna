@@ -5,6 +5,7 @@ import { ActiveTab } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { formatTrainingDate, formatTrainingTime } from '../lib/training';
 import { canLogProgress, MAX_PROGRESS_PHOTO_BYTES, MEMBER_CHECKIN_EVENT, MEMBER_CHECKIN_SAVED_EVENT, MemberConsultation, MemberDashboardData, moodLabel, photoMonth, ProgressPhoto, WeightEntry } from '../lib/memberProgress';
+import {BookingDietIntake} from './DietIntake';
 import MemberProgress from './MemberProgress';
 import { LoadingLabel, Skeleton } from './Skeleton';
 
@@ -58,6 +59,7 @@ function ConsultationCard({ entry, today }: { entry: MemberConsultation; today: 
           {formatTrainingTime(entry.time)} IST · {formatTrainingDate(entry.date)}
         </p>
         <p className="member-consultation-note break-all">Reference · {entry.id}</p>
+        {entry.dietIntake&&<BookingDietIntake id={entry.id}/>}
         {canJoin ? (
           <a
             className="coaching-button member-consultation-join"

@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {useEffect,useRef,useState} from 'react';
 import {CheckCircle,LockKeyhole,X} from 'lucide-react';
 import {sections,photos,visible,validateSection,type Field,type Answers} from '../lib/dietIntake';
@@ -8,7 +9,7 @@ import {Skeleton} from './Skeleton';
 type RecordData={answers:Answers;step:number;submitted:boolean;date?:string;images?:Record<string,string>};
 const button='rounded-xl bg-orange-400 px-5 py-3 font-semibold text-black disabled:opacity-50';
 const input='mt-2 block w-full min-w-0 rounded-lg border border-white/25 bg-black p-3 text-base text-white focus:border-orange-400';
-const endpoint=(id:string,admin:boolean)=>'/api/member/diet-intake?purchase='+encodeURIComponent(id)+(admin?'&review=1':'');
+const endpoint=(id:string,admin:boolean,booking:boolean)=>'/api/member/diet-intake?'+(booking?'booking':'purchase')+'='+encodeURIComponent(id)+(admin?'&review=1':'');
 
 // Keep all three files within the serverless request limit, retaining the full frame.
 async function prepare(file:File){
@@ -68,7 +69,15 @@ function Review({record}:{record:RecordData}){
   </div>;
 }
 
-function IntakeDialog({plan,admin,close}:{plan:PurchaseRecord;admin:boolean;close:()=>void}){
+export function BookingDietIntake({id,admin=false,autoOpen=false}:{id:string;admin?:boolean;autoOpen?:boolean}){
+  const [open,setOpen]=useState(autoOpen);
+  return <div className="my-4">
+    <button type="button" className={button} onClick={()=>setOpen(true)}>{admin?'Review diet questionnaire':'Open diet questionnaire'}</button>
+    {open&&<IntakeDialog booking plan={{id,title:'Nutrition coaching'}} admin={admin} close={()=>setOpen(false)}/>}
+  </div>;
+}
+
+function IntakeDialog({plan,admin,close,booking=false}:{booking?:boolean;plan:Pick<PurchaseRecord,'id'|'title'>;admin:boolean;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   const errorRef=useRef<HTMLParagraphElement>(null);
   const [record,load]=useState<RecordData>();
@@ -78,7 +87,7 @@ function IntakeDialog({plan,admin,close}:{plan:PurchaseRecord;admin:boolean;clos
   const [error,fail]=useState('');
   const [consent,agree]=useState(false);
   const [files,choose]=useState<Record<string,File>>({});
-  const url=endpoint(plan.id,admin);
+  const url=endpoint(plan.id,admin,booking);
   const last=step===sections.length-1;
   const section=sections[step];
   useEffect(()=>{
@@ -122,7 +131,7 @@ function IntakeDialog({plan,admin,close}:{plan:PurchaseRecord;admin:boolean;clos
     }catch(e){fail(e instanceof Error?e.message:'Unable to save. Please retry.');}
     finally{setBusy(false);}
   }
-  return <dialog ref={ref} aria-labelledby="diet-title" onCancel={e=>{e.preventDefault();if(!busy)close();}}
+  return createPortal(<dialog ref={ref} aria-labelledby="diet-title" onCancel={e=>{e.preventDefault();if(!busy)close();}}
     className="m-auto max-h-[92dvh] w-[min(94vw,42rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#141414] font-sans text-base text-white backdrop:bg-black/85">
     <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/15 bg-[#141414] p-5">
       <div><p className="text-sm font-semibold text-orange-300">Saketh · {plan.title}</p>
@@ -140,7 +149,7 @@ function IntakeDialog({plan,admin,close}:{plan:PurchaseRecord;admin:boolean;clos
           <h3 className="text-2xl font-semibold">{section.title}</h3></div>
         {step===0&&<div className="rounded-xl bg-white/5 p-4 text-sm leading-6">
           <p className="flex items-center gap-2 font-semibold text-orange-200"><LockKeyhole size={16}/> Payment confirmed</p>
-          <p>Each completed section saves privately. Return through My Library. Enter “None” where a question doesn’t apply.</p>
+          <p>Each completed section saves privately. Return through {booking?'My training':'My Library'}. Enter “None” where a question doesn’t apply.</p>
           <label className="mt-3 flex gap-3"><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)} className="mt-1 size-5 shrink-0 accent-orange-500"/>
           I agree to Fit Kaizen saving my health and lifestyle details privately and sharing my submitted answers and photos with the coaching team for diet planning and progress assessment.</label>
         </div>}
@@ -158,7 +167,7 @@ function IntakeDialog({plan,admin,close}:{plan:PurchaseRecord;admin:boolean;clos
       </form>}
       {error&&<p ref={errorRef} role="alert" className="text-orange-200">{error}</p>}
     </div>
-  </dialog>;
+  </dialog>,document.body);
 }
 
 export default function DietIntake({purchases,admin=false,initialId,onClose}:{purchases:PurchaseRecord[];admin?:boolean;initialId?:string;onClose?:()=>void}){

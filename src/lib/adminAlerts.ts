@@ -4,7 +4,7 @@ import { sendAdminUpdate, sendNewBookingAdminEmail } from './email';
 
 type Alert = { id:string; summary:string } & (
   {kind:'consultation'; booking:TrainingBooking} |
-  {kind:'diet'|'application'|'cookbook'|'ticket'|'reply'}
+  {kind:'nutrition'|'diet'|'application'|'cookbook'|'ticket'|'reply'}
 );
 
 export async function notifyAdmins(db:SupabaseClient, alert:Alert) {

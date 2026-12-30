@@ -3,8 +3,8 @@ import {useEffect,useState} from 'react';
 import {Bell} from 'lucide-react';
 import {memberRequest} from '../lib/memberApi';
 
-const labels={diet:'Diet questionnaire',application:'Train with AK',consultation:'Consultation booked',cookbook:'Cookbook purchased',ticket:'New support ticket',reply:'Support reply'};
-const destinations={diet:'dietPlans',application:'members',consultation:'training',cookbook:'overview',ticket:'fitness?view=tickets',reply:'fitness?view=tickets'};
+const labels={nutrition:'Saketh booking questionnaire',diet:'Diet questionnaire',application:'Train with AK',consultation:'Consultation booked',cookbook:'Cookbook purchased',ticket:'New support ticket',reply:'Support reply'};
+const destinations={nutrition:'training',diet:'dietPlans',application:'members',consultation:'training',cookbook:'overview',ticket:'fitness?view=tickets',reply:'fitness?view=tickets'};
 type Alert={kind:keyof typeof labels;id:string;date:string;summary:string};
 
 export default function AdminNotifications({userId}:{userId:string}){

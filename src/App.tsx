@@ -258,7 +258,8 @@ function AppContent() {
   }, [user?.id]);
 
   useEffect(() => {
-    const target = sections.find(s => s.tab === sessionStorage.getItem('saketh_auth_return_tab'));
+    const requested=sessionStorage.getItem('saketh_auth_return_tab');
+    const target = requested==='confirmation'?{tab:'confirmation' as const}:sections.find(s=>s.tab===requested);
     if (user?.id && target) {
       sessionStorage.removeItem('saketh_auth_return_tab');
       setActiveTab(target.tab);
@@ -700,7 +701,7 @@ function AppContent() {
         )}
         {page === 'calculator' && <HealthCalculator />}
         {page === 'testimonials' && <TestimonialsView onNavigate={navigate} />}
-        {page === 'confirmation' && <ConsultationConfirmation booking={receipt} navigate={navigate} signedIn={Boolean(visitor)}/>}
+        {page === 'confirmation' && <ConsultationConfirmation login={()=>{sessionStorage.setItem('saketh_auth_return_tab','confirmation');login();}} booking={receipt} navigate={navigate} signedIn={Boolean(visitor)}/>}
         {page === 'training' && (
           <ConsultationView
             onNavigate={navigate}

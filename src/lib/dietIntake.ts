@@ -75,3 +75,10 @@ export function validateSection(index:number,a:Answers){
   }
   return '';
 }
+
+export function paidSakethBooking(row:Record<string,unknown>){
+  const coach=row.coach_id??(row.package_id==='saketh-consultation'?'saketh':'akash');
+  return coach==='saketh' && (row.status==='confirmed'||row.status==='attended') &&
+    typeof row.razorpay_payment_id==='string' && Boolean(row.razorpay_payment_id.trim()) &&
+    Number(row.deposit_amount)>0 && row.refund_status!=='refunded';
+}

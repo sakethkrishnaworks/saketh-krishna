@@ -4,7 +4,7 @@ import {authenticateMember,memberError,MEMBER_PRIVATE_HEADERS as headers} from '
 import {requireAdmin} from '../../../../src/lib/serverAuth';
 import {PROGRESS_BUCKET} from '../../../../src/lib/memberProgress';
 import {notifyAdmins} from '../../../../src/lib/adminAlerts';
-import {sections,photos,visible,validateSection,type Answers} from '../../../../src/lib/dietIntake';
+import {paidSakethBooking,sections,photos,visible,validateSection,type Answers} from '../../../../src/lib/dietIntake';
 
 const json=(data:unknown)=>Response.json(data,{headers});
 const unavailable=()=>memberError('Private intake storage is unavailable. Please retry.',503);
@@ -14,22 +14,37 @@ async function access(req:Request){
   if(auth.ok===false) return auth.error;
   const {db,user}=auth;
   const params=new URL(req.url).searchParams;
+  const booking=params.get('booking');
   const purchase=params.get('purchase');
-  if(!purchase||purchase.length>512) return memberError('Select a diet plan.');
+  if(Boolean(booking)===Boolean(purchase)||(booking||purchase||'').length>512)
+    return memberError('Select a paid booking or diet plan.');
   const review=params.has('review');
   if(review && (req.method!=='GET'||!(await requireAdmin(req)).ok))return memberError('Administrator access required.',403);
-  let query=db.from('purchases').select('id,razorpay_order_id').eq('id',purchase).eq('product_kind','diet').eq('status','paid');
-  if(!review) query=query.eq('user_id',user.id);
-  const {data,error}=await query.maybeSingle();
-  if(error)return unavailable();
-  if(!data)return memberError('A paid diet plan is required.',403);
-  const key=createHash('sha256').update(purchase).digest('hex');
+  let order:string|null=null;
+  if(booking){
+    const {data,error}=await db.from('training_bookings').select('*').eq('id',booking).maybeSingle();
+    if(error)return unavailable();
+    const guest=data?.user_id===null && user.email_confirmed_at && user.email &&
+      data.client_email?.trim().toLowerCase()===user.email.trim().toLowerCase();
+    if(!data || (!review&&data.user_id!==user.id&&!guest) ||
+      !paidSakethBooking(data))
+      return memberError('Sign in with the account used for your paid Saketh booking.',403);
+    order=booking;
+  }else{
+    let query=db.from('purchases').select('id,razorpay_order_id').eq('id',purchase!).eq('product_kind','diet').eq('status','paid');
+    if(!review) query=query.eq('user_id',user.id);
+    const {data,error}=await query.maybeSingle();
+    if(error)return unavailable();
+    if(!data)return memberError('A paid diet plan is required.',403);
+    order=data.razorpay_order_id;
+  }
+  const key=createHash('sha256').update(booking?'booking:'+booking:purchase!).digest('hex');
   const path='diet-intakes/'+key;
   const bucket=db.storage.from('coaching-private');
   const list=await bucket.list(path);
   if(list.error)return unavailable();
   const exists=(file:string)=>list.data.some(row=>row.name===file+'.json');
-  return {db,bucket,path,key,review,exists,order:data.razorpay_order_id};
+  return {db,bucket,path,key,review,exists,order,booking};
 }
 
 export async function GET(req:Request){
@@ -114,7 +129,7 @@ export async function POST(req:Request){
     }
     await Promise.allSettled([
       bucket.remove([path+'/draft.json']),
-      notifyAdmins(db,{kind:'diet',id:key,summary:'A diet questionnaire is ready in Coaching plans.'+(ctx.order?' Order '+ctx.order:'')})
+      notifyAdmins(db,{kind:ctx.booking?'nutrition':'diet',id:key,summary:ctx.booking?'Diet questionnaire submitted for Saketh. Open Coaching management · Bookings. Reference '+ctx.booking:'A diet questionnaire is ready in Coaching plans.'+(ctx.order?' Order '+ctx.order:'')})
     ]);
     return json({submitted:true});
   }catch{return unavailable();}
