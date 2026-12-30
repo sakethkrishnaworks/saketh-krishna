@@ -6,7 +6,7 @@ import { ActiveTab, Cookbook, PurchasableProduct } from '../types';
 import { bestOffer } from '../lib/promo';
 import { cookbookToProduct } from '../lib/products';
 import { useSiteContent } from './SiteContentProvider';
-import CookbookCard, { cookbookRow } from './CookbookCard';
+import CookbookCard from './CookbookCard';
 import { HomeTestimonials, TestimonialLink } from './HomeTestimonials';
 import CoachesSection from './CoachesSection';
 import SK from '../../assets/sk.jpg';
@@ -147,8 +147,8 @@ export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAd
                 ))}
               </>
             ) : (
-              cookbookRow(cookbooks).slice(0, 3).map(({ book, preview }) => (
-                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} onAdd={preview ? undefined : () => onAddToCart(cookbookToProduct(book))} />
+              cookbooks.slice(0, 3).map(book => (
+                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} onAdd={() => onAddToCart(cookbookToProduct(book))} />
               ))
             )}
           </div>

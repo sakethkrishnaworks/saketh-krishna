@@ -2,21 +2,11 @@
 
 import React, { useId, useState } from 'react';
 import { Check, ChevronDown, ShoppingBag } from 'lucide-react';
-import { COOKBOOKS_DATA } from '../data';
 import { Cookbook } from '../types';
 import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
 import CookbookPreview from './CookbookPreview';
 import SmartImage from './SmartImage';
-
-export function cookbookRow(books: Cookbook[]) {
-  const entries = books.map(book => ({ book, preview: false }));
-  if (!books.length || books.length >= 3) return entries;
-  const candidates = COOKBOOKS_DATA.filter(item => item.category !== 'bundle' && !books.some(book =>
-    book.id === item.id || book.title.trim().toLowerCase() === item.title.toLowerCase() || book.image === item.image
-  ));
-  return entries.concat(candidates.slice(-(3 - books.length)).map(book => ({ book, preview: true })));
-}
 
 export default function CookbookCard({ book, onAdd, onLibrary, added = false }: {
   book: Cookbook;

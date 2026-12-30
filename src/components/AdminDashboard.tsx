@@ -2776,8 +2776,7 @@ export default function AdminDashboard({
                         </p>
                         <h2 className="mt-2 font-serif text-2xl">Schema readiness</h2>
                         <p className="mt-1 text-xs text-white/75">
-                          Every required table is queried server-side. Missing tables keep the site
-                          on sample data and block live writes.
+                          Every required table is queried server-side. Missing tables can prevent bookings and purchases.
                         </p>
                       </div>
                       {adminStatus?.schema && (
@@ -2860,8 +2859,7 @@ export default function AdminDashboard({
                                   <span className="font-mono text-white/70">
                                     scripts/supabase-schema.sql
                                   </span>
-                                  , then re-check. Until then the storefront stays on sample data
-                                  and training, inquiry, and catalog writes are disabled.
+                                  , then re-check before accepting orders.
                                 </p>
                               </div>
                             </div>

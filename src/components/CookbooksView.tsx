@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Check, Mail, Plus } from 'lucide-react';
 import { Cookbook, PurchasableProduct } from '../types';
 import { cookbookToProduct } from '../lib/products';
-import CookbookCard, { cookbookRow } from './CookbookCard';
+import CookbookCard from './CookbookCard';
 import { LoadingLabel, Skeleton, SkeletonText } from './Skeleton';
 
 interface CookbooksViewProps {
@@ -41,8 +41,8 @@ export default function CookbooksView({
 
   const filteredCookbooks =
     selectedCategory === 'all'
-      ? cookbookRow(cookbooks)
-      : cookbookRow(cookbooks).filter(({ book }) => book.category === selectedCategory);
+      ? cookbooks
+      : cookbooks.filter(book => book.category === selectedCategory);
 
   const handleSubscribe = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -125,8 +125,8 @@ export default function CookbooksView({
                 ))}
               </>
             )
-            : filteredCookbooks.map(({ book, preview }) => (
-                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} added={addedItem === book.id} onAdd={preview ? undefined : () => triggerAddToCart(book)} />
+            : filteredCookbooks.map(book => (
+                <CookbookCard onLibrary={owned?.has(book.id) ? onLibrary : undefined} key={book.id} book={book} added={addedItem === book.id} onAdd={() => triggerAddToCart(book)} />
               ))}
         </div>
 

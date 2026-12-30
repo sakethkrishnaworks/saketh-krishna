@@ -29,14 +29,6 @@ import BrandMark from './components/BrandMark';
 import { ActiveTab, CartItem, CoachingPlan, Consultation, Cookbook, Course, EventSession, Subscriber, DietPlan, PurchaseRecord, PurchasePayload, PurchasableProduct } from './types';
 import { loginRedirect } from './lib/loginRedirect';
 import { supabase, probeSupabase } from './lib/supabase';
-import {
-  COACHING_PLANS,
-  CONSULTATIONS,
-  COOKBOOKS_DATA,
-  COURSES,
-  DIET_PLANS,
-  EVENTS_DATA,
-} from './data';
 import { isAuthorizedAdminEmail } from './lib/admins';
 import { normalizeCookbook, normalizeEvent, normalizePurchase } from './lib/normalize';
 import { normalizeCartItems, mergeCart, cookbookToProduct, dietPlanToProduct, coachingPlanToProduct, consultationToProduct, courseToProduct } from './lib/products';
@@ -130,7 +122,7 @@ function AppContent() {
   const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
-  const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'sample' | 'unavailable'>('loading');
+  const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'unavailable'>('loading');
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // State synchronized with Supabase
@@ -265,8 +257,6 @@ function AppContent() {
     }
   }, [user?.id]);
 
-  // Bundled samples are for offline development, never a production checkout.
-  const allowSamples = process.env.NODE_ENV === 'development';
   useEffect(() => {
     let cancelled = false;
 
@@ -274,27 +264,11 @@ function AppContent() {
       const reachable = await probeSupabase();
       if (cancelled) return;
 
-      if (!reachable && !allowSamples) {
+      if (!reachable) {
         setCatalogSource('unavailable');
         setIsCatalogLoading(false);
         return;
       }
-      if (!reachable) {
-        setCookbooks(COOKBOOKS_DATA);
-        setEvents(EVENTS_DATA);
-        setDietPlans(DIET_PLANS);
-        setCoachingPlans(COACHING_PLANS);
-        setConsultations(CONSULTATIONS);
-        setCourses(COURSES);
-        setCatalogSource('sample');
-        setIsCatalogLoading(false);
-        console.info(
-          '[catalog] Supabase is unreachable; showing bundled sample content. ' +
-            'Check NEXT_PUBLIC_SUPABASE_URL and that the project is running.'
-        );
-        return;
-      }
-
       const [
         cookbooksResult,
         eventsResult,
@@ -318,27 +292,26 @@ function AppContent() {
       function pick<T>(
         label: string,
         result: { data: any[] | null; error: any },
-        fallback: T[],
         normalize: (row: any) => T
       ): T[] {
         if (result.error) {
           failures.push(label);
-          return allowSamples ? fallback : [];
+          return [];
         }
         return (result.data ?? []).map(normalize);
       }
 
-      setCookbooks(pick('cookbooks', cookbooksResult, COOKBOOKS_DATA, normalizeCookbook));
-      setEvents(pick('events', eventsResult, EVENTS_DATA, normalizeEvent));
-      setDietPlans(pick('diet plans', dietPlansResult, DIET_PLANS, (row) => row as DietPlan));
-      setCoachingPlans(pick('coaching plans', coachingPlansResult, COACHING_PLANS, (row) => row as CoachingPlan));
-      setConsultations(pick('consultations', consultationsResult, CONSULTATIONS, (row) => row as Consultation));
-      setCourses(pick('courses', coursesResult, COURSES, (row) => row as Course));
+      setCookbooks(pick('cookbooks', cookbooksResult, normalizeCookbook));
+      setEvents(pick('events', eventsResult, normalizeEvent));
+      setDietPlans(pick('diet plans', dietPlansResult, (row) => row as DietPlan));
+      setCoachingPlans(pick('coaching plans', coachingPlansResult, (row) => row as CoachingPlan));
+      setConsultations(pick('consultations', consultationsResult, (row) => row as Consultation));
+      setCourses(pick('courses', coursesResult, (row) => row as Course));
 
       setIsCatalogLoading(false);
 
       if (failures.length > 0) {
-        setCatalogSource(allowSamples ? 'sample' : 'unavailable');
+        setCatalogSource('unavailable');
         console.info(`[catalog] Live data unavailable for ${failures.join(', ')}.`);
       } else {
         setCatalogSource('live');
@@ -353,7 +326,7 @@ function AppContent() {
   }, [catalogRefreshKey]);
 
   // Live catalog updates. Only open a socket when the backend actually
-  // answered — sample-data mode has nothing to subscribe to.
+  // answered successfully.
   useEffect(() => {
     if (catalogSource !== 'live') return;
 
@@ -711,7 +684,7 @@ function AppContent() {
             }}
             userName={visitor?.user_metadata?.full_name || visitor?.email || ''}
             userEmail={visitor?.email || ''}
-            isDemo={catalogSource === 'sample'}
+            isDemo={false}
             onPreviewBooking={isAdmin ? previewNotice : undefined}
             isCatalogLoading={isCatalogLoading}
           />
@@ -807,7 +780,11 @@ function AppContent() {
   if (isAdmin && user) {
     return (
       <AdminWorkspace key={user.id} userId={user.id} onLogout={handleLogout} renderPreview={renderPage}>
-        <AdminDashboard
+        {catalogSource === 'loading' ? <ContentSkeleton layout="cards" label="Loading admin dashboard" rows={4}/> :
+        catalogSource === 'unavailable' ? <section role="alert" className="p-8">
+          <p>The live catalog is unavailable. Check your connection and retry.</p>
+          <button className="mt-4 underline" onClick={refreshCatalog}>Retry</button>
+        </section> : <AdminDashboard
           cookbooks={cookbooks}
           events={events}
           subscribers={subscribers}
@@ -815,8 +792,8 @@ function AppContent() {
           purchases={purchases}
           user={user}
           onCatalogChanged={refreshCatalog}
-          isDemo={catalogSource !== 'live'}
-        />
+          isDemo={false}
+        />}
       </AdminWorkspace>
     );
   }
