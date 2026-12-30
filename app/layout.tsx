@@ -1,23 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Garamond, Inter, Lora } from 'next/font/google';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/cormorant-garamond';
+import '@fontsource-variable/lora';
 import Script from 'next/script';
 import '../src/index.css';
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-});
-
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-cormorant',
-});
-
-const lora = Lora({
-  subsets: ['latin'],
-  variable: '--font-lora',
-});
 
 export const metadata: Metadata = {
   title: 'Fit Kaizen — Unlock your potential',
@@ -61,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${cormorant.variable} ${lora.variable}`}>
+    <html lang="en">
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

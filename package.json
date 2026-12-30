@@ -18,6 +18,9 @@
     "test:http": "node --test scripts/http-smoke.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/lora": "^6.0.1",
     "@napi-rs/canvas": "^0.1.100",
     "@supabase/supabase-js": "^2.35.0",
     "@tailwindcss/postcss": "4.3.0",
