@@ -2106,7 +2106,7 @@ export default function AdminDashboard({
               )}
 
               {/* ------------------------------------------------ Site content */}
-              {activeTab === 'members' && <><ApplicationsAdmin /><MembersAdmin /></>}
+              {activeTab === 'members' && <><MembersAdmin /><div className="mt-6"><ApplicationsAdmin /></div></>}
               {activeTab === 'fitness' && <FitnessAdmin/>}
               {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 

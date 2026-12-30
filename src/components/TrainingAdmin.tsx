@@ -1,11 +1,10 @@
 'use client';
+import './adminClients.css';
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Ban,
   CalendarDays,
-  CalendarPlus,
-  Check,
   CheckCircle2,
   Clock3,
   CreditCard,
@@ -49,7 +48,6 @@ import {
   shiftMonth,
   toLocalDateString,
   toTrainingDateString,
-  trainingSlotTime,
   updateDemoBooking,
   upsertDemoSlot,
 } from '../lib/training';
@@ -101,22 +99,6 @@ function missingCoachColumn(error: { code?: string; message?: string } | null): 
   );
 }
 
-function slotTone(status: TrainingSlot['status'], past: boolean): string {
-  if (past) return 'cursor-not-allowed border-white/20 text-white/65 line-through';
-  if (status === 'open') return 'border-white/45 bg-white/[0.07] text-white';
-  if (status === 'booked') return 'cursor-not-allowed border-white bg-white text-[#080808]';
-  if (status === 'held') return 'cursor-not-allowed border-dashed border-white/30 text-white/75';
-  return 'border-white/10 text-white/75 hover:border-white/30 hover:text-white/70';
-}
-
-function SlotStateIcon({ status, saving }: { status: TrainingSlot['status']; saving: boolean }) {
-  if (saving) return <Loader2 className="h-2 w-2 animate-spin" />;
-  if (status === 'open') return <Check className="h-2 w-2" />;
-  if (status === 'booked') return <CreditCard className="h-2 w-2" />;
-  if (status === 'held') return <Clock3 className="h-2 w-2" />;
-  return <Ban className="h-2 w-2" />;
-}
-
 import { useSiteContent } from './SiteContentProvider';
 
 export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminProps) {
@@ -125,13 +107,22 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
   const [visibleMonth, setVisibleMonth] = useState(() => monthStart(new Date()));
   const calendarDays = useMemo(() => monthGridDates(visibleMonth), [visibleMonth]);
   const firstMonth = useMemo(() => monthStart(new Date()), []);
-  const lastMonth = useMemo(() => shiftMonth(firstMonth, 12), [firstMonth]);
+
   const [slots, setSlots] = useState<TrainingSlot[]>([]);
   const [bookings, setBookings] = useState<TrainingBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingSlot, setSavingSlot] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
+  const editor = useRef<HTMLDialogElement>(null);
+  const [feedback, setFeedback] = useState('');
+  const [removing, setRemoving] = useState('');
+  const openDay = (date: string) => {
+    setCustomDate(date);
+    setCustomTime('');
+    setRemoving('');
+    setFeedback('');
+    editor.current?.showModal();
+  };
   const [customDate, setCustomDate] = useState(() => toTrainingDateString());
   const [customTime, setCustomTime] = useState('');
   const [addingCustom, setAddingCustom] = useState(false);
@@ -310,6 +301,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
   const persistSlot = async (slot: TrainingSlot): Promise<boolean> => {
     if (slot.status === 'booked' || slot.status === 'held') return false;
+    setFeedback('');
     setSavingSlot(slot.id);
     try {
       if (isDemo) {
@@ -324,17 +316,16 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
           hold_expires_at: null,
           coach_id: slot.coachId ?? coach,
         };
-        let { error } = await supabase
-          .from('training_slots')
-          .upsert(row, { onConflict: 'id' });
-        if (missingCoachColumn(error)) {
-          console.warn(
-            'training_slots.coach_id is missing; run scripts/training-coach-migration.sql.'
-          );
+        // A hold or booking may have arrived since the editor opened.
+        const previous = slotFor(slot.date,slot.time);
+        if (previous && !['open','closed'].includes(previous.status)) return false;
+        let { error } = previous
+          ? await supabase.from('training_slots').update({status:slot.status,hold_expires_at:null})
+              .eq('id',previous.id).eq('status',previous.status).select('id').single()
+          : await supabase.from('training_slots').insert(row);
+        if (!previous && missingCoachColumn(error)) {
           delete row.coach_id;
-          ({ error } = await supabase
-            .from('training_slots')
-            .upsert(row, { onConflict: 'id' }));
+          ({ error } = await supabase.from('training_slots').insert(row));
         }
         if (error) throw error;
         setSlots((current) => {
@@ -344,10 +335,11 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             : [...current, slot];
         });
       }
+      setFeedback(formatTrainingTime(slot.time) + (slot.status === 'open' ? ' opened.' : ' closed.'));
       return true;
     } catch (err) {
       console.error('Training slot save failed:', err);
-      toast('Could not update this slot.', 'error');
+      setFeedback('Could not save this time. Refresh the calendar and try again.');
       return false;
     } finally {
       setSavingSlot(null);
@@ -359,7 +351,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     if (existing && (existing.status === 'booked' || existing.status === 'held')) return;
     const nextStatus = existing?.status === 'open' ? 'closed' : 'open';
     void persistSlot({
-      id: makeTrainingSlotId(date, time, coach),
+      id: existing?.id ?? makeTrainingSlotId(date, time, coach),
       date,
       time,
       status: nextStatus,
@@ -374,12 +366,8 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
 
   const removeSlot = async (slot: TrainingSlot) => {
     if (slot.status === 'booked' || slot.status === 'held') return;
-    if (slot.status === 'open') {
-      const ok = await confirm(
-        `Remove the open ${formatTrainingTime(slot.time)} slot on ${formatTrainingDate(slot.date)}?`
-      );
-      if (!ok) return;
-    }
+    setRemoving('');
+    setFeedback('');
     setSavingSlot(slot.id);
     try {
       if (isDemo) {
@@ -387,93 +375,37 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         saveDemoSlots(next);
         setSlots(next);
       } else {
-        const { error } = await supabase.from('training_slots').delete().eq('id', slot.id);
+        const { error } = await supabase.from('training_slots').delete().eq('id', slot.id).in('status',['open','closed']).select('id').single();
         if (error) throw error;
         setSlots((current) => current.filter((entry) => entry.id !== slot.id));
       }
-      toast(
-        `${formatTrainingTime(slot.time)} removed from ${formatTrainingDate(slot.date)}.`,
-        'success'
-      );
+      setFeedback('Custom time removed.');
     } catch (err) {
       console.error('Training slot removal failed:', err);
-      toast('Could not remove this slot.', 'error');
+      setFeedback('Unable to remove this time. Refresh the calendar and try again.');
     } finally {
       setSavingSlot(null);
     }
   };
 
-  const openCustomFor = (date: string) => {
-    setCustomDate(date);
-    setCustomOpen(true);
-    if (typeof window !== 'undefined') {
-      window.requestAnimationFrame(() => {
-        document.getElementById('custom-slot-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    }
-  };
-
   const addCustomSlot = async (event: FormEvent) => {
     event.preventDefault();
-    if (addingCustom) return;
+    if (addingCustom || savingSlot) return;
     const time = customTime.slice(0, 5);
-    const today = toTrainingDateString();
-
-    if (!customDate || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-      toast('Choose a valid date and start time.', 'warning');
+    if (!time || isTrainingSlotPast(customDate, time) || customDate > customMaxDate) {
+      setFeedback('Choose a future time within the booking window.');
       return;
     }
-    if (customDate < today) {
-      toast('Choose today or a future date.', 'warning');
+    const existing = slotFor(customDate, time);
+    if (existing && existing.status !== 'closed') {
+      setFeedback('That time is already open, booked or on hold.');
       return;
     }
-    if (customDate > customMaxDate) {
-      toast(`Choose a date within the next ${TRAINING_BOOKING_HORIZON_DAYS} days.`, 'warning');
-      return;
-    }
-    if (trainingSlotTime(customDate, time) <= Date.now()) {
-      toast('Choose a time later today or a future date.', 'warning');
-      return;
-    }
-    if (TRAINING_TIMES.includes(time)) {
-      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
-      setCustomOpen(false);
-      toast(
-        `${formatTrainingTime(time)} is already a standard slot. Tap it on the calendar to open it.`,
-        'info'
-      );
-      return;
-    }
-
-    const id = makeTrainingSlotId(customDate, time, coach);
-    const existing = slots.find((slot) => slot.id === id);
-    if (existing?.status === 'booked' || existing?.status === 'held') {
-      toast('That time is already booked or on hold. Choose another time.', 'error');
-      return;
-    }
-    if (existing?.status === 'open') {
-      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
-      setCustomOpen(false);
-      toast(`${formatTrainingTime(time)} is already open on ${formatTrainingDate(customDate)}.`, 'info');
-      return;
-    }
-
     setAddingCustom(true);
-    const saved = await persistSlot({
-      id,
-      date: customDate,
-      time,
-      status: 'open',
-      coachId: coach,
-    });
-    setAddingCustom(false);
-
-    if (saved) {
-      setVisibleMonth(monthStart(new Date(`${customDate}T12:00:00`)));
+    if (await persistSlot({id:existing?.id ?? makeTrainingSlotId(customDate,time,coach),date:customDate,time,status:'open',coachId:coach})) {
       setCustomTime('');
-      setCustomOpen(false);
-      toast(`${formatTrainingTime(time)} opened on ${formatTrainingDate(customDate)}.`, 'success');
     }
+    setAddingCustom(false);
   };
 
   const publishStandard = async () => {
@@ -486,19 +418,19 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
     setPublishing(true);
     try {
       const nextSlots = new Map(slots.map((slot) => [slot.id, slot]));
+      const reopen: string[] = [];
+      const create: TrainingSlot[] = [];
       for (const day of calendarDays) {
-        if (!day.inMonth || day.isWeekend || day.isPast) continue;
+        if (!day.inMonth || day.isWeekend || day.isPast || day.date>customMaxDate) continue;
         for (const time of STANDARD_TIMES) {
-          const id = makeTrainingSlotId(day.date, time, coach);
-          const existing = nextSlots.get(id);
-          if (existing && (existing.status === 'booked' || existing.status === 'held')) continue;
-          nextSlots.set(id, {
-            id,
-            date: day.date,
-            time,
-            status: 'open',
-            coachId: coach,
-          });
+          if (isTrainingSlotPast(day.date,time)) continue;
+          const existing = slotFor(day.date,time);
+          if (existing && existing.status !== 'closed') continue;
+          const id = existing?.id ?? makeTrainingSlotId(day.date,time,coach);
+          const slot:TrainingSlot = {id,date:day.date,time,status:'open',coachId:coach};
+          if(existing) reopen.push(id);
+          else create.push(slot);
+          nextSlots.set(id,slot);
         }
       }
       const merged = [...nextSlots.values()];
@@ -507,28 +439,25 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
         saveDemoSlots(merged);
         setSlots(merged);
       } else {
-        const rows: Array<Record<string, unknown>> = merged.map((slot) => ({
-          id: slot.id,
-          slot_date: slot.date,
-          slot_time: slot.time,
-          status: slot.status,
-          hold_expires_at: null,
-          coach_id: normalizeCoachId(slot.coachId, coach),
-        }));
-        let { error } = await supabase
-          .from('training_slots')
-          .upsert(rows, { onConflict: 'id' });
-        if (missingCoachColumn(error)) {
-          console.warn(
-            'training_slots.coach_id is missing; run scripts/training-coach-migration.sql.'
-          );
-          for (const row of rows) delete row.coach_id;
-          ({ error } = await supabase
-            .from('training_slots')
-            .upsert(rows, { onConflict: 'id' }));
+        // Never rewrite unrelated days, other coaches, or a time taken during publication.
+        if (create.length) {
+          const rows: Record<string,unknown>[] = create.map(slot=>({
+            id:slot.id,slot_date:slot.date,slot_time:slot.time,status:'open',coach_id:coach,
+          }));
+          const options = {onConflict:'id',ignoreDuplicates:true};
+          let {error} = await supabase.from('training_slots').upsert(rows,options);
+          if(missingCoachColumn(error)){
+            for(const row of rows) delete row.coach_id;
+            ({error} = await supabase.from('training_slots').upsert(rows,options));
+          }
+          if(error) throw error;
         }
-        if (error) throw error;
-        setSlots(merged);
+        if (reopen.length) {
+          const {error} = await supabase.from('training_slots').update({status:'open',hold_expires_at:null})
+            .in('id',reopen).eq('status','closed');
+          if(error) throw error;
+        }
+        await loadData();
       }
       toast(`Standard availability published for ${monthLabel(visibleMonth)}.`, 'success');
     } catch (err) {
@@ -819,6 +748,7 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
               <button
                 key={id}
                 type="button"
+                disabled={publishing || !!savingSlot}
                 onClick={() => setCoach(id)}
                 aria-pressed={active}
                 className={`inline-flex items-center gap-2 border px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
@@ -879,111 +809,68 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
       </div>
 
       {/* Availability */}
-      {customOpen && (
-        <section
-          id="custom-slot-form"
-          className="border border-white/10 bg-[#0b0b0b] p-5 md:p-6"
-          aria-label="Add a custom consultation time"
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-md">
-              <p className="admin-caption font-semibold uppercase tracking-[0.07em] text-white/75">
-                Custom time
-              </p>
-              <h3 className="mt-1 font-serif text-2xl text-white">Open any time that fits</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/75">
-                The calendar always shows 09:00, 11:30, 14:00 and 16:30. Add any other start time
-                here and it shows up in the public booking calendar.
-              </p>
-            </div>
-
-            <form onSubmit={addCustomSlot} className="grid flex-1 gap-3 sm:grid-cols-[1fr_1fr_auto] lg:max-w-xl">
-              <div>
-                <label htmlFor="custom-slot-date" className={CUSTOM_LABEL_CLASS}>
-                  Date
-                </label>
-                <input
-                  id="custom-slot-date"
-                  type="date"
-                  required
-                  value={customDate}
-                  min={toTrainingDateString()}
-                  max={customMaxDate}
-                  onChange={(event) => setCustomDate(event.target.value)}
-                  className={CUSTOM_INPUT_CLASS}
-                />
-              </div>
-              <div>
-                <label htmlFor="custom-slot-time" className={CUSTOM_LABEL_CLASS}>
-                  Start time
-                </label>
-                <input
-                  id="custom-slot-time"
-                  type="time"
-                  required
-                  step={300}
-                  value={customTime}
-                  onChange={(event) => setCustomTime(event.target.value)}
-                  className={CUSTOM_INPUT_CLASS}
-                />
-              </div>
-              <div className="flex items-end gap-2">
-                <button
-                  type="submit"
-                  disabled={addingCustom}
-                  className="inline-flex h-[42px] items-center gap-2 bg-white px-4 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
-                >
-                  {addingCustom ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Plus className="h-3.5 w-3.5" />
-                  )}
-                  Open slot
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCustomOpen(false)}
-                  className="inline-flex h-[42px] items-center border border-white/15 px-4 admin-caption font-bold uppercase tracking-[0.07em] text-white/75 transition-colors hover:border-white/40 hover:text-white"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+      <dialog ref={editor} aria-labelledby="slot-day" className="slot-editor">
+        <header className="flex justify-between gap-3">
+          <div>
+            <p className="font-semibold text-orange-300">{COACH_NAMES[coach]} · India time (IST)</p>
+            <h3 id="slot-day" className="mt-1 text-xl font-semibold">{formatTrainingDate(customDate)}</h3>
           </div>
-        </section>
-      )}
+          <button aria-label="Close time settings" onClick={()=>editor.current?.close()} className="self-start rounded-full border border-white/25 p-3"><X size={18}/></button>
+        </header>
+        <p className="my-4 text-sm text-zinc-300">Select a time to open or close it. Changes save immediately. Booked and held times are locked.</p>
+        <div className="grid gap-2">
+          {[...TRAINING_TIMES,...extraSlotsFor(customDate).map(slot=>slot.time)].sort().map(time=>{
+            const slot=slotFor(customDate,time);
+            const status=slot?.status ?? 'closed';
+            const past=isTrainingSlotPast(customDate,time);
+            const locked=past || status==='held' || status==='booked';
+            const saving=savingSlot===makeTrainingSlotId(customDate,time,coach);
+            return <div key={time} className="flex gap-2">
+              <button type="button" className="slot-choice" data-status={status} disabled={locked || !!savingSlot || loading}
+                onClick={()=>{setRemoving('');toggleSlot(customDate,time);}}>
+                <strong>{formatTrainingTime(time)}</strong>
+                <span className="capitalize">{saving?'Saving…':past?'Past':status}</span>
+              </button>
+              {slot && !TRAINING_TIMES.includes(time) && !locked && <button className="rounded-lg border border-white/20 px-3" disabled={!!savingSlot}
+                aria-label={'Remove '+formatTrainingTime(time)} onClick={()=>setRemoving(slot.id)}><X size={18}/></button>}
+            </div>;
+          })}
+        </div>
+        {removing && extraSlotsFor(customDate).filter(slot=>slot.id===removing && !['booked','held'].includes(slot.status)).map(slot=>
+          <div key={slot.id} className="mt-3 rounded-lg bg-white/10 p-3">Remove {formatTrainingTime(slot.time)}?
+            <button className="p-2 text-orange-300" onClick={()=>void removeSlot(slot)}>Remove</button>
+            <button className="p-2" onClick={()=>setRemoving('')}>Cancel</button>
+          </div>)}
+        <form onSubmit={addCustomSlot} className="mt-5 border-t border-white/15 pt-4">
+          <label className={CUSTOM_LABEL_CLASS} htmlFor="custom-slot-time">Custom start time</label>
+          <div className="flex flex-wrap gap-2">
+            <input type="time" id="custom-slot-time" required step={300} value={customTime} onChange={e=>setCustomTime(e.target.value)}
+              className={CUSTOM_INPUT_CLASS+' min-w-0 flex-1 rounded-lg'}/>
+            <button disabled={!!savingSlot || loading || !customTime} className="rounded-lg bg-orange-300 px-4 py-3 font-semibold text-black disabled:opacity-50">Open slot</button>
+          </div>
+        </form>
+        <div role="status" className="mt-3 text-sm text-orange-200">{feedback}</div>
+        <button onClick={()=>editor.current?.close()} className="mt-3 w-full rounded-lg border border-white/25 py-3 font-semibold">Done</button>
+      </dialog>
 
       <TrainingCalendar
-        hint="Scroll sideways to see more days"
+        hint="Green = open · Amber = booked or held"
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         eyebrow={`${COACH_NAMES[coach]} availability`}
-        description="Tap any time box to open or close it, or use + to add a custom time. Booked and held slots stay locked."
+        description="Select a date to manage consultation times."
         isLoading={loading}
-        canGoPrev={visibleMonth.getTime() > firstMonth.getTime()}
-        canGoNext={visibleMonth.getTime() < lastMonth.getTime()}
-        minWidthClass="min-w-[62em]"
+        canGoPrev={!publishing && visibleMonth.getTime() > firstMonth.getTime()}
+        canGoNext={!publishing && toLocalDateString(shiftMonth(visibleMonth,1)) <= customMaxDate}
+        minWidthClass="admin-month min-w-0"
         toolbar={
           <>
             <span className="border border-white/15 px-3 py-2 font-mono admin-caption uppercase tracking-[0.07em] text-white/75">
               {openSlotCount} open
             </span>
             <button
-              onClick={() => setCustomOpen((open) => !open)}
-              className={`inline-flex items-center gap-2 border px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] transition-colors ${
-                customOpen
-                  ? 'border-white text-white'
-                  : 'border-white/20 text-white/70 hover:border-white/50 hover:text-white'
-              }`}
-              aria-expanded={customOpen}
-              aria-controls="custom-slot-form"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" />
-              Custom time
-            </button>
-            <button
               onClick={() => void publishStandard()}
-              disabled={publishing}
+              disabled={publishing || loading || !!savingSlot}
               className="inline-flex items-center gap-2 bg-white px-4 py-2.5 admin-caption font-bold uppercase tracking-[0.07em] text-[#080808] transition-colors hover:bg-[#d4d4d4] disabled:opacity-40"
             >
               {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
@@ -998,145 +885,24 @@ export default function TrainingAdmin({ isDemo, onUnseenChange }: TrainingAdminP
             </button>
           </>
         }
-        renderDay={(day) => {
-          if (!day.inMonth) {
-            return (
-              <button
-                type="button"
-                onClick={() => setVisibleMonth(monthStart(new Date(`${day.date}T12:00:00`)))}
-                className="flex h-full w-full flex-col p-0.5 text-left text-white/75 transition-colors hover:bg-white/[0.03] hover:text-white/45"
-                aria-label={`Open ${day.month} ${day.day}`}
-              >
-                <span className="flex w-full items-baseline justify-between gap-1">
-                  <span className="admin-caption font-semibold uppercase tracking-[0.1em]">{day.weekday}</span>
-                  <span className="font-serif text-base leading-none">{day.day}</span>
-                </span>
-                <span className="mt-auto admin-caption uppercase tracking-[0.1em]">{day.month}</span>
-              </button>
-            );
-          }
-
-          return (
-            <div className="flex h-full w-full flex-col">
-              <div className="flex items-baseline justify-between gap-1 px-0.5">
-                <span
-                  className={`admin-caption font-semibold uppercase tracking-[0.07em] ${
-                    day.isWeekend ? 'text-white/75' : 'text-white/75'
-                  }`}
-                >
-                  {day.weekday}
-                </span>
-                <span
-                  className={`font-serif text-lg leading-none ${
-                    day.isToday
-                      ? 'flex h-6 w-6 items-center justify-center bg-white text-[#080808]'
-                      : day.isWeekend
-                      ? 'text-white/75'
-                      : 'text-white'
-                  }`}
-                >
-                  {day.day}
-                </span>
-              </div>
-
-              <div className="mt-1.5 grid flex-1 grid-cols-1 gap-1">
-                {TRAINING_TIMES.map((time) => {
-                  const slot = slotFor(day.date, time);
-                  const status = slot?.status ?? 'closed';
-                  const past = day.isPast || isTrainingSlotPast(day.date, time);
-                  const disabled = status === 'booked' || status === 'held' || past;
-                  const saving = savingSlot === makeTrainingSlotId(day.date, time, coach);
-                  return (
-                    <button
-                      key={time}
-                      type="button"
-                      onClick={() => toggleSlot(day.date, time)}
-                      disabled={disabled || saving}
-                      aria-label={`${formatTrainingTime(time)} ${past ? 'past' : status}`}
-                      title={
-                        past
-                          ? 'Past slot'
-                          : status === 'booked'
-                          ? 'Booked and paid'
-                          : status === 'held'
-                          ? 'Held while the client pays'
-                          : status === 'open'
-                          ? 'Open — click to close'
-                          : 'Closed — click to open'
-                      }
-                      className={`flex min-h-11 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
-                        status,
-                        past
-                      )}`}
-                    >
-                      <span>{time.slice(0, 5)}</span>
-                      <SlotStateIcon status={status} saving={saving} />
-                    </button>
-                  );
-                })}
-
-                {extraSlotsFor(day.date).map((slot) => {
-                  const past = day.isPast || isTrainingSlotPast(slot.date, slot.time);
-                  const locked = slot.status === 'booked' || slot.status === 'held';
-                  const saving = savingSlot === slot.id;
-                  return (
-                    <div key={slot.id} className="flex min-h-11 items-stretch gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleSlot(slot.date, slot.time)}
-                        disabled={locked || past || saving}
-                        aria-label={`${formatTrainingTime(slot.time)} ${past ? 'past' : slot.status}`}
-                        title={
-                          past
-                            ? 'Past slot'
-                            : locked
-                            ? 'Booked or held — cannot change'
-                            : slot.status === 'open'
-                            ? 'Open — click to close'
-                            : 'Closed — click to open'
-                        }
-                        className={`flex min-w-0 flex-1 items-center justify-between gap-0.5 border px-1 py-0.5 font-mono admin-caption leading-none transition-colors ${slotTone(
-                          slot.status,
-                          past
-                        )}`}
-                      >
-                        <span>{slot.time.slice(0, 5)}</span>
-                        <SlotStateIcon status={slot.status} saving={saving} />
-                      </button>
-                      {!locked && !past && (
-                        <button
-                          type="button"
-                          onClick={() => void removeSlot(slot)}
-                          disabled={saving}
-                          aria-label={`Remove custom time ${formatTrainingTime(slot.time)} on ${formatTrainingDate(slot.date)}`}
-                          title="Remove custom time"
-                          className="flex min-h-11 w-11 shrink-0 items-center justify-center border border-white/10 text-white/75 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {!day.isPast && (
-                <button
-                  type="button"
-                  onClick={() => openCustomFor(day.date)}
-                  className="mt-0.5 flex w-full items-center justify-center border border-dashed border-white/10 py-0.5 text-white/75 transition-colors hover:border-white/35 hover:text-white/70"
-                  aria-label={`Add a custom time on ${day.month} ${day.day}`}
-                  title="Add a custom time"
-                >
-                  <Plus className="h-2.5 w-2.5" />
-                </button>
-              )}
-            </div>
-          );
+        renderDay={day => {
+          if(!day.inMonth) return null;
+          const entries=coachSlots.filter(slot=>slot.date===day.date);
+          const open=entries.filter(slot=>slot.status==='open' && !isTrainingSlotPast(day.date,slot.time)).length;
+          const locked=entries.filter(slot=>slot.status==='booked'||slot.status==='held').length;
+          return <button type="button" className="admin-day" aria-haspopup="dialog"
+            disabled={day.isPast || day.date>customMaxDate || publishing || !!savingSlot}
+            aria-current={day.isToday?'date':undefined}
+            aria-label={formatTrainingDate(day.date)+', '+open+' open, '+locked+' booked or held'}
+            onClick={()=>openDay(day.date)}>
+            {day.day}
+            <span aria-hidden="true" className="flex min-h-2 gap-1">
+              {open>0 && <i className="size-2 rounded-full bg-emerald-400"/>}
+              {locked>0 && <i className="size-2 rounded-full bg-amber-300"/>}
+            </span>
+          </button>;
         }}
       />
-
-
 
       {/* Bookings */}
       <section className="border border-white/10 bg-[#0b0b0b]">

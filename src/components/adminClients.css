@@ -1,0 +1,24 @@
+.admin-month .grid-cols-7 > div {min-width:0;padding-inline:0;text-align:center;letter-spacing:0}
+.admin-month .grid-cols-7 > div {font-size:clamp(.7rem,2vw,.84rem)}
+.admin-month .grid-cols-7 + .grid-cols-7 > div {min-height:0;padding:2px}
+.admin-month .admin-day {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;width:100%;min-height:clamp(48px,6vw,76px);border-radius:.55rem;font-weight:600;font-variant-numeric:tabular-nums}
+.admin-day[aria-current=date] {color:#ffb183;box-shadow:inset 0 0 0 1px #ff955c}
+.admin-day:enabled:hover {background:#402619}
+.admin-day:disabled {color:#858585;cursor:default}
+.slot-editor {margin:auto;width:min(29rem,94vw);max-height:92dvh;overscroll-behavior:contain;border:1px solid #414141;border-radius:1.25rem;padding:clamp(1rem,4vw,1.6rem);background:#151515;color:#fafafa;box-shadow:0 20px 80px #0009}
+.slot-editor::backdrop {background:#000b;backdrop-filter:blur(4px)}
+body:has(.slot-editor[open]) {overflow:hidden}
+.slot-choice {display:flex;align-items:center;justify-content:space-between;flex:1;gap:.5rem;padding:.8rem 1rem;border-radius:.65rem;background:#202020;border:1px solid #494949;color:#ddd}
+.slot-choice[data-status=open] {background:#122c25;border-color:#398267;color:#acffdb}
+.slot-choice:is([data-status=booked],[data-status=held]) {background:#332816;color:#ffd294}
+.slot-choice:enabled:hover {border-color:#ff955c}
+.slot-choice:disabled {cursor:default}
+.client-directory {container-type:inline-size}
+.client-directory article {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1rem 0;border-top:1px solid #ffffff25;overflow-wrap:anywhere}
+.client-directory small {display:block;color:#c5c5c5;margin-top:.25rem}
+.client-directory button {border:1px solid #ffffff38;border-radius:.65rem;padding:.65rem .9rem;min-height:44px}
+.client-directory button:hover {border-color:#ffa479}
+.client-directory button[aria-pressed=true],.client-directory .view-client {background:#ffad7d;color:#16100d;font-weight:650}
+@container (max-width: 750px) {
+  .client-directory article {grid-template-columns:minmax(0,1fr);gap:.7rem}
+}
