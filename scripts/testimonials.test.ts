@@ -20,6 +20,7 @@ test('count distinct names and photos separately from feedback entries', () => {
 test('full client statements follow the supplied order and retain their photo sets', () => {
   assert.deepEqual(clientStories.map(item => item.id), [2,4,14,15,1,6,11,10,5,12,13,7,3,8,9]);
   assert.ok(clientStories.every(item => item.quote.length > 250));
+  assert.equal(clientStories[2].name, "Pavan");
   assert.deepEqual(storyPhotos(clientStories[2]), ['/testimonials/pavan.webp']);
   assert.equal(storyPhotos(clientStories[3]).length, 2);
 });

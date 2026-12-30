@@ -12,7 +12,7 @@ export const clientStories: ClientStory[] = [
     quote: "My name is Murali, and my transformation journey started at 104 KG. With 12 months of hard work, dedication, and consistency, I successfully lost almost 40 KG.\n\nIt wasn't an easy journey, but with the constant guidance, motivation, and support of my coach Akash, I was able to achieve this incredible transformation.\n\nI'm truly thankful to Akash for guiding me at every step and helping me become a healthier, stronger, and more confident version of myself.\n\nThank you, Coach Akash! 🩷" },
   { id: 4, name: 'Rishika',
     quote: "I'm Rishika, 26. For years, my weight affected not just my health but also my confidence. I always struggled to find outfits that made me feel comfortable.\n\nAfter starting training with Coach Akash, everything changed. With consistent workouts and proper nutrition, I transformed from 88 kg to 64 kg in just one year — 24 kg down!\n\nToday, I wear what I love and feel confident in my own skin. 24 kg lost, but the confidence I gained is priceless!" },
-  { id: 14, name: 'Pavan Boro',
+  { id: 14, name: 'Pavan',
     quote: "I’m really glad I started training with coach Akash. He helped me achieve my fitness journey, going from 69 kg to 58 kg, while making sure I focused on both my fitness and my overall health. Having to send him pics of every meal to track my nutrition was a real advantage—it kept me accountable and consistent. I learned a lot about nutrition and diets along the way, and the boost in confidence has been the best part." },
   { id: 15, name: 'Karthik',
     quote: "I'm Karthik, 24. Even after 2 years of consistent gym training, I couldn't achieve the aesthetic physique I wanted. That's when I started online coaching with Coach Akash while studying in Australia.\n\nHis 12-week personalized program completely changed my approach to fitness. The biggest surprise? I stayed at 54 kg, but my physique transformed through muscle gain and fat loss!\n\nNow I understand what proper online coaching and body recomposition can achieve. Same weight. Completely different physique. That's the power of smart training! 💪🔥" },
@@ -88,6 +88,7 @@ export function upgradeStories(saved: ClientStory[]) {
     ...clientStories.map(item => {
       const previous = byId.get(item.id);
       if (!previous) return item;
+      if (item.id === 14 && ['Pavan Boro', 'Boro'].includes(previous.name)) return {...previous, name:item.name};
       return previous.quote === excerpts[item.id] && previous.name === item.name
         ? {...previous, quote:item.quote} : previous;
     }),
