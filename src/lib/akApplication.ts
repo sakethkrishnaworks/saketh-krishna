@@ -28,10 +28,13 @@ export function parseApplication(input:Record<string,unknown>, rates=defaultPric
   const answers:Record<string,string> = {};
   for(const key of [...Object.keys(fields),...Object.keys(questions)]) {
     const value=input[key];
-    if(typeof value!=='string'||!value.trim()||value.length>150) return null;
+    if(typeof value!=='string'||!value.trim()||value.length>(key==='challenge'?300:150)) return null;
     answers[key]=value.trim();
   }
-  for(const [key,options] of Object.entries(questions)) if(!options.slice(1).includes(answers[key])) return null;
+  for(const [key,options] of Object.entries(questions)) {
+    const choices=key==='challenge'?answers[key].split(' · '):[answers[key]];
+    if(choices.length>3||new Set(choices).size!==choices.length||choices.some(choice=>!options.slice(1).includes(choice))) return null;
+  }
   const {email,phone,age,height,weight}=answers;
   if(!/^\S+@[^@\s]+\.\S+$/.test(email)||!/^\+?[\d ()-]+$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,''))) return null;
   if(!/^\d{1,3}$/.test(age)||+age<1||+age>120||![height,weight].every(v=>/^\d{1,3}(\.\d{1,2})?$/.test(v)&&+v>0)) return null;

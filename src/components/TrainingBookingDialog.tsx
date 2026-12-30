@@ -326,6 +326,10 @@ export default function TrainingBookingDialog({
     }
     if (!isSaketh) {
       const values=Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement)) as Record<string,string>;
+      if(!values.challenge){
+        setError('Select at least one challenge to continue.');
+        return;
+      }
       const application={...values,plan:trainingPackage.id.slice(3),name:clientName,email,phone};
       if(!parseApplication(application,rates)){
         setError('Please check your answers and measurements.');

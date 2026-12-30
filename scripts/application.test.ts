@@ -56,3 +56,13 @@ test('AK application uses a single verified calendar booking, with admin-only an
   assert.equal(db.tables.training_slots[0].status,'booked');
   assert.equal((await (await get()).json()).answers.weight,form.weight);
 });
+
+test('Akash accepts one to three distinct challenges, including the longest choices',()=>{
+  const choices=questions.challenge.slice(1).sort((a,b)=>b.length-a.length);
+  for(const count of [1,2,3]){
+    const challenge=choices.slice(0,count).join(' · ');
+    assert.equal(parseApplication({...form,challenge})?.answers.challenge,challenge);
+  }
+  for(const values of [[],choices.slice(0,4),[choices[0],choices[0]],['invented']])
+    assert.equal(parseApplication({...form,challenge:values.join(' · ')}),null);
+});

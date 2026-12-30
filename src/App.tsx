@@ -11,6 +11,7 @@ import Fitness from './components/Fitness';
 import DailyCheckin from './components/DailyCheckin';
 import Header from './components/Header';
 import FestivalCelebration from './components/FestivalCelebration';
+import DietIntake from './components/DietIntake';
 import HomeView from './components/HomeView';
 import CookbooksView from './components/CookbooksView';
 import AdminWorkspace from './components/AdminWorkspace';
@@ -141,6 +142,7 @@ function AppContent() {
   const [consultations, setConsultations] = useState<Consultation[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [dietIntake,setDietIntake]=useState('');
   const [purchaseError, setPurchaseError] = useState(false);
   const [purchaseAttempt, setPurchaseAttempt] = useState(0);
   const [isPurchasesLoading, setIsPurchasesLoading] = useState<boolean>(true);
@@ -252,6 +254,7 @@ function AppContent() {
   useEffect(() => {
     setIsCartOpen(false);
     setReceipt(null);
+    setDietIntake('');
   }, [user?.id]);
 
   useEffect(() => {
@@ -548,6 +551,13 @@ function AppContent() {
     if (!allRecorded) {
       throw new Error('Payment received, but your library has not loaded yet. Refresh or contact support; do not pay again.');
     }
+    const diet=loaded?.find(p=>p.user_id===user.id&&p.razorpay_order_id===payload.orderId&&p.product_kind==='diet'&&p.status==='paid');
+    if(diet){
+      handleClearCart();
+      setIsCartOpen(false);
+      setDietIntake(diet.id);
+      setActiveTab('library');
+    }
     toast('Payment confirmed. Your items are now in your library.', 'success');
   };
 
@@ -740,6 +750,9 @@ function AppContent() {
         <AccountNav page={page} navigate={navigate} email={visitor?.email}/>
         <div className="account-body">
         <AccountReminder email={visitor?.email} navigate={navigate}/>
+        {visitor&&(page==='library'||page==='dashboard')&&<DietIntake key={visitor.id}
+          purchases={purchases.filter(row=>row.user_id===visitor.id)}
+          initialId={dietIntake} onClose={()=>setDietIntake('')}/>}
         {!isAdmin && page === 'support' && <Support navigate={navigate}/>}
         {!isAdmin && fitnessPages.includes(page as FitnessPage) && (visitor ?
           <Fitness key={visitor.id + page} area={page as FitnessPage} navigate={navigate}/> :

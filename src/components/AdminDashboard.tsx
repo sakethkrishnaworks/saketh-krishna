@@ -56,6 +56,7 @@ import { TourSection } from './AdminWorkspace';
 import { changePath } from '../lib/pages';
 import { FitnessAdmin } from './Fitness';
 import ApplicationsAdmin from './ApplicationsAdmin';
+import DietIntake from './DietIntake';
 import MembersAdmin from './MembersAdmin';
 import ServicesAdmin from './ServicesAdmin';
 import TrainingAdmin from './TrainingAdmin';
@@ -2105,6 +2106,7 @@ export default function AdminDashboard({
               {/* ------------------------------------------------- Diet plans */}
               {activeTab === 'dietPlans' && (
                 <div className="space-y-8">
+                  <DietIntake purchases={purchases} admin/>
                   {(isAddingDietPlan || editingDietPlan) && (
                     <section className="border border-white/15 bg-[#0b0b0b]">
                       <div className="flex items-start justify-between gap-4 border-b border-white/10 p-5 md:p-7">

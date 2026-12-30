@@ -174,6 +174,13 @@ export default function CartDrawer({
                 recorded: Boolean(verified.recorded),
               });
 
+              if(verified.items?.some((item:{kind:string})=>item.kind==='diet')){
+                setIsCheckoutSuccess(false);
+                setPromoCode('');
+                setPromoApplied(false);
+                resolve();
+                return;
+              }
               setDownloadLinkCount(order.items?.length ?? cartItems.length);
               setSuccessItems(cartItems);
               setIsCheckoutSuccess(true);

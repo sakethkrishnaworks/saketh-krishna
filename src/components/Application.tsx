@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {ArrowRight} from 'lucide-react';
 import type {TrainingPackage} from '../types';
 import {fields, plans, prices, questions} from '../lib/akApplication';
@@ -27,6 +28,7 @@ export function AkashPlans({onBook}:{onBook:(pkg:TrainingPackage)=>void}) {
 }
 
 export function AkashQuestions({answers}:{answers:Record<string,string>}) {
+  const [challenges,setChallenges]=useState(()=>answers.challenge?.split(' · ')||[]);
   const control='mt-2 block w-full rounded-lg border border-white/25 bg-black p-3 text-base text-white focus:border-orange-400';
   return <div className="mt-5 grid gap-5 sm:grid-cols-3">
     {Object.entries(fields).slice(3).map(([key,label])=>{
@@ -36,7 +38,21 @@ export function AkashQuestions({answers}:{answers:Record<string,string>}) {
           type={numeric?'number':'text'} min={numeric?1:undefined} max={numeric?key==='age'?120:999:undefined} step={numeric&&key!=='age'?0.01:undefined}/>
       </label>;
     })}
-    {Object.entries(questions).map(([key,[label,...options]])=><label key={key} className="min-w-0 sm:col-span-3">
+    {Object.entries(questions).map(([key,[label,...options]])=>key==='challenge'?
+      <fieldset key={key} className="min-w-0 sm:col-span-3">
+        <legend className="font-semibold">Your biggest challenges</legend>
+        <p className="my-2 text-sm text-orange-200" aria-live="polite">Select 1 to 3 · {challenges.length} selected</p>
+        <input type="hidden" name="challenge" value={challenges.join(' · ')}/>
+        {options.map(option=>{
+          const checked=challenges.includes(option);
+          return <label key={option} className="mb-2 flex cursor-pointer items-center gap-3 rounded-lg border border-white/20 p-3 has-checked:border-orange-400 has-checked:bg-orange-400/10 has-disabled:opacity-60">
+            <input className="size-5 shrink-0 accent-orange-500" type="checkbox" checked={checked}
+              disabled={!checked&&challenges.length>=3}
+              onChange={()=>setChallenges(checked?challenges.filter(item=>item!==option):[...challenges,option])}/>
+            {option}
+          </label>;
+        })}
+      </fieldset>:<label key={key} className="min-w-0 sm:col-span-3">
       {key==='time'?'Preferred training time · Mon–Sat (IST)':label}
       <select className={control} name={key} required defaultValue={answers[key]||''}>
         <option disabled value="">Select an option</option>
