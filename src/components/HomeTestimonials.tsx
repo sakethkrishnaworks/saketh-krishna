@@ -112,7 +112,7 @@ export function HomeTestimonials({open}:{open:()=>void}){
             <StoryPhotos images={current.images} name={current.name} mode="home"/>
           </div>}
           <figcaption>
-            <blockquote>“{current.quote}”</blockquote>
+            <blockquote className="whitespace-pre-line">“{current.quote}”</blockquote>
             <strong>{current.name}</strong>
           </figcaption>
         </figure>

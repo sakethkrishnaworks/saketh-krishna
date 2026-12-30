@@ -91,18 +91,20 @@ export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) 
         </div>
 
         {stories.length > 0 && <>
-          <div className="mt-8 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-6xl gap-7">
             {stories.map((story, index) => (
-              <figure key={story.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#121212]">
-                {story.images.length > 0 && <button className="group relative block w-full bg-[#0e0e0e] focus-visible:outline-offset-[-4px]"
+              <figure key={story.id} className="grid items-center overflow-hidden md:grid-cols-[38%_1fr] rounded-2xl border border-white/10 bg-[#121212]">
+                {story.images.length > 0 && <button className="group relative block h-full w-full bg-[#0e0e0e] focus-visible:outline-offset-[-4px]"
                   aria-label={`View photos for ${story.name}, story ${index + 1}`} onClick={() => setSelected(story.id)}>
                   <StoryPhotos images={story.images} name={story.name} eager={index < 2}/>
                   <span className="absolute bottom-3 right-3 rounded-full bg-black/75 p-2 group-hover:text-orange-300"><Maximize2 size={16}/></span>
                 </button>}
-                <figcaption className="flex items-center justify-between px-6 pt-5">
+                <figcaption className={story.images.length ? "p-6 lg:p-9" : "p-6 md:col-span-2"}>
+                  <div className="flex items-center justify-between">
                   <span className="font-serif text-2xl">{story.name}</span><Quote size={21} className="text-orange-300"/>
+                  </div>
+                  <blockquote className="whitespace-pre-line pt-4 text-base leading-7 text-white/90">{story.quote}</blockquote>
                 </figcaption>
-                <blockquote className="px-6 pb-7 pt-3 text-base leading-7 text-white/80">{story.quote}</blockquote>
               </figure>
             ))}
           </div>
@@ -114,7 +116,7 @@ export default function TestimonialsView({ onNavigate }: TestimonialsViewProps) 
                 <button className="rounded-full bg-white/10 p-3" aria-label="Close photos" onClick={() => setSelected(null)}><X size={20}/></button>
               </div>
               <StoryPhotos images={current.images} name={current.name} eager mode="dialog"/>
-              <blockquote className="mx-auto max-w-2xl py-4 leading-7 text-white/85">{current.quote}</blockquote>
+              <blockquote className="mx-auto max-w-2xl whitespace-pre-line py-4 leading-7 text-white/85">{current.quote}</blockquote>
             </>}
           </dialog>
         </>}

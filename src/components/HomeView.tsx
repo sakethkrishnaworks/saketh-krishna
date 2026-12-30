@@ -31,6 +31,23 @@ interface HomeViewProps {
 const artworkSizes = [[],[200,272],[191,272],[184,272],[190,272],[191,272],
   [252,295],[239,295],[238,295],[240,295],[318,321],[328,321],[330,321]];
 
+const goalPhotos = [
+  ['15-0','15-1'], ['lean-muscle'], ['fat-before','fat-after'], ['strength'],
+];
+
+function GoalPhotos({index,title}:{index:number;title:string}) {
+  const photos = goalPhotos[index];
+  return <div className={guide.goalPhotos}>
+    {photos.map((file,i) => {
+      const label = i === 0 ? 'Before' : 'After';
+      return <div key={file}>
+        <SmartImage src={'/testimonials/'+file+'.webp'} alt={photos.length===1 ? title : title+' · '+label}/>
+        {photos.length===2 && <span>{label}</span>}
+      </div>;
+    })}
+  </div>;
+}
+
 export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAddToCart, isLoading }: HomeViewProps) {
   const { content, day } = useSiteContent();
   const offer = bestOffer(content.festivals, undefined, day);
@@ -84,9 +101,9 @@ export default function HomeView({ onNavigate, cookbooks, owned, onLibrary, onAd
           ].map(({heading,intro,items,offset})=>items.length>0 && <section key={offset}
             id={offset===6?'coaching-goals':undefined} className={guide.group}>
             <h2>{heading}</h2><p>{intro}</p>
-            <div className={guide.grid}>
+            <div className={offset===6 ? guide.goals : guide.grid}>
               {items.map(([title,body],i)=><article key={i}>
-                {offset+i<=(offset===1?5:12) && <SmartImage src={'/coaching-guide/'+(offset+i)+'.webp'}
+                {offset===6 ? <GoalPhotos index={i} title={title}/> : offset+i<=(offset===1?5:12) && <SmartImage src={'/coaching-guide/'+(offset+i)+'.webp'}
                   width={artworkSizes[offset+i][0]} height={artworkSizes[offset+i][1]} alt=""/>}
                 <div><h3>{offset!==1 && (offset+i-5)+'. '}{title}</h3><p>{body}</p></div>
               </article>)}

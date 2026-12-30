@@ -1,5 +1,5 @@
 import type { Festival } from './promo';
-import { clientStories } from './clientStories';
+import { clientStories, upgradeStories } from './clientStories';
 import { PAGE_COPY } from './pageCopy';
 import { TRAINING_DEPOSIT, validFee } from './consultation';
 import { ASSET_IMAGES, FAQ_DATA } from '../data';
@@ -497,6 +497,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
   if (merged.global.coachingImage === '/images/coaching/competition.jpg') merged.global.coachingImage = SK.src;
   if (!validFee(merged.consultationFee)) merged.consultationFee = TRAINING_DEPOSIT;
   merged.pages.Coaches.akashProfile = merged.pages.Coaches.akashProfile.replace(/^Training & performance$/m,'Fitness and lifestyle coach');
+  merged.clientStories = upgradeStories(merged.clientStories);
   return merged;
 }
 
