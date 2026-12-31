@@ -894,7 +894,7 @@ export default function SiteContentAdmin({ isDemo, coachingPricing }: SiteConten
                         <div className="flex flex-wrap gap-y-3">
                           {hasPublicPhotos(story.id) ? <StoryPhotos images={storyPhotos(story)} name={story.name} mode="admin"/> : [0, 1].map(n => (
                               <div key={n} className="w-full">
-                                <ImageUploadField label={n ? 'Second photo (optional)' : 'First photo'} folder="testimonials"
+                                <ImageUploadField label={n ? 'After photo (optional)' : 'Before photo or standalone image'} folder="testimonials"
                                   disabled={isDemo || saving} value={story.photos?.[n] ?? ''}
                                   onUploadState={busy => setUploads(count => count + (busy ? 1 : -1))}
                                   onChange={url => update(next => {
