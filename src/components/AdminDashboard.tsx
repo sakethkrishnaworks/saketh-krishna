@@ -1356,7 +1356,7 @@ export default function AdminDashboard({
                   <label className="flex flex-wrap items-center gap-3 text-sm font-semibold text-white">
                     Reporting period
                     <select className="rounded-lg border border-white/25 bg-neutral-900 px-3 py-2" value={allTime?'all':'launch'} onChange={e=>setAllTime(e.target.value==='all')}>
-                      <option value="launch">From 1 Jan 2027 · IST</option>
+                      <option value="launch">From 31 Dec 2026 · 6 PM IST</option>
                       <option value="all">All time</option>
                     </select>
                     <span className="font-normal text-white/75">Based on purchase and booking creation dates. Includes revenue exports.</span>

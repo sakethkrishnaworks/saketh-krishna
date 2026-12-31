@@ -1,7 +1,7 @@
-const launch = Date.parse('2027-01-01T00:00:00+05:30');
+import {opensAt} from './launch';
 
 export function sinceLaunch(timestamp?: string | null) {
-  return !!timestamp && Date.parse(timestamp) >= launch;
+  return !!timestamp && Date.parse(timestamp) >= opensAt;
 }
 
 export function indiaSalesDate(timestamp: string | number) {
