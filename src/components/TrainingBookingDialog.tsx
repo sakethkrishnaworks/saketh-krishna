@@ -282,19 +282,15 @@ export default function TrainingBookingDialog({
     [openSlots, selectedDate]
   );
 
-  // Select the first published date in the visible month, and keep the time valid.
-  useEffect(() => {
-    if (slotsLoading) return;
-    const selectedIsVisible = calendarDays.some(
-      (day) => day.inMonth && day.date === selectedDate
-    );
-    if (selectedDate && selectedIsVisible && datesWithAvailability.has(selectedDate)) return;
-    const first = calendarDays.find(
-      (day) => day.inMonth && datesWithAvailability.has(day.date) && !day.isPast
-    );
-    setSelectedDate(first?.date ?? '');
+  const hasOpenDates = calendarDays.some(
+    day => day.inMonth && !day.isPast && datesWithAvailability.has(day.date)
+  );
+
+  const changeDate = () => {
+    setSelectedDate('');
     setSelectedTime('');
-  }, [calendarDays, datesWithAvailability, selectedDate, slotsLoading]);
+    requestAnimationFrame(() => document.getElementById('date-' + selectedDate)?.focus());
+  };
 
   useEffect(() => {
     if (slotsLoading || !selectedTime) return;
@@ -764,10 +760,15 @@ export default function TrainingBookingDialog({
           )}
           {step === 'availability' && (
             <div className="p-4 md:p-7">
-              {!slotsLoading && !slotsError && !selectedDate && <p role="status" className="mb-3 text-orange-200">No open times this month. Check another month or choose a different coach.</p>}
+              {!slotsLoading && !slotsError && !selectedDate && !hasOpenDates && <p role="status" className="mb-3 text-orange-200">No open times this month. Check another month or choose a different coach.{' '}
+                <a className="underline" href={content.contact.instagram} target="_blank" rel="noreferrer">
+                  {content.contact.instagramHandle}
+                </a>
+              </p>}
               <p className="mb-4 text-base font-semibold text-orange-200">{isSaketh ? trainingPackage.title : 'Akash · ' + trainingPackage.title} · ₹{fee}</p>
-                  <TrainingCalendar
-                    hint="Numbers below dates show open times"
+              {(!selectedDate || slotsError) && <TrainingCalendar
+                    description="Tap a highlighted date to see available times."
+                    hint="All times are in India Standard Time (IST)"
                     month={visibleMonth}
                     onMonthChange={handleMonthChange}
                     eyebrow={content.training.calendar.eyebrow}
@@ -792,9 +793,10 @@ export default function TrainingBookingDialog({
                             }
                             if (!available) return;
                             setSelectedDate(day.date);
-                            requestAnimationFrame(()=>document.getElementById('consult-times')?.scrollIntoView({block:'nearest'}));
+                            requestAnimationFrame(() => document.getElementById('consult-times')?.focus());
                             setSelectedTime('');
                           }}
+                          id={`date-${day.date}`}
                           aria-pressed={active}
                           aria-label={`${day.weekday} ${day.month} ${day.day}${
                             available ? `, ${count} open` : ', unavailable'
@@ -829,13 +831,7 @@ export default function TrainingBookingDialog({
                           <span className="mt-1 font-serif text-xl leading-none md:text-2xl">
                             {day.day}
                           </span>
-                          <span
-                            className={`mt-auto pt-2 text-xs uppercase tracking-[0.04em] ${
-                              active ? 'text-[#080808]/85' : 'opacity-90'
-                            }`}
-                          >
-                            {available ? <>{count}<span className="booking-open-label"> open</span></> : <span className="booking-open-label">{day.month}</span>}
-                          </span>
+                          {available && <span aria-hidden="true" className="mt-2 h-2 w-2 rounded-full bg-orange-400" />}
                         </button>
                       );
                     }}
@@ -862,18 +858,15 @@ export default function TrainingBookingDialog({
                         )}
                       </div>
                     }
-                  />
-              <div id="consult-times" className="mt-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="flex flex-none items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
-                  <Clock3 className="h-3.5 w-3.5 text-white/80" />
-                  {selectedDate
-                    ? `Times on ${formatTrainingDate(selectedDate)}`
-                    : 'Choose an open date'}
-                </p>
-
-                {selectedDate ? (
-                  slotsLoading ? (
+                  />}
+              {selectedDate && !slotsError && (
+                <section id="consult-times" tabIndex={-1} aria-labelledby="time-heading" className="mx-auto max-w-xl rounded-xl border border-white/15 bg-white/5 p-4 outline-none md:p-6">
+                  <h3 id="time-heading" className="flex items-center gap-2 text-lg font-semibold">
+                    <Clock3 className="h-5 w-5 text-orange-300" />
+                    {formatTrainingDate(selectedDate)}
+                  </h3>
+                  <p className="mb-4 mt-2 text-sm text-white/85">Choose a time · India Standard Time (IST)</p>
+                  {slotsLoading ? (
                     <div className="flex flex-wrap items-center gap-2" aria-busy="true">
                       <LoadingLabel label="Loading available times" />
                       {Array.from({ length: 4 }).map((_, index) => (
@@ -881,7 +874,7 @@ export default function TrainingBookingDialog({
                       ))}
                     </div>
                   ) : timesForDate.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {timesForDate.map((slot) => {
                         const active = selectedTime === slot.time;
                         return (
@@ -890,7 +883,7 @@ export default function TrainingBookingDialog({
                             type="button"
                             onClick={() => setSelectedTime(slot.time)}
                             aria-pressed={active}
-                            className={`border px-4 py-2 text-sm font-semibold uppercase tracking-[0.04em] transition-colors ${
+                            className={`min-h-12 rounded-lg border px-1 py-2 text-sm font-semibold uppercase tracking-[0.04em] transition-colors ${
                               active
                                 ? 'border-white bg-white text-[#080808]'
                                 : 'border-white/20 text-white/70 hover:border-white/60 hover:text-white'
@@ -903,29 +896,14 @@ export default function TrainingBookingDialog({
                     </div>
                   ) : (
                     <p className="text-sm leading-relaxed text-white/80">
-                      No open times remain on this date. Choose another box.
+                      No open times remain on this date. Choose another date.
                     </p>
-                  )
-                ) : datesWithAvailability.size === 0 && !slotsLoading ? (
-                  <p className="max-w-md text-sm leading-relaxed text-white/80">
-                    {content.training.calendar.noSlotsBody}{' '}
-                    <a
-                      href={content.contact.instagram}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="border-b border-white/30 text-white/70 hover:text-white"
-                    >
-                      {content.contact.instagramHandle}
-                    </a>
-                    .
-                  </p>
-                ) : (
-                  <p className="text-sm text-white/80">
-                    Pick a date from the calendar to see times.
-                  </p>
-                )}
-              </div>
-              </div>
+                  )}
+                  <button type="button" onClick={changeDate} className="mt-4 min-h-11 text-sm font-semibold text-orange-300 underline underline-offset-4">
+                    Change date
+                  </button>
+                </section>
+              )}
             </div>
           )}
           {pendingCheck && <section className="mx-auto max-w-xl p-6">
@@ -1101,18 +1079,18 @@ export default function TrainingBookingDialog({
                 <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-white/80">
                   {step==='details' ? 'Complete your application' : selectedDate && selectedTime
                     ? `${formatTrainingDate(selectedDate)} · ${formatTrainingTime(selectedTime)}`
-                    : 'Choose a time to continue'}
+                    : selectedDate ? 'Choose a time to continue' : 'Choose a highlighted date'}
                 </p>
                 <div className="flex flex-row gap-2 sm:justify-end">
                   <button
                     type="button"
-                    onClick={step==='details' ? onChangePackage : ()=>setStep('details')}
-                    aria-label={step==='details' ? backLabel : 'Edit application'}
+                    onClick={step==='details' ? onChangePackage : selectedDate ? changeDate : ()=>setStep('details')}
+                    aria-label={step==='details' ? backLabel : selectedDate ? 'Back to calendar' : 'Edit application'}
                     className="inline-flex flex-none items-center justify-center gap-1.5 border border-white/25 px-3 py-3 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors hover:border-white hover:bg-white/[0.04] sm:gap-2 sm:px-5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span className="sm:hidden">Back</span>
-                    <span className="hidden sm:inline">{step==='details' ? backLabel : 'Edit application'}</span>
+                    <span className="hidden sm:inline">{step==='details' ? backLabel : selectedDate ? 'Back to calendar' : 'Edit application'}</span>
                   </button>
                   <button
                     type={step==='availability' ? 'button' : 'submit'}
