@@ -1,5 +1,6 @@
 'use client';
 
+import AdminUsers from './AdminUsers';
 import {LiveTraffic} from './LiveTraffic';
 import {AdminReceipts} from './AdminReceipts';
 import {SupportInbox} from './SupportChat';
@@ -38,6 +39,7 @@ import {
   TrendingUp,
   Upload,
   UserX,
+  ContactRound,
   Users,
   Wifi,
   WifiOff,
@@ -91,6 +93,7 @@ type AdminSection =
   | 'dietPlans'
   | 'schedules'
   | 'services'
+  | 'users'
   | 'subscribers'
   | 'settings';
 
@@ -105,6 +108,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
   { id: 'inbox', label: 'Inbox', description: 'Client support & files', icon: Mail },
   { id: 'fitness', label: 'Coaching desk', description: 'Plans, messages & tickets', icon: Dumbbell },
+  { id: 'users', label: 'Users', description: 'All signed-up accounts', icon: ContactRound },
   { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
   { id: 'cookbooks', label: 'Cookbooks', description: 'Catalog & PDF delivery', icon: BookOpen },
@@ -119,6 +123,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 const SECTION_META: Record<AdminSection, { title: string; description: string }> = {
   inbox: { title: 'Inbox', description: 'Read client questions, share files and resolve support requests.' },
   fitness: { title: 'Coaching desk', description: 'Manage training, daily targets, renewals, conversations and support.' },
+  users: { title: 'Users', description: 'Everyone who signed up, including people without a booking or purchase.' },
   members: { title: 'Member dashboards', description: 'Activate client programs after consultation and review their private weight and photo journals.' },
   overview: {
     title: 'Overview',
@@ -2126,6 +2131,7 @@ export default function AdminDashboard({
               )}
 
               {/* ------------------------------------------------ Site content */}
+              {activeTab === 'users' && <AdminUsers/>}
               {activeTab === 'members' && <><MembersAdmin /><div className="mt-6"><ApplicationsAdmin /></div></>}
               {activeTab === 'inbox' && <SupportInbox/>}
               {activeTab === 'fitness' && <FitnessAdmin/>}

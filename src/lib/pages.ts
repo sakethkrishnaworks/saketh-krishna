@@ -7,7 +7,7 @@ export const paths: Record<ActiveTab,string> = {
   workouts:'/account/workouts', nutrition:'/account/nutrition', messages:'/account/messages',
   membership:'/account/membership', reports:'/account/reports', tickets:'/account/tickets', admin:'/admin',
 };
-export const adminPages = ['overview','members','inbox','fitness','content','cookbooks','training','dietPlans','schedules','services','subscribers','settings','preview'];
+export const adminPages = ['overview','users','members','inbox','fitness','content','cookbooks','training','dietPlans','schedules','services','subscribers','settings','preview'];
 export const fitnessPages = ['workouts','nutrition','messages','membership','reports','tickets'] as const;
 export type FitnessPage = typeof fitnessPages[number];
 export function pageAt(path: string): ActiveTab {
