@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {ArrowLeft,Download,Headphones,Paperclip,Search,Send,X} from 'lucide-react';
+import {ArrowDown,ArrowLeft,Download,Headphones,Paperclip,Search,Send,X} from 'lucide-react';
 import {memberRequest} from '../lib/memberApi';
 import {authedFetch} from '../lib/api';
 import {useLiveUpdates} from '../lib/useLiveUpdates';
@@ -45,7 +45,9 @@ export function SupportInbox(){
   const rows=data?.threads.filter(t=>[label(t),t.email,t.latest.subject,t.latest.text].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   return <div className={s.wrapper}><div className={s.inbox} data-open={!!selected}>
     <aside className={s.list}>
-      <label className={s.search}><Search size={17}/><input aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>search(e.target.value)}/></label>
+      <div className={s.search}><Search size={17}/><input aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>search(e.target.value)}/>
+        {query&&<button aria-label="Clear search" onClick={()=>search('')}><X size={18}/></button>}
+      </div>
       {error && <button onClick={refresh}>{error} · Retry</button>}
       {!data&&!error&&<ContentSkeleton label="Loading conversations"/>}
       {!rows?.length&&data&&<p className={s.empty}>{query?'No matching clients':'No support requests yet'}</p>}
@@ -68,6 +70,8 @@ export function SupportChat({thread,back,changed}:{thread?:Thread;back?:()=>void
   const cursor=useRef('');
   const pane=useRef<HTMLDivElement>(null);
   const bottom=useRef(true);
+  const [away,setAway]=useState(false);
+  const composer=useRef<HTMLTextAreaElement>(null);
   const [error,fail]=useState('');
   const [loadError,loadFail]=useState('');
   const [busy,sending]=useState(false);
@@ -76,6 +80,26 @@ export function SupportChat({thread,back,changed}:{thread?:Thread;back?:()=>void
   const [file,attach]=useState<File>();
   const [text,write]=useState('');
   const [status,setStatus]=useState('');
+  useEffect(()=>{
+    const field=composer.current;
+    if(!field)return;
+    field.style.height='auto';
+    field.style.height=field.scrollHeight+'px';
+    if(bottom.current&&pane.current)pane.current.scrollTop=pane.current.scrollHeight;
+  },[text,files,file,!!history]);
+  useEffect(()=>{
+    const viewport=window.visualViewport;
+    function keepVisible(){
+      const field=composer.current;
+      if(!field||document.activeElement!==field||!viewport)return;
+      const rect=field.form?.getBoundingClientRect();
+      if(!rect)return;
+      const overlap=rect.bottom-viewport.offsetTop-viewport.height;
+      if(overlap>0)window.scrollBy({top:overlap+6,behavior:'instant'});
+    }
+    viewport?.addEventListener('resize',keepVisible);
+    return ()=>viewport?.removeEventListener('resize',keepVisible);
+  },[]);
   const posts=history?.posts??[];
   const latest=posts.at(-1);
   const attachments=posts.filter(p=>p.attachment);
@@ -113,7 +137,7 @@ export function SupportChat({thread,back,changed}:{thread?:Thread;back?:()=>void
     if(thread)body.set('status',status||'In progress');
     try{
       await memberRequest(url,{method:'POST',body});
-      bottom.current=true;write('');attach(undefined);setStatus('');refresh();changed?.();
+      bottom.current=true;setAway(false);write('');attach(undefined);setStatus('');refresh();changed?.();
     }catch(e){fail(message(e));}finally{sending(false);}
   }
   async function download(p:Post){
@@ -134,9 +158,9 @@ export function SupportChat({thread,back,changed}:{thread?:Thread;back?:()=>void
       {back?<button className={s.back} onClick={back} aria-label="Back to inbox"><ArrowLeft/></button>:<Headphones/>}
       <div><strong>{thread?label(thread):'FitKaizen support'}</strong>
         <small>{thread?.email && thread.name?thread.email+' · ':''}{live?'Live':'Automatic sync'}{latest?' · '+latest.status:''}</small></div>
-      <button aria-pressed={files} onClick={()=>{bottom.current=true;showFiles(!files);}} className={s.toggle}>{files?<X size={17}/>:<Paperclip size={17}/>}{files?'Chat':'Files ('+attachments.length+')'}</button>
+      <button aria-pressed={files} onClick={()=>{bottom.current=true;setAway(false);showFiles(!files);}} className={s.toggle}>{files?<X size={17}/>:<Paperclip size={17}/>}{files?'Chat':'Files ('+attachments.length+')'}</button>
     </header>
-    <div key={String(files)} ref={pane} className={s.log} role="log" aria-label={files?'Attachments':'Messages'} onScroll={e=>{const el=e.currentTarget;bottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;}}>
+    <div key={String(files)} ref={pane} className={s.log} role="log" aria-label={files?'Attachments':'Messages'} onScroll={e=>{const el=e.currentTarget;bottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;setAway(!bottom.current);}}>
       {!history&&!loadError&&<ContentSkeleton label="Loading support history"/>}
       {history?.more&&<button disabled={older} onClick={previous} className={s.more}>Load earlier messages</button>}
       {files&&<h3>Attachments</h3>}
@@ -150,18 +174,21 @@ export function SupportChat({thread,back,changed}:{thread?:Thread;back?:()=>void
         </article>;
       })}
     </div>
+    {away&&!files&&<button className={s.jump} onClick={()=>{
+      if(pane.current)pane.current.scrollTop=pane.current.scrollHeight;
+    }}><ArrowDown size={15}/>Latest messages</button>}
     {loadError&&<button onClick={refresh}>{loadError} · Retry</button>}
     {error&&<p role="alert">{error}</p>}
     {!files&&history&&<form onSubmit={send}>
       {thread&&<label>On reply <select aria-label="Status on reply" value={status||'In progress'} onChange={e=>setStatus(e.target.value)}><option>In progress</option><option>Resolved</option><option>Open</option></select></label>}
-      {file&&<button type="button" disabled={busy} onClick={()=>attach(undefined)} className={s.asset}>{file.name}<X size={16}/></button>}
+      {file&&<button type="button" disabled={busy} onClick={()=>attach(undefined)} className={s.asset} aria-label={"Remove "+file.name}><span>{file.name}</span><X size={16}/></button>}
       <div className={s.compose}>
         <label title="Attach JPG, PNG or PDF up to 3 MB"><Paperclip size={20}/><input aria-label="Attach file" disabled={busy} type="file" accept="image/jpeg,image/png,application/pdf" onChange={e=>{
           const f=e.target.files?.[0];e.target.value='';if(!f)return;
           if(f.size>3145728||!['image/jpeg','image/png','application/pdf'].includes(f.type))return fail('Choose a JPG, PNG or PDF up to 3 MB.');
           fail('');attach(f);
         }}/></label>
-        <textarea disabled={busy} aria-label="Message" rows={2} maxLength={2000} placeholder="Write a message…" value={text} onChange={e=>write(e.target.value)}/>
+        <textarea ref={composer} readOnly={busy} aria-label="Message" rows={1} maxLength={2000} placeholder="Write a message…" value={text} onChange={e=>write(e.target.value)}/>
         <button aria-label="Send message" disabled={busy||(!text.trim()&&!file)}><Send size={19}/></button>
       </div>
       <small>{busy?'Sending…':'JPG, PNG or PDF · 3 MB max'}</small>

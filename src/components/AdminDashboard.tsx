@@ -1,6 +1,7 @@
 'use client';
 
 import {SupportInbox} from './SupportChat';
+import {indiaSalesDate, sinceLaunch} from '../lib/launchReporting';
 import AdminNotifications from './AdminNotifications';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -679,7 +680,12 @@ export default function AdminDashboard({
   /* Analytics                                                          */
   /* ------------------------------------------------------------------ */
 
-  const { orders: paid, lines } = useMemo(() => summarizeSales(purchases), [purchases]);
+  const [allTime,setAllTime] = useState(false);
+  const reportBookings = useMemo(() => allTime ? trainingBookings :
+    trainingBookings.filter(row => sinceLaunch(row.createdAt)), [trainingBookings, allTime]);
+  const { orders: paid, lines } = useMemo(() => summarizeSales(
+    allTime ? purchases : purchases.filter(row => sinceLaunch(row.purchased_at))
+  ), [purchases, allTime]);
   const analytics = useMemo(() => {
     const totalRevenue = paid.reduce((sum, purchase) => sum + Number(purchase.amount_paid ?? 0), 0);
     const orderCount = paid.length;
@@ -689,11 +695,9 @@ export default function AdminDashboard({
     const buildSeries = (count: number) => {
       const days: { name: string; revenue: number; sales: number }[] = [];
       for (let i = count - 1; i >= 0; i -= 1) {
-        const day = new Date();
-        day.setHours(12, 0, 0, 0);
-        day.setDate(day.getDate() - i);
-        const key = toLocalDateString(day);
-        const rows = paid.filter((purchase) => (purchase.purchased_at ?? '').slice(0, 10) === key);
+        const key = indiaSalesDate(Date.now() - i * 86400000);
+        const day = new Date(key + 'T12:00:00');
+        const rows = paid.filter(purchase => indiaSalesDate(purchase.purchased_at ?? '') === key);
         days.push({
           name:
             count <= 7
@@ -763,20 +767,20 @@ export default function AdminDashboard({
   const activeSubscribers = subscribers.filter((subscriber) => subscriber.status === 'Active').length;
 
   const trainingSummary = useMemo(() => {
-    const today = toLocalDateString(new Date());
-    const confirmed = trainingBookings.filter((booking) => booking.status === 'confirmed');
+    const today = indiaSalesDate(Date.now());
+    const confirmed = reportBookings.filter((booking) => booking.status === 'confirmed');
     const upcoming = confirmed
       .filter((booking) => booking.date >= today)
       .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
     return {
       confirmed: confirmed.length,
-      pending: trainingBookings.filter((booking) => booking.status === 'pending_payment').length,
-      attended: trainingBookings.filter((booking) => booking.status === 'attended').length,
-      noShow: trainingBookings.filter((booking) => booking.status === 'no_show').length,
+      pending: reportBookings.filter((booking) => booking.status === 'pending_payment').length,
+      attended: reportBookings.filter((booking) => booking.status === 'attended').length,
+      noShow: reportBookings.filter((booking) => booking.status === 'no_show').length,
       depositsHeld: confirmed.reduce((sum, booking) => sum + booking.depositAmount, 0),
       upcoming,
     };
-  }, [trainingBookings]);
+  }, [reportBookings]);
 
   const filteredCookbooks = useMemo(() => {
     const query = cookbookSearch.trim().toLowerCase();
@@ -825,7 +829,7 @@ export default function AdminDashboard({
     link.download = `saketh-revenue-${toLocalDateString(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    toast(`${purchases.length} order rows exported.`, 'success');
+    toast(`${lines.length} order rows exported.`, 'success');
   };
 
   const exportSubscribers = () => {
@@ -1349,18 +1353,26 @@ export default function AdminDashboard({
               {/* ---------------------------------------------------- Overview */}
               {activeTab === 'overview' && (
                 <div className="space-y-8">
+                  <label className="flex flex-wrap items-center gap-3 text-sm font-semibold text-white">
+                    Reporting period
+                    <select className="rounded-lg border border-white/25 bg-neutral-900 px-3 py-2" value={allTime?'all':'launch'} onChange={e=>setAllTime(e.target.value==='all')}>
+                      <option value="launch">From 1 Jan 2027 · IST</option>
+                      <option value="all">All time</option>
+                    </select>
+                    <span className="font-normal text-white/75">Based on purchase and booking creation dates. Includes revenue exports.</span>
+                  </label>
                   <button className="coaching-button" onClick={()=>{setDesk('After calls');openSection('training');}}>Review post-call recommendations and payments →</button>
                   <div className="admin-metrics grid gap-3">
                     <MetricCard
                       label="Gross revenue"
                       value={money(analytics.totalRevenue)}
-                      hint="Lifetime verified, paid orders"
+                      hint="Verified payments in this period"
                       icon={DollarSign}
                     />
                     <MetricCard
                       label="Paid orders"
                       value={analytics.orderCount.toLocaleString('en-IN')}
-                      hint={`${activeSubscribers} active subscribers on file`}
+                      hint="Distinct paid orders in this period"
                       icon={ShoppingBag}
                     />
                     <MetricCard
@@ -1403,7 +1415,7 @@ export default function AdminDashboard({
                       icon={Clock3}
                     />
                   </div>
-                  {!trainingLoading&&<CallAnalytics bookings={trainingBookings}/>}
+                  {!trainingLoading&&<CallAnalytics bookings={reportBookings}/>}
 
                   <div className="grid gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
                     <section className="border border-white/10 bg-[#0b0b0b]">
@@ -2951,7 +2963,7 @@ export default function AdminDashboard({
                           ['Coaching plans', String(dietPlans.length)],
                           ['Schedules', String(events.length)],
                           ['Subscribers', String(subscribers.length)],
-                          ['Training bookings', String(trainingBookings.length)],
+                          ['Training bookings', String(reportBookings.length)],
                           ['Deposits held', money(trainingSummary.depositsHeld)],
                         ].map(([label, value]) => (
                           <div
@@ -2998,7 +3010,7 @@ export default function AdminDashboard({
                     <div className="mt-5 admin-metrics grid gap-3">
                       {[
                         ['Paid orders', analytics.orderCount.toLocaleString('en-IN')],
-                        ['Lifetime revenue', money(analytics.totalRevenue)],
+                        ['Reported revenue', money(analytics.totalRevenue)],
                         ['Units sold', analytics.unitsSold.toLocaleString('en-IN')],
                         ['Active subscribers', activeSubscribers.toLocaleString('en-IN')],
                       ].map(([label, value]) => (
