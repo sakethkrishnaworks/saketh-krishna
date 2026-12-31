@@ -103,6 +103,8 @@ test('Saketh calendar: bundled ₹299 call uses its own slot and keeps coach att
   assert.equal(verified.status, 200);
   const confirmed = (await verified.json()).booking;
   assert.equal(confirmed.coach_id, 'saketh');
+  assert.equal(db.tables.training_bookings[0].user_id,null);
+  assert.equal(db.tables.training_bookings[0].client_email,input.email);
   assert.equal(confirmed.package_title, 'Saketh consultation · Interested in Diet plans, Individual nutrition and cooking sessions');
   assert.equal(db.tables.training_slots[0].status, 'booked');
   assert.equal((await release.POST(request({ bookingId: order.booking_id }))).status, 409);

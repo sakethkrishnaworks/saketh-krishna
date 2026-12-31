@@ -52,6 +52,7 @@ export default function Header({
   ];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const dashboardPrompt = useRef<HTMLDialogElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const wasMenuOpen = useRef(false);
@@ -101,6 +102,10 @@ export default function Header({
 
   const navigate = (tab: ActiveTab) => {
     setMenuOpen(false);
+    if (tab === 'dashboard' && !user) {
+      dashboardPrompt.current?.showModal();
+      return;
+    }
     setActiveTab(tab);
   };
 
@@ -114,6 +119,21 @@ export default function Header({
 
   return (
     <>
+      <dialog ref={dashboardPrompt} aria-labelledby="dashboard-login-title"
+        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-white/20 bg-[#151515] p-6 text-white shadow-2xl backdrop:bg-black/75">
+        <div className="flex items-center justify-between">
+          <LayoutDashboard className="text-orange-300"/>
+          <button className="rounded-full border border-white/20 p-2" aria-label="Close sign-in prompt" onClick={()=>dashboardPrompt.current?.close()}><X size={20}/></button>
+        </div>
+        <h2 id="dashboard-login-title" className="mt-4 text-xl font-semibold">Sign in to your dashboard</h2>
+        <p className="my-4 leading-relaxed text-zinc-300">Use your booking email to see your consultations, purchases and coaching progress.</p>
+        <button className="w-full rounded-xl bg-orange-300 py-3 font-semibold text-black" onClick={()=>{
+          dashboardPrompt.current?.close();
+          sessionStorage.setItem('saketh_auth_return_tab','dashboard');
+          onLogin();
+        }}>Sign in with Google</button>
+        <button className="mt-2 w-full py-3 text-sm text-white/90" onClick={()=>dashboardPrompt.current?.close()}>Continue browsing as a guest</button>
+      </dialog>
       <header
         className={`fixed inset-x-0 top-0 z-[100] transition-all duration-300 ${
           scrolled || menuOpen
@@ -134,7 +154,7 @@ export default function Header({
               alt=""
               className="transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="hidden min-w-0 min-[390px]:block">
+            <span className="hidden min-w-0 min-[460px]:block">
               <span className="block truncate font-serif text-base font-semibold leading-none tracking-tight text-white md:text-lg">
                 {content.global.brandName}
               </span>
@@ -174,7 +194,7 @@ export default function Header({
             <button onClick={() => navigate('dashboard')} aria-label="Dashboard" title="Dashboard"
               aria-current={activeTab==='dashboard'?'page':undefined}
               className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/20 px-2.5 text-sm font-semibold text-white hover:bg-white/10 aria-[current=page]:border-orange-400">
-              <LayoutDashboard size={17}/><span className="hidden sm:inline">Dashboard</span>
+              <LayoutDashboard size={17}/><span className={user ? 'hidden sm:inline' : 'text-xs sm:text-sm'}>Dashboard</span>
             </button>
             {user && <AccountMenu navigate={navigate} logout={onLogout}/>}
             {isAdmin && (
@@ -198,10 +218,11 @@ export default function Header({
 
             <button
               onClick={onOpenCart}
-              className="relative flex h-10 w-10 rounded-full items-center justify-center border border-white/15 text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              className={`relative flex h-10 rounded-full items-center justify-center gap-1.5 border border-white/20 text-white transition-colors hover:bg-white/10 ${user ? 'w-10' : 'px-2.5'}`}
               aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
             >
               <ShoppingBag className="h-4 w-4" />
+              {!user && <span className="text-xs font-semibold sm:text-sm">Cart</span>}
               {cartCount > 0 && (
                 <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 font-mono text-[9px] font-bold text-[#080808]">
                   {cartCount}

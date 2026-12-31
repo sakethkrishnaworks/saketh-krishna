@@ -660,7 +660,7 @@ export default function TrainingBookingDialog({
                       Your details
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-white/80">
-                      {userEmail ? 'Your booking will appear in My training.' : 'Sign in before applying to track your booking in My training, or continue as a guest for email confirmation.'}
+                      {userEmail ? 'Your booking will appear in My training.' : 'You’re booking as a guest. Enter your email for the confirmation and meeting link.'}
                     </p>
 
                     <div className="mt-4 space-y-4">

@@ -15,7 +15,7 @@ test('AK application matches brochure prices and validates choices',()=>{
     assert.equal(parseApplication({...form,...bad}),null);
 });
 
-test('AK application uses a single verified calendar booking, with admin-only answers',async()=>{
+for (const signedIn of [true,false]) test(`AK application with admin-only answers (${signedIn?'member':'guest'})`,async()=>{
   process.env.RAZORPAY_TEST_KEY_ID='rzp_test_dummy';
   process.env.RAZORPAY_TEST_KEY_SECRET='mock';
   const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
@@ -33,9 +33,9 @@ test('AK application uses a single verified calendar booking, with admin-only an
   const verify=await loadRoute('app/api/training/verify/route.ts',fixtures);
   const {GET,POST}=await loadRoute('app/api/application/route.ts',fixtures);
   const url='https://example.com/api/application';
-  const request=(body:unknown)=>new Request(url,{method:'POST',body:JSON.stringify(body),headers:{Authorization:'Bearer test-token'}});
+  const request=(body:unknown)=>new Request(url,{method:'POST',body:JSON.stringify(body),headers:signedIn?{Authorization:'Bearer test-token'}:{}});
   const body={name:form.name,email:form.email,phone:form.phone,application:form,packageId:'ak-pro3',coachId:'akash',time:'09:00',date:day,expectedFee:299};
-  assert.equal((await POST(request(form))).status,410);
+  assert.equal((await POST(request(form))).status,signedIn?410:401);
   assert.equal((await create.POST(request({...body,application:null}))).status,400);
   assert.equal((await create.POST(request({...body,expectedFee:1}))).status,409);
   assert.equal((await create.POST(request({...body,application:{...form,price:'1'}}))).status,409);
@@ -52,7 +52,8 @@ test('AK application uses a single verified calendar booking, with admin-only an
     razorpay_signature:createHmac('sha256','mock').update(order.order_id+'|'+id).digest('hex')};
   for(let i=0;i<2;i++)assert.equal((await verify.POST(request(callback))).status,200);
   assert.equal(db.tables.training_bookings.length,1);
-  assert.equal(db.tables.training_bookings[0].user_id,'buyer');
+  assert.equal(db.tables.training_bookings[0].user_id,signedIn?'buyer':null);
+  assert.equal(db.tables.training_bookings[0].client_email,form.email.toLowerCase());
   assert.equal(db.tables.training_slots[0].status,'booked');
   assert.equal((await (await get()).json()).answers.weight,form.weight);
 });

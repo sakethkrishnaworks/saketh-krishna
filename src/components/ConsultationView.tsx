@@ -153,6 +153,9 @@ export default function ConsultationView({
   return <div className="consultation-page consult-flow">
     <div className="consult-frame">
       <ConsultationSteps current={coach ? 2 : 1}/>
+      {!userEmail && !onPreviewBooking && <p className="my-4 rounded-xl border border-orange-300/25 bg-orange-300/5 px-4 py-3 text-sm leading-relaxed text-orange-100">
+        <strong>Book as a guest.</strong> No sign-in required. We’ll send your consultation confirmation to your email.
+      </p>}
       {coach && <button className="consult-back" onClick={()=>selectCoach(null)}>← Change coach</button>}
       <header className="consult-intro">
         <p>Coaching · 1:1 video call</p>
