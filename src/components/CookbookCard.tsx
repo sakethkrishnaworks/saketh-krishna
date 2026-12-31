@@ -6,6 +6,7 @@ import { Cookbook } from '../types';
 import { bestOffer, offerAmounts } from '../lib/promo';
 import { useSiteContent } from './SiteContentProvider';
 import CookbookPreview from './CookbookPreview';
+import {PriceTag} from './PlanOffer';
 import SmartImage from './SmartImage';
 
 export default function CookbookCard({ book, onAdd, onLibrary, added = false }: {
@@ -69,7 +70,9 @@ export default function CookbookCard({ book, onAdd, onLibrary, added = false }: 
             onAction={onLibrary ?? (added ? undefined : onAdd)}/>
           <div className="edition-buy">
             {onLibrary ? <button className="cookbook-add" onClick={onLibrary} aria-label={`Find ${book.title} in My Library`}><Check size={16}/> In My Library</button> : onAdd ? <>
-            {offer.valid && <div className="w-full break-words text-xs text-orange-200">{offer.label}</div>}
+            {(offer.valid || discount) && <div className="w-full">
+              <PriceTag label={offer.valid ? offer.label : 'Offer · Save ₹'+(book.oldPrice-total).toLocaleString('en-IN')}/>
+            </div>}
             <div>₹{total.toLocaleString('en-IN')} {(offer.valid || discount) && <s>₹{(offer.valid ? book.price : book.oldPrice).toLocaleString('en-IN')}</s>}</div>
             <button className="cookbook-add" onClick={onAdd} aria-label={`Add ${book.title} to cart`}>
               {added ? <Check size={16}/> : <ShoppingBag size={16}/>} {added ? copy.added : copy.add}

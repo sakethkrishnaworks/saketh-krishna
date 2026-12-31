@@ -1,4 +1,4 @@
-import {PlanOffer} from './PlanOffer';
+import {PlanOffer,PriceTag} from './PlanOffer';
 import {planOffer,seasonalPrice} from '../lib/promo';
 import {useState} from 'react';
 import {ArrowRight} from 'lucide-react';
@@ -23,6 +23,8 @@ export function AkashPlans({onBook}:{onBook:(pkg:TrainingPackage)=>void}) {
           onClick={()=>onBook({id:'ak-'+key,coachId:'akash',title:name+' · '+price,description,
             duration:'Introductory call',sessions:'1:1',format:'Video call',features:[],tagline:description})}>
           <PlanOffer season={quote.season}/>
+          {!quote.season && <PriceTag label={key==='strength1' && quote.price<strengthListPrice
+            ? 'Offer · Save ₹'+(strengthListPrice-quote.price).toLocaleString('en-IN') : 'Free cookbook'}/>}
           <span className="text-xl font-semibold">{name}</span>
           <span className="flex flex-wrap items-baseline gap-2">
             <strong className="text-3xl text-orange-300">{price}</strong>

@@ -3,7 +3,7 @@
 import {planOffer,seasonalPrice} from '../lib/promo';
 import {foodServices} from '../lib/defaultDietPlans';
 import {money} from '../lib/coachingJourney';
-import {PlanOffer} from './PlanOffer';
+import {PlanOffer,PriceTag} from './PlanOffer';
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import {DIET_PLANS} from '../data';
@@ -84,6 +84,7 @@ function SakethPanel({selected,onSelect,dietPlans,onBook,isCatalogLoading}:{
               onChange={()=>onSelect(checked?active.filter(i=>i!==interest):[...active,interest])}/>
           </span>
           <PlanOffer season={quote.season}/>
+          {!quote.season && diet && <PriceTag label="Free cookbook"/>}
           <strong className="text-2xl text-orange-300">{id==='restaurant'?'From ':''}{money(quote.price)}{id==='recipes'&&<span className="text-sm font-normal"> / diet plan</span>}</strong>
           <span className="text-sm leading-5 text-white/85">{description}</span>
         </label>;

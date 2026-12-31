@@ -12,3 +12,9 @@ export function PlanOffer({season}:{season:Choice['season']}) {
     <s className="text-sm font-medium text-white/80">{money(season.original)}</s>
   </span>;
 }
+
+export function PriceTag({label}:{label:string}){
+  return <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-orange-200 px-3 py-1 text-xs font-bold leading-5 text-neutral-950">
+    <Tag size={14} aria-hidden className="shrink-0"/>{label}
+  </span>;
+}
