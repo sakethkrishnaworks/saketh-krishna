@@ -35,8 +35,6 @@ export default function Countdown({remaining}:{remaining:number}) {
           <strong>{value}</strong><span>{['Hours','Minutes','Seconds'][i]}</span>
         </div>)}
       </div>
-      <p className={s.note}>This page will open automatically at 6 PM IST.</p>
     </section>
-    <footer>Online coaching <span>✦</span> Cookbooks</footer>
   </main>;
 }
