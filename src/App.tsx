@@ -1,5 +1,6 @@
 'use client';
 
+import {useVisitorPresence} from './components/LiveTraffic';
 import dynamic from 'next/dynamic';
 import { ContentSkeleton } from './components/Skeleton';
 import AppSkeleton from './components/AppSkeleton';
@@ -121,6 +122,7 @@ function AppContent() {
   const checkingRole = Boolean(user && role?.id !== user.id);
   const isAdmin = Boolean(user && !checkingRole && role?.admin);
   const [loading, setLoading] = useState<boolean>(true);
+  useVisitorPresence(!loading && !checkingRole && !isAdmin && activeTab!=='admin');
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'unavailable'>('loading');
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);

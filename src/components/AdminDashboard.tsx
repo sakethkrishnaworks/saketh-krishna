@@ -1,5 +1,7 @@
 'use client';
 
+import {LiveTraffic} from './LiveTraffic';
+import {AdminReceipts} from './AdminReceipts';
 import {SupportInbox} from './SupportChat';
 import {indiaSalesDate, sinceLaunch} from '../lib/launchReporting';
 import AdminNotifications from './AdminNotifications';
@@ -1362,6 +1364,8 @@ export default function AdminDashboard({
                     <span className="font-normal text-white/75">Based on purchase and booking creation dates. Includes revenue exports.</span>
                   </label>
                   <button className="coaching-button" onClick={()=>{setDesk('After calls');openSection('training');}}>Review post-call recommendations and payments →</button>
+                  <LiveTraffic/>
+                  <AdminReceipts purchases={purchases} bookings={trainingBookings}/>
                   <div className="admin-metrics grid gap-3">
                     <MetricCard
                       label="Gross revenue"

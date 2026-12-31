@@ -1,3 +1,4 @@
+import {ReceiptActions} from './AdminReceipts';
 import {useEffect,useState} from 'react';
 import {fields,questions,type Registration} from '../lib/akApplication';
 import {memberRequest} from '../lib/memberApi';
@@ -21,6 +22,7 @@ export default function ApplicationsAdmin(){
       data.rows.map(row=><details key={row.orderId} className="border-t border-white/20 py-3 wrap-anywhere">
         <summary className="cursor-pointer">{row.answers.name} · {row.plan} · {new Date(row.date).toLocaleDateString('en-IN')}</summary>
         <p className="my-3 text-orange-300">Plan ₹{row.price} · Registration paid ₹{row.fee} · {row.paymentId}</p>
+        <ReceiptActions payment={row.paymentId} registration={row.orderId}/>
         <dl className="grid gap-3 sm:grid-cols-2">{Object.entries({...fields,...questions}).map(([key,label])=>
           <div key={key}><dt className="text-zinc-400">{Array.isArray(label)?label[0]:label}</dt><dd>{row.answers[key]}</dd></div>)}</dl>
       </details>)}

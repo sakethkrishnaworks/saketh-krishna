@@ -3,11 +3,11 @@ import { hasReceipt, type PaymentRecord } from './billing';
 import { sendReceiptEmail } from './email';
 import { receiptPdf } from './receipt';
 
-export async function mailReceipt(record:PaymentRecord, email:string, sample=false) {
+export async function mailReceipt(record:PaymentRecord, email:string, sample=false, resendKey?:string) {
   if (!hasReceipt(record) || !email.trim()) return false;
   const pdf=await receiptPdf(record,email,sample);
   const amount=new Intl.NumberFormat('en-IN',{style:'currency',currency:record.currency}).format(record.amount!);
-  return (await sendReceiptEmail(email,record.payment!,amount,Buffer.from(pdf),sample)).sent;
+  return (await sendReceiptEmail(email,record.payment!,amount,Buffer.from(pdf),sample,resendKey)).sent;
 }
 
 // Provider idempotency handles simultaneous requests. A private marker suppresses later replays.

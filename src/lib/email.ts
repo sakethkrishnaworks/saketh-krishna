@@ -401,17 +401,17 @@ export function coachingUpdate(to:string,title:string,message:string,key:string)
     <a href="${url}" style="display:inline-block;padding:14px 22px;background:#ff854a;color:#151515;border-radius:8px;font-weight:bold">Open My training</a>`)});
 }
 
-export function sendReceiptEmail(to:string, payment:string, amount:string, pdf:Buffer, sample=false) {
+export function sendReceiptEmail(to:string, payment:string, amount:string, pdf:Buffer, sample=false, resendKey?:string) {
   const subject = (sample?'[TEST] ':'')+'Your Fit Kaizen receipt · FK-'+payment;
-  const message = sample ? 'This sample uses fictional purchase details. No payment was taken.'
+  const message = resendKey ? 'Here is a copy of your payment receipt. No additional charge was made.' : sample ? 'This sample uses fictional purchase details. No payment was taken.'
     : 'Thank you for your purchase. Your payment receipt is attached as a PDF.';
   const url='https://www.fitkaizen.in/support';
   return send({
     to, subject, replyTo:replyToAddress(),
-    idempotencyKey:(sample?'sample-':'')+'receipt-'+payment,
+    idempotencyKey:resendKey?'manual-'+payment+'-'+resendKey:(sample?'sample-':'')+'receipt-'+payment,
     attachments:[{filename:'FitKaizen-'+payment+'.pdf',content:pdf}],
     text:[subject,message,amount,'Questions? '+url].join('\n'),
-    html:shell(subject,`<h1 style="font-size:24px">${sample?'Sample receipt':'Payment received'}</h1>
+    html:shell(subject,`<h1 style="font-size:24px">${resendKey?'Receipt copy':sample?'Sample receipt':'Payment received'}</h1>
       <p style="line-height:1.6">${esc(message)}</p>
       <div style="background:#f6f4f1;padding:18px"><strong style="font-size:23px">${esc(amount)}</strong>
       <p style="margin-bottom:0">Receipt FK-${esc(payment)}</p></div>
