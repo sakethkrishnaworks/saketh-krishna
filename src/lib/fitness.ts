@@ -11,7 +11,7 @@ export interface Plan {
 }
 export const emptyPlan:Plan={exercises:[],calories:0,protein:0,water:0,ends:'',remind:7,coach:'',note:''};
 export interface Food {date:string; meals:string; calories:number; protein:number; water:number}
-export interface Post {id:string; date:string; author:'Team'|'Member'; text:string; ticket:string; subject:string; status:string}
+export interface Post {attachment?:{name:string;size:number}; id:string; date:string; author:'Team'|'Member'; text:string; ticket:string; subject:string; status:string}
 export interface Day {date:string; done:boolean; title:string}
 export interface FitnessData {
   topic?:string; cursor?:string; incremental?:boolean;

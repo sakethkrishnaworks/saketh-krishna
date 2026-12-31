@@ -383,7 +383,7 @@ export async function sendRenewalEmail(to:string,end:string,key:string,details:R
 
 export function sendAdminUpdate(kind:'journey'|'nutrition'|'diet'|'application'|'cookbook'|'ticket'|'reply',summary:string,to:string[],key:string) {
   const title={journey:'Coaching update',nutrition:'New booking questionnaire',diet:'New diet questionnaire',application:'New Train with AK registration',cookbook:'Cookbook purchase confirmed',ticket:'New support ticket',reply:'New support reply'}[kind];
-  const url='https://www.fitkaizen.in/admin/'+(kind==='journey'?'training?view=followup':kind==='nutrition'?'training':kind==='diet'?'dietPlans':kind==='application'?'members':kind==='cookbook'?'overview':'fitness?view=tickets');
+  const url='https://www.fitkaizen.in/admin/'+(kind==='journey'?'training?view=followup':kind==='nutrition'?'training':kind==='diet'?'dietPlans':kind==='application'?'members':kind==='cookbook'?'overview':'inbox');
   const action=kind==='journey'?'Review follow-up':kind==='nutrition'?'Review booking':kind==='diet'?'Review questionnaire':kind==='application'?'Review application':kind==='cookbook'?'View sales':'Open support tickets';
   return send({to,idempotencyKey:key,subject:'Fit Kaizen · '+title,
     text:[title,summary,action,url].join('\n'),

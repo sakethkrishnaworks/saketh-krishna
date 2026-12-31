@@ -1,5 +1,6 @@
 'use client';
 
+import {SupportInbox} from './SupportChat';
 import AdminNotifications from './AdminNotifications';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -77,6 +78,7 @@ import {
 import { User } from '@supabase/supabase-js';
 
 type AdminSection =
+  | 'inbox'
   | 'fitness'
   | 'members'
   | 'overview'
@@ -98,6 +100,7 @@ interface AdminNavItem {
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', description: 'Revenue, orders & signals', icon: LayoutDashboard },
+  { id: 'inbox', label: 'Inbox', description: 'Client support & files', icon: Mail },
   { id: 'fitness', label: 'Coaching desk', description: 'Plans, messages & tickets', icon: Dumbbell },
   { id: 'members', label: 'Members', description: 'Dashboard access & private progress', icon: Users },
   { id: 'content', label: 'Site content', description: 'Pages, copy & imagery', icon: FileText },
@@ -111,6 +114,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 ];
 
 const SECTION_META: Record<AdminSection, { title: string; description: string }> = {
+  inbox: { title: 'Inbox', description: 'Read client questions, share files and resolve support requests.' },
   fitness: { title: 'Coaching desk', description: 'Manage training, daily targets, renewals, conversations and support.' },
   members: { title: 'Member dashboards', description: 'Activate client programs after consultation and review their private weight and photo journals.' },
   overview: {
@@ -2107,6 +2111,7 @@ export default function AdminDashboard({
 
               {/* ------------------------------------------------ Site content */}
               {activeTab === 'members' && <><MembersAdmin /><div className="mt-6"><ApplicationsAdmin /></div></>}
+              {activeTab === 'inbox' && <SupportInbox/>}
               {activeTab === 'fitness' && <FitnessAdmin/>}
               {activeTab === 'content' && <SiteContentAdmin isDemo={isDemo} />}
 

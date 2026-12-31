@@ -73,3 +73,41 @@ test('coach assignment → member logs → report → conversation and ticket re
     if(storage && uploaded.size)assert.equal((await storage.remove([...uploaded])).error,null);
   }
 });
+
+test('support files are private to the client and admins, and invalid formats are rejected',async()=>{
+  const db:any=database({});
+  const owner=randomUUID();
+  let viewer=owner;
+  db.auth.getUser=async()=>({data:{user:{id:viewer}}});
+  const objects=new Map<string,Blob>();
+  db.storage={from:(bucket:string)=>({
+    list:async(folder:string)=>({data:[...objects.keys()].filter(k=>k.startsWith(bucket+'/'+folder+'/')).map(k=>({name:k.split('/').at(-1)}))}),
+    upload:async(key:string,data:string)=>{objects.set(bucket+'/'+key,new Blob([data]));return {};},
+    download:async(key:string)=>({data:objects.get(bucket+'/'+key)}),
+  })};
+  const admin={ok:false};
+  const route=await loadRoute('app/api/fitness/[area]/route.ts',{db,admin});
+  const request=(query:string,body?:FormData)=>route[body?'POST':'GET'](new Request('https://example.com/api/fitness/tickets?'+query,{
+    headers:{authorization:'Bearer fake'},method:body?'POST':'GET',body
+  }),{params:Promise.resolve({area:'tickets'})});
+  const form=new FormData();
+  form.set('subject','Support chat');form.set('text','Receipt');
+  form.set('file',new Blob(['fake']),'receipt.pdf');
+  assert.equal((await request('',form)).status,400);
+  assert.equal(objects.size,0);
+  form.set('file',new Blob(['%PDF-sample']),'receipt.pdf');
+  admin.ok=true;
+  assert.equal((await request('member='+owner,form)).status,200);
+  admin.ok=false;
+  const post=(await (await request('')).json()).posts[0];
+  assert.equal(post.attachment.name,'receipt.pdf');
+  const query='file='+post.id;
+  assert.equal(await (await request(query)).text(),'%PDF-sample');
+  viewer=randomUUID();
+  assert.equal((await request(query)).status,404);
+  assert.equal((await request(query+'&member='+owner)).status,403);
+  admin.ok=true;
+  const download=await request(query+'&member='+owner);
+  assert.equal(download.headers.get('Content-Disposition'),'attachment');
+  assert.equal(await download.text(),'%PDF-sample');
+});

@@ -2,8 +2,9 @@
 
 import { ContentSkeleton } from './Skeleton';
 import { useEffect, useRef, useState } from 'react';
+import { SupportChat } from './SupportChat';
 import { Renewal } from './Fitness';
-import { LayoutDashboard, LogOut, Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, Ticket, BookOpen, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
+import { LayoutDashboard, LogOut, Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, BookOpen, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
 import type { ActiveTab, PurchaseRecord } from '../types';
 import { memberRequest } from '../lib/memberApi';
 import { storePayments, type PaymentRecord } from '../lib/billing';
@@ -28,7 +29,6 @@ const groups = [
     {tab:'billing', label:'Billing history', Icon:ReceiptText},
   ]},
   {title:'Help', items:[
-    {tab:'tickets', label:'My tickets', Icon:Ticket},
     {tab:'support', label:'Help & support', Icon:LifeBuoy},
   ]},
 ] as const;
@@ -97,7 +97,7 @@ function emailLink(email: string, subject: string, reference = '') {
     '&body=' + encodeURIComponent('Hello Fit Kaizen,\n\n' + reference + '\nI need help with ');
 }
 
-export function Support({ navigate }: { navigate: Navigate }) {
+export function Support({ navigate, userId, login }: { navigate: Navigate; userId?:string; login:()=>void }) {
   const { content: { contact } } = useSiteContent();
   const topics = [
     ['Where are my books?', 'Sign in with the same Google account you used at checkout. Open My Library and select Read Book. For a bundle, select the individual title.', 'library', 'Open My Library'],
@@ -107,6 +107,7 @@ export function Support({ navigate }: { navigate: Navigate }) {
   ] as const;
   return <section className="mx-auto max-w-6xl px-5 py-10 text-white md:px-8">
     <h1 className="mb-7 font-serif text-4xl">Help &amp; support</h1>
+    {userId ? <SupportChat key={userId}/> : <button className="coaching-button mb-6" onClick={login}>Sign in to chat with support</button>}
     <div className="grid items-start gap-6 md:grid-cols-[1.5fr_1fr]">
       <div>{topics.map(([question,answer,tab,label]) => <details key={question} className="border-b border-white/15 py-5 first:pt-1">
         <summary className="cursor-pointer font-semibold">{question}</summary>
@@ -114,7 +115,7 @@ export function Support({ navigate }: { navigate: Navigate }) {
         <button onClick={() => navigate(tab)} className="text-sm font-semibold text-[#ff804c]">{label} →</button>
       </details>)}</div>
       <aside className="rounded-2xl border border-white/10 bg-[#151515] p-6">
-        <button onClick={()=>navigate('tickets')} className="mb-6 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-black">Create or track a ticket →</button>
+
         <Mail color="#ff804c"/><h2 className="my-3 text-xl">Contact the team</h2>
         <a className="break-all text-sm underline underline-offset-4" href={emailLink(contact.email,'Account support')}>{contact.email}</a>
         <p className="mt-4 text-sm leading-6 text-white/65">For order issues, use the support link on your payment record. Never send passwords, OTPs or card details.</p>

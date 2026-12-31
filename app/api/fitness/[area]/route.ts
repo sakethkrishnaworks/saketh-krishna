@@ -55,7 +55,10 @@ async function handle(req:Request, {params}:Context) {
     const names=await list(channel,21,20*page);
     const threads=await Promise.all(names.slice(0,20).filter(name=>uuid.test(name)).map(async member=>{
       const latest=await files<Post>(channel+'/'+member,1);
-      return {member,latest:latest[0]};
+      if(channel!=='tickets')return {member,latest:latest[0]};
+      const account=(await db.auth.admin.getUserById(member)).data.user;
+      const name=account?.user_metadata?.full_name;
+      return {member,latest:latest[0],name:typeof name==='string'?name.slice(0,80):'',email:account?.email};
     }));
     threads.sort((a,b)=>(b.latest?.date||'').localeCompare(a.latest?.date||''));
     return json({threads,more:names.length>20,topic:liveTopic(channel,'inbox')});
@@ -64,7 +67,18 @@ async function handle(req:Request, {params}:Context) {
   const ticket=area==='tickets';
   const conversation=ticket || area==='messages';
   const folder=area+'/'+id;
-  const body=req.method==='POST'?await req.json().catch(()=>null):null;
+  const fileId=query.get('file');
+  if(ticket && req.method==='GET' && fileId){
+    if(!uuid.test(fileId))return memberError('Invalid attachment.');
+    const {data,error}=await db.storage.from('support-private').download('support-files/'+id+'/'+fileId);
+    if(error||!data)return memberError('Attachment unavailable.',404);
+    return new Response(data,{headers:{...MEMBER_PRIVATE_HEADERS,'Content-Disposition':'attachment','Content-Type':'application/octet-stream'}});
+  }
+  const multipart=ticket && req.method==='POST' && req.headers.get('content-type')?.startsWith('multipart/form-data');
+  if(multipart && Number(req.headers.get('content-length'))>3300000)return memberError('Maximum file size is 3 MB.');
+  const form=multipart?await req.formData():null;
+  const file=form?.get('file');
+  const body=form?Object.fromEntries(form):req.method==='POST'?await req.json().catch(()=>null):null;
   if(req.method==='POST' && (!body || JSON.stringify(body).length>100000))return memberError('Invalid submission.');
   if(conversation && req.method==='POST'){
     if(!validText(body.text,2000)||!body.text.trim()) return memberError('Write a message of up to 2,000 characters.');
@@ -90,7 +104,23 @@ async function handle(req:Request, {params}:Context) {
       }
     }
     const post:Post={id:ref,date:new Date(timestamp).toISOString(),author:admin?'Team':'Member',text:body.text.trim(),ticket:ticketId,subject,status};
-    const response=await save(folder+'/'+timestamp+'-'+ref+'.json',post,false);
+    const path='support-files/'+id+'/'+ref;
+    if(file){
+      if(typeof file==='string'||!file.size||file.size>3145728)return memberError('Select a file up to 3 MB.');
+      const bytes=Buffer.from(await file.arrayBuffer());
+      const ext=bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'?'png':
+        bytes.subarray(0,3).toString('hex')==='ffd8ff'?'jpg':
+        bytes.subarray(0,5).toString()==='%PDF-'?'pdf':'';
+      if(!ext || !new RegExp(ext==='jpg'?'[.]jpe?g$':'[.]'+ext+'$','i').test(file.name))
+        return memberError('Attach a JPG, PNG or PDF.');
+      post.attachment={name:file.name.replace(/[^a-zA-Z0-9 ._-]/g,'_').slice(-100),size:file.size};
+      const upload=await db.storage.from('support-private').upload(path,bytes,{contentType:ext==='pdf'?'application/pdf':ext==='jpg'?'image/jpeg':'image/png',upsert:false});
+      if(upload.error)return memberError('Could not upload the attachment. Please retry.',503);
+    }
+    const response=await save(folder+'/'+timestamp+'-'+ref+'.json',post,false).catch(async error=>{
+      if(file)await db.storage.from('support-private').remove([path]);
+      throw error;
+    });
     await Promise.all([
       notifyConversation(db,area,id),
       ticket && !admin && notifyAdmins(db,{kind:body.ticket?'reply':'ticket',id:ref,
@@ -100,13 +130,16 @@ async function handle(req:Request, {params}:Context) {
   }
   if(conversation){
     const topic=liveTopic(area,id);
-    const names=await list(folder,100);
+    const offset=Number(query.get('offset')||0);
+    if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return memberError('Invalid offset.');
+    const page=await list(folder,101,offset);
+    const names=page.slice(0,100);
     const cursor=query.get('after');
     const index=cursor?names.indexOf(cursor):-1;
     const batch=index<0?names:names.slice(0,index);
     const posts:Post[]=[];
     for(let i=0;i<batch.length;i+=8)posts.push(...await Promise.all(batch.slice(i,i+8).map(n=>read<Post>(folder+'/'+n))));
-    return json({topic,posts:posts.reverse(),cursor:names[0]||'',incremental:index>=0,today,plan:emptyPlan});
+    return json({topic,more:page.length>100,posts:posts.reverse(),cursor:names[0]||'',incremental:index>=0,today,plan:emptyPlan});
   }
   const {data:member,error}=await db.from('coaching_members').select('*').eq('user_id',id).maybeSingle();
   if(error) throw error;

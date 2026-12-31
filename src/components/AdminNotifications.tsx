@@ -4,7 +4,7 @@ import {Bell} from 'lucide-react';
 import {memberRequest} from '../lib/memberApi';
 
 const labels={journey:'Coaching update',nutrition:'Saketh booking questionnaire',diet:'Diet questionnaire',application:'Train with AK',consultation:'Consultation booked',cookbook:'Cookbook purchased',ticket:'New support ticket',reply:'Support reply'};
-const destinations={journey:'training?view=followup',nutrition:'training',diet:'dietPlans',application:'members',consultation:'training',cookbook:'overview',ticket:'fitness?view=tickets',reply:'fitness?view=tickets'};
+const destinations={journey:'training?view=followup',nutrition:'training',diet:'dietPlans',application:'members',consultation:'training',cookbook:'overview',ticket:'inbox',reply:'inbox'};
 type Alert={kind:keyof typeof labels;id:string;date:string;summary:string};
 
 export default function AdminNotifications({userId}:{userId:string}){

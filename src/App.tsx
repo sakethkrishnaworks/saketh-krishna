@@ -657,7 +657,7 @@ function AppContent() {
   const renderPage = (page: ActiveTab, navigate: (tab: ActiveTab) => void) => (
     <>
       <FestivalCelebration />
-      <main id="main-content" className={sections.some(section => section.tab === page) ? 'account-pages flex-grow scroll-mt-24' : 'flex-grow scroll-mt-24'}>
+      <main id="main-content" className={(page==='tickets'||sections.some(section => section.tab === page)) ? 'account-pages flex-grow scroll-mt-24' : 'flex-grow scroll-mt-24'}>
         {page === 'home' && (
           <HomeView
             onNavigate={navigate}
@@ -714,15 +714,15 @@ function AppContent() {
             userId={visitor?.id}
           />
         )}
-        {!isAdmin && sections.some(section => section.tab === page) && <div className="account-layout">
-        <AccountNav page={page} navigate={navigate} email={visitor?.email}/>
+        {!isAdmin && (page==='tickets'||sections.some(section => section.tab === page)) && <div className="account-layout">
+        <AccountNav page={page==='tickets'?'support':page} navigate={navigate} email={visitor?.email}/>
         <div className="account-body">
         <AccountReminder email={visitor?.email} navigate={navigate}/>
         {visitor&&(page==='library'||page==='dashboard')&&<DietIntake key={visitor.id}
           purchases={purchases.filter(row=>row.user_id===visitor.id)}
           initialId={dietIntake} onClose={()=>setDietIntake('')}/>}
-        {!isAdmin && page === 'support' && <Support navigate={navigate}/>}
-        {!isAdmin && fitnessPages.includes(page as FitnessPage) && (visitor ?
+        {!isAdmin && (page === 'support'||page==='tickets') && <Support navigate={navigate} userId={visitor?.id} login={()=>{sessionStorage.setItem('saketh_auth_return_tab','support');login();}}/>}
+        {!isAdmin && page!=='tickets' && fitnessPages.includes(page as FitnessPage) && (visitor ?
           <Fitness key={visitor.id + page} area={page as FitnessPage} navigate={navigate}/> :
           <div className="p-12 text-center text-white"><button className="coaching-button" onClick={() => {
             sessionStorage.setItem('saketh_auth_return_tab',page); login();
