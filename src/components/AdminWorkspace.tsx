@@ -3,6 +3,7 @@
 import { createContext, ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, Eye, LayoutDashboard, LogOut, X } from 'lucide-react';
 import { changePath } from '../lib/pages';
+import AdminGuide from './AdminGuide';
 import BrandMark from './BrandMark';
 import type { ActiveTab } from '../types';
 
@@ -139,16 +140,17 @@ export default function AdminWorkspace({ userId, onLogout, children, renderPrevi
   return (
     <div className="admin-viewport bg-[#080808] text-white">
       <header className="workspace-bar">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 md:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-1 px-2 py-3 sm:gap-3 sm:px-4 md:px-8">
           <div className="mr-auto flex items-center gap-3">
             <BrandMark size={38} priority />
-            <div><strong className="block text-base">Fit Kaizen</strong><span className="block text-xs text-white/60">Administration</span></div>
+            <div className="hidden sm:block"><strong className="block text-base">Fit Kaizen</strong><span className="block text-xs text-white/60">Administration</span></div>
           </div>
           <nav aria-label="Admin views" className="order-last flex w-full gap-1 rounded-xl border border-white/10 bg-white/5 p-1 md:order-none md:w-auto">
             <button aria-pressed={!preview} onClick={() => switchView(false)}><LayoutDashboard size={16} />Dashboard</button>
             <button data-tour="preview" aria-pressed={preview} onClick={() => switchView(true)}><Eye size={16} />Preview site</button>
           </nav>
           {!preview && <button onClick={() => { window.scrollTo(0, 0); setIndex(-1); setTour(true); }}><Compass size={17} />Tour</button>}
+          {!preview && <AdminGuide/>}
           <button aria-label="Sign out" onClick={onLogout}><LogOut size={17} /><span className="hidden sm:inline">Sign out</span></button>
         </div>
       </header>
