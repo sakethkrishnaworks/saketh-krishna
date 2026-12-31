@@ -1,3 +1,4 @@
+import { deliverReceipt } from './receiptDelivery';
 import type Razorpay from 'razorpay';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notifyAdmins } from './adminAlerts';
@@ -17,5 +18,10 @@ export async function fulfillApplication(db:SupabaseClient, gateway:Razorpay, or
     JSON.stringify({...record,paymentId,date:new Date().toISOString()}),{contentType:'application/json',upsert:false});
   if(error && String(error.statusCode)!=='409') return {ok:false,status:503};
   if(!error) await notifyAdmins(db,{kind:'application',id:orderId,summary:record.plan+' · ₹'+record.fee+' registration paid. Review in Members.'});
+  const delivered=await deliverReceipt(db,{
+    order:orderId,payment:paymentId,category:'Store',status:'paid',currency:'INR',amount:Number(record.fee),
+    items:[record.plan+' registration'],date:new Date(Number(payment.created_at)*1000).toISOString(),
+  },{userId:record.userId});
+  if (!delivered && !userId) return {ok:false,status:503};
   return {ok:true,status:200};
 }

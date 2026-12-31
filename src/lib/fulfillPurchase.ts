@@ -1,3 +1,5 @@
+import { storePayments } from './billing';
+import { deliverReceipt } from './receiptDelivery';
 import {coachingUpdate} from './email';
 import { notifyAdmins } from './adminAlerts';
 import { NextResponse } from 'next/server';
@@ -147,6 +149,9 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
     return failure('Payment was confirmed but your purchase could not be recorded. Please retry verification or contact support; do not pay again.', 503);
   }
 
+  const delivered = await deliverReceipt(supabase, storePayments(rows)[0], {userId});
+
+
   if(typeof followup==='string'){
     const diet=items[0].kind==='diet';
     await Promise.allSettled([
@@ -166,6 +171,7 @@ export async function fulfillPurchase(supabase: SupabaseClient, razorpay: Razorp
     summary:books.map(book=>book.title+' × '+book.quantity).join(', ')+' · Order total ₹'+amount/100+' · '+orderId,
   });
 
+  if (!delivered && buyer === undefined) return failure('Receipt delivery pending.',503);
   return NextResponse.json({
     verified: true,
     order_id: orderId,

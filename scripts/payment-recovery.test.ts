@@ -10,6 +10,22 @@ process.env.RAZORPAY_KEY_SECRET = 'isolated-api';
 process.env.RAZORPAY_KEY_ID = ' rzp_test_active ';
 process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID = 'rzp_test_old';
 
+process.env.RESEND_API_KEY='isolated';
+function withReceipts(db:ReturnType<typeof database>) {
+  const sent = new Set<string>();
+  Object.assign(db.auth,{admin:{getUserById:async()=>({data:{user:{email:'buyer@example.com'}}})}});
+  Object.assign(db,{storage:{from:()=>({
+    exists:async(path:string)=>({data:sent.has(path)}),
+    upload:async(path:string)=>{sent.add(path);return {error:null};}
+  })}});
+  const receipts:string[]=[];
+  const send=async(message:any)=>{
+    if(message.attachments?.[0]?.content.toString('ascii',0,5)==='%PDF-') receipts.push(message.to[0]);
+    return {error:null};
+  };
+  return {send,receipts};
+}
+
 function notification(order: string, id: string, event = 'payment.captured', secret = 'isolated-webhook') {
   const body = JSON.stringify({event,payload:{payment:{entity:{id,order_id:order}}}});
   const signature = createHmac('sha256',secret).update(body).digest('hex');
@@ -31,7 +47,8 @@ test('dashboard counts orders once and allocates discounts without losing any pa
 test('signed provider callbacks recover paid orders and deduplicate browser retries',async()=>{
   const db=database({cookbooks:[{id:'book',title:'Book',price:100,pdfurl:'private'}],purchases:[]});
   const gateway=paymentGateway();
-  const webhook=await loadRoute('app/api/razorpay/webhook/route.ts',{db,gateway});
+  const {send,receipts}=withReceipts(db);
+  const webhook=await loadRoute('app/api/razorpay/webhook/route.ts',{db,gateway,send});
   const create=await loadRoute('app/api/create-order/route.ts',{db,gateway});
   const req=(body:object)=>new Request('http://localhost/api/test',{method:'POST',body:JSON.stringify(body),headers:{authorization:'Bearer test-token'}});
   const order=await (await create.POST(req({items:[{id:'book'}]}))).json();
@@ -43,9 +60,10 @@ test('signed provider callbacks recover paid orders and deduplicate browser retr
   for(const event of ['payment.captured','order.paid']) {
     assert.equal((await webhook.POST(notification(order.order_id,id,event))).status,204);
   }
-  const verify=await loadRoute('app/api/verify-payment/route.ts',{db,gateway});
+  const verify=await loadRoute('app/api/verify-payment/route.ts',{db,gateway,send});
   const signature=createHmac('sha256','isolated-api').update(order.order_id+'|'+id).digest('hex');
   assert.equal((await verify.POST(req({razorpay_order_id:order.order_id,razorpay_payment_id:id,razorpay_signature:signature}))).status,200);
+  assert.deepEqual(receipts,['buyer@example.com']);
   assert.equal(db.tables.purchases.length,1);
   assert.equal(db.tables.purchases[0].user_id,'buyer');
 });
@@ -56,13 +74,15 @@ test('a captured consultation is confirmed even if checkout closes before the br
   const booking='trn_12345678901';
   const order=await gateway.orders.create({amount:29900,currency:'INR',notes:{training_booking_id:booking}});
   const db=database({training_slots:[{id:day+'_0900',status:'held'}],training_bookings:[{
-    id:booking,session_date:day,session_time:'09:00',deposit_amount:299,status:'pending_payment',razorpay_order_id:order.id
+    id:booking,client_email:'guest@example.com',created_at:new Date().toISOString(),session_date:day,session_time:'09:00',deposit_amount:299,status:'pending_payment',razorpay_order_id:order.id
   }]});
-  const webhook=await loadRoute('app/api/razorpay/webhook/route.ts',{db,gateway});
+  const {send,receipts}=withReceipts(db);
+  const webhook=await loadRoute('app/api/razorpay/webhook/route.ts',{db,gateway,send});
   const payment=gateway.capture(order.id);
   for(const event of ['payment.captured','order.paid']) {
     assert.equal((await webhook.POST(notification(order.id,payment,event))).status,204);
   }
+  assert.deepEqual(receipts,['guest@example.com']);
   assert.equal(db.tables.training_bookings[0].status,'confirmed');
   assert.equal(db.tables.training_slots[0].status,'booked');
 });

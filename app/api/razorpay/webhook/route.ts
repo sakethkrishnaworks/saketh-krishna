@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     // Ignore unrelated products if the merchant account is shared.
     if (!booking && !order.notes?.lines0 && !order.notes?.cart) return new Response(null, { status: 204 });
     const result = typeof booking === 'string'
-      ? await fulfillTraining(db, gateway, booking, orderId, paymentId)
+      ? await fulfillTraining(db, gateway, booking, orderId, paymentId, true)
       : await fulfillPurchase(db, gateway, orderId, paymentId);
     if (result.ok) return new Response(null, { status: 204 });
     console.error('Payment reconciliation needs review', orderId, paymentId, result.status);

@@ -73,7 +73,7 @@ function reference(booking: TrainingBooking): string {
 
 const emailLogo = '<img src="https://www.fitkaizen.in/brand/icon-192.png" width="64" height="64" alt="Fit Kaizen" style="display:block;border:0;background-color:#080808;color:white;border-radius:12px">';
 
-function shell(title: string, body: string): string {
+function shell(title: string, body: string, receipt = false): string {
   return `<!doctype html>
 <html lang="en">
   <body style="margin:0;padding:0;background:#f3f1ed;color:#171717;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
@@ -86,7 +86,7 @@ function shell(title: string, body: string): string {
               <td style="background:#080808;padding:22px 28px;color:#ffffff;">
                 ${emailLogo}
                 <span style="font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;">Fit Kaizen</span>
-                <span style="display:block;margin-top:6px;font-size:11px;letter-spacing:.08em;color:#bdbdbd;">Private coaching by Saketh Krishna</span>
+                <span style="display:block;margin-top:6px;font-size:11px;letter-spacing:.08em;color:#bdbdbd;">${receipt ? 'Online coaching and cookbooks' : 'Private coaching by Saketh Krishna'}</span>
               </td>
             </tr>
             <tr>
@@ -97,7 +97,7 @@ function shell(title: string, body: string): string {
             </tr>
             <tr>
               <td style="padding:22px 28px 28px;color:#777;font-size:11px;line-height:1.7;border-top:1px solid #ede9e2;">
-                You are receiving this because you booked a Fit Kaizen consultation.
+                ${receipt ? 'Fit Kaizen billing' : 'You are receiving this because you booked a Fit Kaizen consultation.'}
                 Reply to this email if anything looks wrong.
               </td>
             </tr>
@@ -134,6 +134,7 @@ async function send(options: {
   subject: string;
   html: string;
   text: string;
+  attachments?: {filename:string; content:Buffer}[];
   idempotencyKey?: string;
   replyTo?: string;
 }): Promise<EmailResult> {
@@ -152,6 +153,7 @@ async function send(options: {
       html: options.html,
       text: options.text,
       replyTo: options.replyTo,
+      attachments: options.attachments,
     }, options.idempotencyKey ? {idempotencyKey:options.idempotencyKey} : undefined);
     if (error) {
       console.error('Resend rejected an email:', error);
@@ -397,4 +399,22 @@ export function coachingUpdate(to:string,title:string,message:string,key:string)
     text:[title,message,'Open My training',url].join('\n'),
     html:shell(title,`<h1 style="font-size:24px">${esc(title)}</h1><p style="line-height:1.6">${esc(message)}</p>
     <a href="${url}" style="display:inline-block;padding:14px 22px;background:#ff854a;color:#151515;border-radius:8px;font-weight:bold">Open My training</a>`)});
+}
+
+export function sendReceiptEmail(to:string, payment:string, amount:string, pdf:Buffer, sample=false) {
+  const subject = (sample?'[TEST] ':'')+'Your Fit Kaizen receipt · FK-'+payment;
+  const message = sample ? 'This sample uses fictional purchase details. No payment was taken.'
+    : 'Thank you for your purchase. Your payment receipt is attached as a PDF.';
+  const url='https://www.fitkaizen.in/support';
+  return send({
+    to, subject, replyTo:replyToAddress(),
+    idempotencyKey:(sample?'sample-':'')+'receipt-'+payment,
+    attachments:[{filename:'FitKaizen-'+payment+'.pdf',content:pdf}],
+    text:[subject,message,amount,'Questions? '+url].join('\n'),
+    html:shell(subject,`<h1 style="font-size:24px">${sample?'Sample receipt':'Payment received'}</h1>
+      <p style="line-height:1.6">${esc(message)}</p>
+      <div style="background:#f6f4f1;padding:18px"><strong style="font-size:23px">${esc(amount)}</strong>
+      <p style="margin-bottom:0">Receipt FK-${esc(payment)}</p></div>
+      <p style="margin:24px 0"><a style="color:#923909" href="${url}">Contact Fit Kaizen support</a></p>`,true)
+  });
 }

@@ -2,8 +2,11 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { readFile } from 'node:fs/promises';
 import type { PaymentRecord } from './billing';
 
-export async function receiptPdf(p: PaymentRecord, email: string) {
+export async function receiptPdf(p: PaymentRecord, email: string, sample = false) {
   const doc = await PDFDocument.create();
+  // Keep the attachment identical when checkout and webhook race.
+  doc.setCreationDate(new Date(p.date));
+  doc.setModificationDate(new Date(p.date));
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const logo = await doc.embedPng(await readFile(process.cwd()+'/public/brand/logo-128.png'));
@@ -21,7 +24,7 @@ export async function receiptPdf(p: PaymentRecord, email: string) {
     box(742,100,ink);
     page.drawImage(logo,{x:36,y:766,width:52,height:52});
     text('Fit Kaizen',101,785,22,bold,white);
-    text('PAYMENT RECEIPT',410,798,13,bold,orange);
+    text(sample?'SAMPLE RECEIPT':'PAYMENT RECEIPT',410,798,13,bold,orange);
     text('FK-'+p.payment,410,776,10,regular,white);
     text('Fit Kaizen   /   www.fitkaizen.in/support',40,40,10,bold);
     text('Payment receipt only. No GST tax invoice issued here.',40,23,9,regular,muted);
@@ -47,7 +50,7 @@ export async function receiptPdf(p: PaymentRecord, email: string) {
   text(p.category==='Consultation'?'BOOKING DATE':'PURCHASE DATE',40,y,10,bold,muted);
   text('PAYMENT STATUS',345,y,10,bold,muted);y-=21;
   text(new Date(p.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'})+' IST',40,y,12);
-  text(p.status.toUpperCase(),345,y,12,bold);y-=38;
+  text(sample?'TEST - NO CHARGE':p.status.toUpperCase(),345,y,12,bold);y-=38;
   text('ORDER DETAILS',40,y,10,bold,muted);y-=25;
   for(const item of p.items){line(item);y-=10;}
   room(160);y-=14;

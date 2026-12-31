@@ -1,3 +1,4 @@
+import { deliverReceipt } from './receiptDelivery';
 import { notifyAdmins } from './adminAlerts';
 import { NextResponse } from 'next/server';
 import type Razorpay from 'razorpay';
@@ -21,7 +22,7 @@ function fail(message: string, status = 400) {
 }
 
 export async function fulfillTraining(supabase: SupabaseClient, razorpay: Razorpay,
-  bookingId: string, orderId: string, paymentId: string) {
+  bookingId: string, orderId: string, paymentId: string, webhook = false) {
   const { data: booking, error: bookingError } = await supabase
     .from('training_bookings')
     .select('*')
@@ -37,9 +38,19 @@ export async function fulfillTraining(supabase: SupabaseClient, razorpay: Razorp
     return fail('This payment does not belong to the booking.', 409);
   }
 
+  async function sendReceipt() {
+    return deliverReceipt(supabase,{
+      order:orderId,payment:paymentId,category:'Consultation',currency:booking.currency || 'INR',
+      amount:Number(booking.deposit_amount),date:booking.created_at,
+      items:[booking.package_title || 'Coaching consultation'],
+      status:booking.refund_status==='due'?'refund due':'paid',
+    },booking.client_email ? {email:booking.client_email} : {userId:booking.user_id});
+  }
+
   // Idempotent re-verification after a successful confirmation.
   if (booking.status !== 'pending_payment') {
     if (booking.razorpay_payment_id === paymentId) {
+      if (webhook && booking.status==='confirmed' && !await sendReceipt()) return fail('Receipt delivery pending.',503);
       return NextResponse.json({ verified: true, booking }, { headers: { 'Cache-Control': 'private, no-store' } });
     }
     return fail('This booking has already been processed with a different payment.', 409);
@@ -107,6 +118,7 @@ export async function fulfillTraining(supabase: SupabaseClient, razorpay: Razorp
       // Another request confirmed it between our read and write.
       const { data: current } = await supabase.from('training_bookings').select('*').eq('id', bookingId).maybeSingle();
       if (current?.razorpay_payment_id === paymentId) {
+      if (webhook && current.status==='confirmed' && !await sendReceipt()) return fail('Receipt delivery pending.',503);
         return NextResponse.json({ verified: true, booking: current }, { headers: { 'Cache-Control': 'private, no-store' } });
       }
       return fail('Payment was received but the booking could not be confirmed. Please contact support.', 409);
@@ -130,12 +142,14 @@ export async function fulfillTraining(supabase: SupabaseClient, razorpay: Razorp
     // Notify both sides of the confirmation. A missing Resend key or provider
     // error must never invalidate a paid booking.
     const confirmedBooking = normalizeTrainingBooking(updated);
-    await Promise.allSettled([
+    const [receipt] = await Promise.allSettled([
+      sendReceipt(),
       sendConsultationBookedEmail(confirmedBooking),
       notifyAdmins(supabase, {kind:'consultation',id:bookingId,booking:confirmedBooking,
         summary:[confirmedBooking.packageTitle,confirmedBooking.date,confirmedBooking.time+' IST'].join(' · ')}),
     ]);
 
+    if (webhook && (receipt.status!=='fulfilled' || !receipt.value)) return fail('Receipt delivery pending.',503);
     if (slotError) {
       return NextResponse.json(
         { verified: true, booking: updated, warning: 'Slot status could not be updated automatically.' },
