@@ -58,6 +58,7 @@ export default function ConsultationConfirmation({booking,navigate,signedIn}:{
       {!checking && !demo && <>
         {!signedIn && <p>Sign in with the email you used for your consultation.</p>}
         <button className="coaching-button" onClick={()=>navigate('dashboard')}>View My training <ArrowRight size={18}/></button>
+        {entry && <a className="consult-back" href="/account/billing">View payment receipt</a>}
       </>}
       <button className="consult-back" onClick={()=>navigate('training')}>Back to coaching</button>
     </section>

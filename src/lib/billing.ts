@@ -28,3 +28,9 @@ export function storePayments(rows: PurchaseRecord[]): PaymentRecord[] {
   }
   return [...orders.values()];
 }
+
+export function hasReceipt(p: PaymentRecord) {
+  return Boolean(p.payment && /^pay_[A-Za-z0-9]+$/.test(p.payment) &&
+    p.amount != null && Number.isFinite(p.amount) && p.amount > 0 &&
+    ['paid','refund due','refunded'].includes(p.status));
+}

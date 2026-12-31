@@ -253,7 +253,7 @@ export default function CartDrawer({
               </div>
               <div>
                 <h3 className="font-serif text-xl text-white font-semibold mb-1">Payment Successful</h3>
-                <p className="font-sans text-xs text-[#a3a3a3]">Your items are now in your library.</p>
+                <p className="font-sans text-xs text-[#a3a3a3]">Your items are now in your library. <a className="underline" href="/account/billing">View receipt</a></p>
               </div>
               <div className="bg-[#111111] border border-[#262626] rounded-xl p-4 space-y-3 text-left">
                 <span className="font-sans text-[9px] tracking-wider text-[#ffffff] font-semibold uppercase">Your Items ({downloadLinkCount})</span>

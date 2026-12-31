@@ -7,7 +7,8 @@ import { Renewal } from './Fitness';
 import { LayoutDashboard, LogOut, Dumbbell, Utensils, ChartLine, MessageCircle, BadgeCheck, BookOpen, ChevronDown, CircleUserRound, LifeBuoy, Mail, Printer, ReceiptText } from 'lucide-react';
 import type { ActiveTab, PurchaseRecord } from '../types';
 import { memberRequest } from '../lib/memberApi';
-import { storePayments, type PaymentRecord } from '../lib/billing';
+import { authedFetch } from '../lib/api';
+import { hasReceipt, storePayments, type PaymentRecord } from '../lib/billing';
 import { useSiteContent } from './SiteContentProvider';
 
 export const shortcuts = [
@@ -124,6 +125,30 @@ export function Support({ navigate, userId, login }: { navigate: Navigate; userI
   </section>;
 }
 
+function ReceiptDownload({ record }: { record: PaymentRecord }) {
+  const [state,setState] = useState<'idle'|'busy'|'error'>('idle');
+  if (!hasReceipt(record)) return null;
+  async function download() {
+    setState('busy');
+    try {
+      const query = new URLSearchParams({receipt:record.payment!, category:record.category});
+      const response = await authedFetch('/api/member/billing?'+query);
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) throw new Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = 'FitKaizen-'+record.payment+'.pdf';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      setState('idle');
+    } catch { setState('error'); }
+  }
+  return <button disabled={state==='busy'} onClick={download} className="rounded-lg bg-[#ff995e] px-4 py-3 text-black">
+    {state==='busy'?'Preparing PDF…':state==='error'?'Download failed · Retry':'Download receipt (PDF)'}
+  </button>;
+}
+
 export function Billing({ purchases, navigate, email }: { purchases: PurchaseRecord[]; navigate: Navigate; email?: string }) {
   const { content: { contact } } = useSiteContent();
   const [sessions, setSessions] = useState<PaymentRecord[]>();
@@ -161,15 +186,16 @@ export function Billing({ purchases, navigate, email }: { purchases: PurchaseRec
       <div className="mt-5 space-y-2 break-words border-t border-white/15 pt-5 text-sm text-white/75">
         <h2 className="text-lg text-white">Fit Kaizen · Payment record</h2><p>{email}</p>
         {p.items.map((item,i) => <p key={i}>{item}</p>)}
-        <p className="text-xs">Account activity only. This is not a tax invoice or proof of bank settlement.</p>
+        <p className="text-xs">Payment records and receipts are not GST tax invoices.</p>
         <p>Order reference · {p.order}</p>{p.payment && <p>Payment reference · {p.payment}</p>}
         <div className="flex flex-wrap gap-5 pt-4 font-semibold text-[#ff8955] print:hidden">
+          <ReceiptDownload record={p}/>
           <button onClick={() => navigate(p.category === 'Store' ? 'library' : 'dashboard')}>{p.category === 'Store' ? 'My Library' : 'My training'}</button>
           <button className="flex items-center gap-2" onClick={e => {
             const record = e.currentTarget.closest('details')!;
             record.setAttribute('data-print-payment','');
             try { window.print(); } finally { record.removeAttribute('data-print-payment'); }
-          }}><Printer size={15}/>Print / Save PDF</button>
+          }}><Printer size={15}/>Print record</button>
           <a href={emailLink(contact.email,'Payment support','Order reference: ' + p.order)}>Get help</a>
         </div>
       </div>
