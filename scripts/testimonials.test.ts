@@ -37,3 +37,8 @@ test('older CMS snapshots retain edits, added stories and visibility during upgr
   assert.equal(updated[2].quote, clientStories[1].quote);
   assert.deepEqual(upgradeStories(updated), updated);
 });
+
+test('Rishika’s before photo appears on the left', () => {
+  const story = clientStories.find(item => item.name === 'Rishika')!;
+  assert.deepEqual(storyPhotos(story), ['/testimonials/4-1.webp', '/testimonials/4-0.webp']);
+});

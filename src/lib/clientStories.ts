@@ -46,7 +46,7 @@ export const hasPublicPhotos = (id: number) => Number.isInteger(id) && id >= 1 &
 export function storyPhotos(story: ClientStory) {
   if (story.id === 14) return ['/testimonials/pavan.webp'];
   return hasPublicPhotos(story.id)
-    ? [0, 1].map(n => `/testimonials/${story.id}-${n}.webp`)
+    ? (story.id === 4 ? [1, 0] : [0, 1]).map(n => `/testimonials/${story.id}-${n}.webp`)
     : (story.photos ?? []).filter(url => url?.trim()).slice(0, 2);
 }
 
